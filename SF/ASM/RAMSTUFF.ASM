@@ -3,6 +3,10 @@
 
 	incfile	ASM\irq.asm
 
+	IFNE	MOUSEON
+	incfile	ASM\mouse.asm
+	ENDC
+
 	incfile	ASM\hdmatabs.asm
 
 ;-------------------------------------
@@ -24,11 +28,18 @@ runmario_l
 	plb
 	ENDC
 
+	IFNE	SPEED_MODE
+	php
+	sei
+	ENDC
 	lda	mario_draw_mode
 	ora	#%00011000	;nasty
 	sta	m_scmr
 
 	stx	mr15
+	IFNE	SPEED_MODE
+	plp
+	ENDC
 .dowait	lda	m_sfr
 	and	#$20
 	bne	.dowait
@@ -53,10 +64,17 @@ do_3d_display_l
 	lda	#mdo_3d_display>>16
 	ldx	#mdo_3d_display&WM
 	sta	m_pbr	;code bank
+	IFNE	SPEED_MODE
+	php
+	sei
+	ENDC
 	lda	mario_draw_mode
 	ora	#%00011000	;nasty
 	sta	m_scmr
 	stx	mr15
+	IFNE	SPEED_MODE
+	plp
+	ENDC
 
 	jsr	parallel_stuff
 
@@ -111,10 +129,17 @@ clronehalf_start_l
 	lda	#mclrbitmaps2>>16
 	sta	m_pbr
 	ldx	#mclrbitmaps2&WM
+	IFNE	SPEED_MODE
+	php
+	sei
+	ENDC
 	lda	mario_draw_mode
 	ora	#mm_ramn		; RAN=1, RON=0 (overlap clear with WRAM/ROM CPU work)
 	sta	m_scmr
 	stx	mr15
+	IFNE	SPEED_MODE
+	plp
+	ENDC
 
 	; Keep 65816 in WRAM briefly so GSU fills its cache uncontended.
 	REPT	16
@@ -144,6 +169,72 @@ clronehalf_wait_l
 	plp
 	rtl
 
+clrhalf2_start_l
+	php
+	a8i16
+	phb
+	IFNE	FASTROM
+	lda	#$80
+	ELSEIF
+	lda	#0
+	ENDC
+	pha
+	plb
+
+	lda	#1
+	sta.l	clr_half2_async
+	sta.l	gsu_async_active
+	lda	#mclrbitmaps3>>16
+	sta	m_pbr
+	ldx	#mclrbitmaps3&WM
+	php
+	sei
+	lda	mario_draw_mode
+	ora	#mm_ramn+mm_romn	; RON=1+RAN=1 while running in WRAM $7E
+	sta	m_scmr
+	stx	mr15
+	plp
+
+	; Let GSU fill the 4 cache lines (~48 bytes) of mclrbitmaps3 uncontended (~800mc)
+	ldy	#20
+.spin
+	dey
+	bne	.spin
+
+	lda	m_sfr
+	and	#$20
+	beq	.h2_already_done
+	lda	mario_draw_mode
+	ora	#mm_ramn		; drop RON=0 before returning to Bank $00 ROM
+	sta	m_scmr
+	bra	.h2_ret
+.h2_already_done
+	lda	#0
+	sta.l	clr_half2_async
+	sta.l	gsu_async_active
+	lda	#1
+	sta.l	m_clrhalf2_done
+	lda	mario_draw_mode
+	sta.l	m_scmr
+.h2_ret
+	plb
+	plp
+	rtl
+
+clrhalf2_wait_l
+	php
+	a8
+	lda.l	clr_half2_async
+	beq	.h2_done
+	lda	#0
+	sta.l	clr_half2_async
+	jsl	clronehalf_wait_l
+	lda	#1
+	sta.l	m_clrhalf2_done
+.h2_done
+	plp
+	rtl
+
 ;-------------------------------------
 ; ASYNC MALLROTZSORT ROUTINES --------
 ;-------------------------------------
@@ -166,10 +257,17 @@ mallrotzsort_start_l
 	lda	#mallrotzsort>>16
 	sta	m_pbr
 	ldx	#mallrotzsort&WM
+	IFNE	SPEED_MODE
+	php
+	sei
+	ENDC
 	lda	mario_draw_mode
 	ora	#mm_ramn		; RAN=1, RON=0 (overlap sort with REMOVEDEADAL_L)
 	sta	m_scmr
 	stx	mr15
+	IFNE	SPEED_MODE
+	plp
+	ENDC
 
 	; Keep 65816 in WRAM briefly so GSU fills its cache uncontended.
 	REPT	16
@@ -244,6 +342,74 @@ calcmeters_l	a8i16
 	and	#15
 	beq	.draw
 .draw
+	rtl
+
+;-------------------------------------
+; WRAM HOT ADDALVECS & DOSTRATS LOOP -
+; (X-ROUTINES $7E) --------------------
+;-------------------------------------
+	shorta
+	longi
+addalvecs_l
+	a16
+	lda	al_worldx,x
+	clc
+	adc	al_vx,x
+	sta	al_worldx,x
+
+	lda	al_worldy,x
+	clc
+	adc	al_vy,x
+	sta	al_worldy,x
+
+	lda	al_worldz,x
+	clc
+	adc	al_vz,x
+	sta	al_worldz,x
+	a8
+	rtl
+
+	shorta
+	longi
+dostrats_ram_l
+	phb
+	lda	#$7e
+	pha
+	plb
+	jsl	init_strats_l		;init coll player move, etc.
+	jsl	update_objects_l
+	ldx	allst			;do all strategies
+.stratlp
+	a8
+	stz	aldead
+	a16
+	lda	al_stratptr,x
+	bne	.do_strat
+	lda	al_HP,x
+	and	#$00ff
+	beq	.do_strat
+	lda	al_sflags,x
+	bit	#(asf_collide)!(asf_Lcollide<<8)
+	beq	.skip_strat
+.do_strat
+	a8
+	jsl	do_strat_l
+	lda	aldead
+	bne	.killal
+.skip_strat
+	a16
+	ldy	_next,x
+.killed
+	tyx
+	bne	.stratlp
+	bra	.cont
+.killal
+	ldy	_next,x
+	jsl	removedeadal_l
+	bra	.killed
+.cont
+	a8
+	plb
 	rtl
 
 	incfile	ASM\coldet.asm

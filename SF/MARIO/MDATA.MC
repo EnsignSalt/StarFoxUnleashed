@@ -38,7 +38,7 @@ val2	=	val2+8
 	ELSEIF
 val1	=	96
 val2	=	96
-	rept	16
+	rept	24
 	deflogb	%10
 	defwindb	0,0,0,val1,winbuf0
 	defwindb	223,0,223,val1,winbuf1
@@ -47,8 +47,8 @@ val2	=	96
 	defwindb	0,val2,0,191,winbuf0
 	defwindb	223,val2,223,191,winbuf1
 	db	-1
-val1	=	val1-6
-val2	=	val2+6
+val1	=	val1-4
+val2	=	val2+4
 	endr
 	dw	-1
 	ENDC
@@ -428,7 +428,7 @@ valy4	=	valy4+kdy
 	dw	-1
 	ELSEIF
 kscale	=	32768
-kspeed	=	24
+kspeed	=	32
 kdx	=	(112*kscale)/kspeed
 kdy	=	(96*kscale)/kspeed
 valx1	=	112*kscale

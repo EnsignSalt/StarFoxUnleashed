@@ -12,17 +12,25 @@ The original *Star Fox* was limited by the hardware of the time to a max of 20fp
 
 **Star Fox Unleashed gives you both.**
 
-The framerate cap has been lifted to a solid 30fps, and game speeds have been modified to account for the increased framerate—approximately double the original on average. An optional patch is also available for the "hypothetical" Super FX 3 chip made for the new SNES DOOM project, including FastROM for increased CPU performance. **Should** work on real hardware and/or flash carts.
+The framerate cap has been lifted to a solid 30fps, and game speeds have been modified to account for the increased framerate — approximately double the original on average. An optional patch is also available for the "hypothetical" Super FX 3 chip made for the new SNES DOOM project, including FastROM for increased CPU performance. **Should** work on real hardware and/or flash carts.
 
 
-This is a refined second preview, approaching a polished release.
+### Improvements made
+1. Removed the three-IRQ render path, reducing it to two, similar to the PAL release. Coupled with tweaks to blanking intervals, this can boost the framerate maximum to 30fps.
+2. Strats (game strategies) are now run 30 times a second, regardless of framerate. Dropped frames do not slow game cadence.
+3. Bumping to 30fps on an overclocked Super FX effectively doubles game speeds. Velocities were halved to match.
+4. Object animations were "tweened" to provide double the motion
+5. Numerous CPU and SFX optimizations were employed to squeeze out performance wherever possible.
 
-> **Important:** To play this release, you **MUST** run with an overclocked Super FX chip. Without it, the game will play far too slow. While many efforts were made to optimize performance, overclocking the SNES CPU in your emulator (if possible) will eliminate remaining areas of CPU-bound slowdown.
+
+This is a refined preview, approaching a polished release.
+
+> **Important:** To play this release, you **REALLY SHOULD** run with an overclocked Super FX chip. Without it, the game won't play much differently. While many efforts were made to optimize performance, overclocking the SNES CPU in your emulator (if possible) will eliminate some remaining areas of CPU-bound slowdown.
 
 ### Goals of This Hack
 
 1. Play *Star Fox*.
-2. Increase the framerate of gameplay and game objects. Since objects in the game are animated based on the number of frames that come out, this requires retiming and re-choreographing many elements of the game.
+2. Increase the framerate of gameplay and game objects.
 3. Learn things and have fun.
 
 ---
@@ -35,12 +43,10 @@ This is a refined second preview, approaching a polished release.
 
 ---
 
-## Known Issues as of Preview 2
+## Known Issues as of Preview 4
 
 1. Difficulty levels 2 and 3 have not been fully playtested.
-2. Training mode triangles are stuck to the ground.
-3. "Chase" sequences of your wingmen run too fast, so you'll have to work harder to keep Slippy alive.
-4. Perfection is subjective.
+2. Perfection is subjective.
 
 ---
 

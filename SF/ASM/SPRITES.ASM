@@ -126,6 +126,23 @@ reset_sprites
 	phb
 	phk
 	plb			; DB = PB ($03): mirrors $2180-$435F, low WRAM, and ROM
+	a8
+	lda	stat78r
+.vw_spr
+	lda	slhvr
+	lda	opvctr
+	xba
+	lda	opvctr
+	xba
+	and	#1
+	bne	.vok_spr
+	xba
+	cmp	#gameVW_Pos-3
+	bcc	.vok_spr
+	cmp	#gameVW_Pos+1
+	bcc	.vw_spr
+.vok_spr
+	a16
 	php
 	sei			; Guard WMADD & Ch 5 regs against IRQ
 	stx	ch5dataddrl	; $4355-$4356 = byte count

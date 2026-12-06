@@ -7762,48 +7762,6 @@ paper_1_P
 	jumptab	.A55A
 	jumptab	.A59A
 	jumptab	.A62A
-	ELSEIF
-	Frames	39
-	jumptab	.A0A
-	jumptab	.A2A
-	jumptab	.A3A
-	jumptab	.A5A
-	jumptab	.A7A
-	jumptab	.A8A
-	jumptab	.A10A
-	jumptab	.A11A
-	jumptab	.A13A
-	jumptab	.A15A
-	jumptab	.A16A
-	jumptab	.A18A
-	jumptab	.A20A
-	jumptab	.A21A
-	jumptab	.A23A
-	jumptab	.A24A
-	jumptab	.A26A
-	jumptab	.A28A
-	jumptab	.A29A
-	jumptab	.A31A
-	jumptab	.A33A
-	jumptab	.A34A
-	jumptab	.A36A
-	jumptab	.A38A
-	jumptab	.A39A
-	jumptab	.A41A
-	jumptab	.A42A
-	jumptab	.A44A
-	jumptab	.A46A
-	jumptab	.A47A
-	jumptab	.A49A
-	jumptab	.A51A
-	jumptab	.A52A
-	jumptab	.A54A
-	jumptab	.A55A
-	jumptab	.A57A
-	jumptab	.A59A
-	jumptab	.A60A
-	jumptab	.A62A
-	ENDC
 .A0A	Pointsb	8
 	pb	40,0,-40	;2
 	pb	-40,0,-40	;3
@@ -8622,6 +8580,554 @@ paper_1_P
 	PointsXb	2
 	pb	2,-10,-40	;10
 	pb	2,-10,30	;12
+	ELSEIF
+	Frames	39
+	jumptab	.T0T
+	jumptab	.T1T
+	jumptab	.T2T
+	jumptab	.T3T
+	jumptab	.T4T
+	jumptab	.T5T
+	jumptab	.T6T
+	jumptab	.T7T
+	jumptab	.T8T
+	jumptab	.T9T
+	jumptab	.T10T
+	jumptab	.T11T
+	jumptab	.T12T
+	jumptab	.T13T
+	jumptab	.T14T
+	jumptab	.T15T
+	jumptab	.T16T
+	jumptab	.T17T
+	jumptab	.T18T
+	jumptab	.T19T
+	jumptab	.T20T
+	jumptab	.T21T
+	jumptab	.T22T
+	jumptab	.T23T
+	jumptab	.T24T
+	jumptab	.T25T
+	jumptab	.T26T
+	jumptab	.T27T
+	jumptab	.T28T
+	jumptab	.T29T
+	jumptab	.T30T
+	jumptab	.T31T
+	jumptab	.T32T
+	jumptab	.T33T
+	jumptab	.T34T
+	jumptab	.T35T
+	jumptab	.T36T
+	jumptab	.T37T
+	jumptab	.T38T
+.T0T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	40,0,30	;6
+	pb	-40,0,30	;7
+	pb	40,0,40	;8
+	pb	-40,0,40	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T1T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	39,-5,29	;6
+	pb	-40,0,30	;7
+	pb	38,-7,38	;8
+	pb	-40,0,40	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T2T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	37,-11,27	;6
+	pb	-40,0,30	;7
+	pb	36,-15,36	;8
+	pb	-40,0,40	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T3T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	34,-15,24	;6
+	pb	-40,0,30	;7
+	pb	31,-21,32	;8
+	pb	-40,0,40	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T4T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	30,-19,20	;6
+	pb	-40,0,30	;7
+	pb	27,-25,27	;8
+	pb	-40,0,40	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T5T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	26,-21,16	;6
+	pb	-40,0,30	;7
+	pb	21,-27,22	;8
+	pb	-40,0,40	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T6T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	22,-20,12	;6
+	pb	-40,0,30	;7
+	pb	16,-26,16	;8
+	pb	-40,0,40	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T7T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	18,-18,8	;6
+	pb	-40,0,30	;7
+	pb	10,-24,10	;8
+	pb	-40,0,40	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T8T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	15,-13,5	;6
+	pb	-40,0,30	;7
+	pb	6,-18,7	;8
+	pb	-40,0,40	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T9T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	12,-9,2	;6
+	pb	-40,0,30	;7
+	pb	2,-12,3	;8
+	pb	-40,0,40	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T10T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	11,-5,1	;6
+	pb	-39,-4,29	;7
+	pb	1,-7,1	;8
+	pb	-39,-5,39	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T11T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	10,-2,0	;6
+	pb	-37,-9,28	;7
+	pb	0,-3,1	;8
+	pb	-36,-13,36	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T12T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	10,0,0	;6
+	pb	-34,-14,25	;7
+	pb	0,0,0	;8
+	pb	-33,-19,33	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T13T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	10,0,0	;6
+	pb	-31,-18,22	;7
+	pb	0,0,0	;8
+	pb	-28,-24,28	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T14T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	10,0,0	;6
+	pb	-28,-21,18	;7
+	pb	0,0,0	;8
+	pb	-23,-27,24	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T15T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	10,0,0	;6
+	pb	-23,-20,13	;7
+	pb	0,0,0	;8
+	pb	-17,-26,18	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T16T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	10,0,0	;6
+	pb	-19,-18,9	;7
+	pb	0,0,0	;8
+	pb	-12,-24,12	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T17T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	10,0,0	;6
+	pb	-16,-14,6	;7
+	pb	0,0,0	;8
+	pb	-8,-19,8	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T18T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	10,0,0	;6
+	pb	-14,-10,4	;7
+	pb	0,0,0	;8
+	pb	-5,-12,5	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T19T	Pointsb	8
+	pb	40,0,-40	;2
+	pb	-40,0,-40	;3
+	pb	40,0,0	;4
+	pb	-40,0,0	;5
+	pb	10,0,0	;6
+	pb	-11,-4,1	;7
+	pb	0,0,0	;8
+	pb	-2,-5,2	;9
+	PointsXb	2
+	pb	10,0,-40	;10
+	pb	10,0,30	;12
+	jump	.EB0
+.T20T	Pointsb	8
+	pb	39,-3,-40	;2
+	pb	-39,-3,-40	;3
+	pb	39,-3,0	;4
+	pb	-39,-3,0	;5
+	pb	10,-1,0	;6
+	pb	-10,-1,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	10,-1,-40	;10
+	pb	10,-1,30	;12
+	jump	.EB0
+.T21T	Pointsb	8
+	pb	37,-11,-40	;2
+	pb	-38,-11,-40	;3
+	pb	37,-11,0	;4
+	pb	-38,-11,0	;5
+	pb	9,-3,0	;6
+	pb	-9,-3,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	9,-3,-40	;10
+	pb	9,-3,30	;12
+	jump	.EB0
+.T22T	Pointsb	8
+	pb	35,-18,-40	;2
+	pb	-35,-18,-40	;3
+	pb	35,-18,0	;4
+	pb	-35,-18,0	;5
+	pb	8,-4,0	;6
+	pb	-8,-4,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	8,-4,-40	;10
+	pb	8,-4,30	;12
+	jump	.EB0
+.T23T	Pointsb	8
+	pb	31,-25,-40	;2
+	pb	-31,-25,-40	;3
+	pb	31,-25,0	;4
+	pb	-31,-25,0	;5
+	pb	8,-5,0	;6
+	pb	-8,-5,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	8,-5,-40	;10
+	pb	8,-5,30	;12
+	jump	.EB0
+.T24T	Pointsb	8
+	pb	25,-31,-40	;2
+	pb	-25,-31,-40	;3
+	pb	25,-31,0	;4
+	pb	-25,-31,0	;5
+	pb	7,-7,0	;6
+	pb	-7,-7,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	7,-7,-40	;10
+	pb	7,-7,30	;12
+	jump	.EB0
+.T25T	Pointsb	8
+	pb	18,-35,-40	;2
+	pb	-18,-35,-40	;3
+	pb	18,-35,0	;4
+	pb	-18,-35,0	;5
+	pb	5,-9,0	;6
+	pb	-5,-9,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	5,-9,-40	;10
+	pb	5,-9,30	;12
+	jump	.EB0
+.T26T	Pointsb	8
+	pb	11,-38,-40	;2
+	pb	-11,-38,-40	;3
+	pb	11,-38,0	;4
+	pb	-11,-38,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T27T	Pointsb	8
+	pb	7,-39,-40	;2
+	pb	-7,-39,-40	;3
+	pb	7,-39,0	;4
+	pb	-7,-39,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T28T	Pointsb	8
+	pb	7,-39,-40	;2
+	pb	-15,-36,-40	;3
+	pb	7,-39,0	;4
+	pb	-15,-36,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T29T	Pointsb	8
+	pb	7,-39,-40	;2
+	pb	-21,-31,-40	;3
+	pb	7,-39,0	;4
+	pb	-21,-31,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T30T	Pointsb	8
+	pb	7,-39,-40	;2
+	pb	-26,-24,-40	;3
+	pb	7,-39,0	;4
+	pb	-26,-24,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T31T	Pointsb	8
+	pb	7,-39,-40	;2
+	pb	-30,-18,-40	;3
+	pb	7,-39,0	;4
+	pb	-30,-18,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T32T	Pointsb	8
+	pb	7,-39,-40	;2
+	pb	-31,-10,-40	;3
+	pb	7,-39,0	;4
+	pb	-31,-10,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T33T	Pointsb	8
+	pb	11,-37,-40	;2
+	pb	-31,-5,-40	;3
+	pb	11,-37,0	;4
+	pb	-31,-5,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T34T	Pointsb	8
+	pb	18,-33,-40	;2
+	pb	-31,-5,-40	;3
+	pb	18,-33,0	;4
+	pb	-31,-5,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T35T	Pointsb	8
+	pb	24,-28,-40	;2
+	pb	-31,-5,-40	;3
+	pb	24,-28,0	;4
+	pb	-31,-5,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T36T	Pointsb	8
+	pb	27,-20,-40	;2
+	pb	-31,-5,-40	;3
+	pb	27,-20,0	;4
+	pb	-31,-5,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T37T	Pointsb	8
+	pb	30,-13,-40	;2
+	pb	-31,-5,-40	;3
+	pb	30,-13,0	;4
+	pb	-31,-5,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	jump	.EB0
+.T38T	Pointsb	8
+	pb	31,-5,-40	;2
+	pb	-31,-5,-40	;3
+	pb	31,-5,0	;4
+	pb	-31,-5,0	;5
+	pb	2,-10,0	;6
+	pb	-2,-10,0	;7
+	pb	0,0,0	;8
+	pb	0,0,0	;9
+	PointsXb	2
+	pb	2,-10,-40	;10
+	pb	2,-10,30	;12
+	ENDC
 .EB0
 
 	EndPoints

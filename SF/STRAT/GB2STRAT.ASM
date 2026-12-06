@@ -47,6 +47,15 @@
 ; ship that forms and player turns.
 bossF_Istrat		; 0000,0000,2000,2500,boss_f_3,bossf_Istrat
  	s_start_strat
+	IFNE	greatcommanderfix ; force 3rd person view and block changing the view
+	s_jmp_varNE	B,splayerflymode,#spfm_inside,.dontchgview
+	s_set_var	B,splayerflymode,#spfm_tonorm
+	s_set_objtobeplayer	y
+	s_set_strat		y,playeroutofcock_Istrat
+.dontchgview
+	s_set_var	W,viewdist,#outviewdist ; reset view to normal
+	s_or_var	B,pshipflags3,#psf3_noviewchange
+	ENDC
 	s_set_aldata	x,#hardHP,#hardAP
 	s_set_alptrs	x,bossFC_strat,hitflash_Istrat,explode_Istrat
 
@@ -306,6 +315,9 @@ bossFCdie_init
 	s_set_strat		x,bossFCdie_strat
 bossFCdie_strat
 	s_start_strat
+	IFNE	greatcommanderfix
+	s_or_var		B,pshipflags3,#psf3_nocollisions ; prevent cheap death if player nearly dead and boss is dying
+	ENDC
 
 	s_jmp_notdelay		1,.nzn
 	s_achase_alvar		B,x,al_rotz,#0,6
@@ -416,6 +428,9 @@ bossFCdie2_strat
 
 playerbossFdie_strat
 	s_start_strat
+	IFNE	greatcommanderfix
+	s_and_var		B,pshipflags3,#~psf3_noviewchange
+	ENDC
 	s_neg_alvar		B,x,al_vz
 	s_neg_var		W,pviewvelz
 	s_sub_var		W,pviewposz,#medpspeed*2
@@ -521,14 +536,29 @@ bossFtur_cont
 	s_decbne_alvar		B,x,al_sbyte2,.nchg
 	ENDC
 	s_not_alsflag		x,sflag1
+	IFNE	greatcommanderfix
+	s_set_alvar		B,x,al_sbyte2,#40+10	; open time
+	ELSEIF
 	s_set_alvar		B,x,al_sbyte2,#40	; open time
+	ENDC
 	s_jmp_alsflag		x,sflag1,.opentime	
 	s_set_alvar		B,x,al_sbyte2,#70	; closed time
 .opentime	
 .nchg
 	s_jmp_alsflag		x,sflag1,.open
-.close	
+.close
+	IFNE	greatcommanderfix
+	IFEQ	SPEED_MODE
+	s_cmp_anim		x,#2-1 ; if headlight frame > 2, dont make invulnerable
+	ELSEIF
+	s_cmp_anim		x,#3-1 ; if headlight frame >= .A1A (frame 2 in 7-frame SPEED_MODE), dont make invulnerable
+	ENDC
+	s_bcs	.allowhitsclose
+	ENDC
 	s_set_alsflag		x,nohitaffect
+	IFNE	greatcommanderfix
+.allowhitsclose
+	ENDC
 	IFEQ	SPEED_MODE
 	s_jmp_notdelay		1,.nanim
 	s_cmp_anim		x,#0

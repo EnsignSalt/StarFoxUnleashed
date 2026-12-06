@@ -1,7 +1,7 @@
 	global	mbumwipe,m_winwbglog,m_wintabptr
 	global	mcalcperc,mprt2zeros,mkrisdivu3115
 	global	m_numshapes,mdo_3d_display,m_dotsorstars
-	global	mclrbitmaps2,mclrbitmaps3,m_viewposx
+	global	mclrbitmaps2,mclrbitmaps3,m_viewposx,m_clrhalf2_done
 	global	m_y1
 	global	bg_scrollbuffer,m_damage
 	global	m_boostanim,m_rotx,m_bigx,m_bigy,mcalc_circle

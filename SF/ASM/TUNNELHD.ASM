@@ -112,6 +112,7 @@ calctunnelvofs_fast_l
 
 	; Wait outside H-Blank HDMA window (like dmahpos) before triggering Ch0 DMA.
 	i8
+	lda	stat78r
 .vw	lda	slhvr
 	ldx	ophctr
 	lda	ophctr
@@ -121,6 +122,15 @@ calctunnelvofs_fast_l
 	bcc	.vw
 	cpx	#100
 	bcs	.vw
+	ldx	opvctr
+	lda	opvctr
+	and	#1
+	bne	.vok
+	cpx	#gameVW_Pos-5
+	bcc	.vok
+	cpx	#gameVW_Pos+1
+	bcc	.vw
+.vok
 
 	i16
 	disable

@@ -150,7 +150,67 @@ normstrats
 	s_set_var	B,superspeedcnt,superspeeddelay
 	ENDC
 
+	IFNE	SPEED_MODE
+	IFNE	SLOWDOWN_COMP
+	a8i16
+	lda	framer
+	cmp	#2
+	beq	.sub_one		; HOT PATH (30 FPS): 1 pass, zero accumulator math
+	bcc	.sub_one		; framer 0..1 -> 1 pass
+	cmp	#4
+	bcs	.sub_two_clamp		; framer >= 4 (<= 15 FPS) -> hard cap at 2 passes
+	; framer == 3 (20 FPS): add 128 to 8-bit accumulator (alternates 1 and 2)
+	lda	dp_stepacc
+	clc
+	adc	#128
+	sta	dp_stepacc
+	bcc	.sub_one
+	lda	#2
+	bra	.sub_run
+.sub_two_clamp
+	stz	dp_stepacc		; drop excess lag debt to prevent post-spike bursts
+	lda	#2
+	bra	.sub_run
+.sub_one
+	lda	#1
+.sub_run
+	sta	dp_tickcount
+	stz	dp_substep_idx
+.sub_loop
+	a16
+	lda	#0
+	sta.l	m_bossHP		; reset per-tick boss HP accumulator before each dostrats pass
+	a8
+	jsr	dostrats		; unmodified 1.0x Unleashed strategy tick (WRAM $7E)
+	a8i16
+	dec	dp_tickcount
+	beq	.sub_done
+	lda	freezestrats
+	bit	#1
+	bne	.sub_done
+	a16
+	lda	levelfinished
+	a8
+	bne	.sub_done
+	jsl	calcmeters_l		; keep boost/brake meter drain & recharge synced to 30 Hz
+	inc	dp_substep_idx
+	; Clear button edge triggers before sub-step 2 while keeping held cont0/contl0!
+	lda	cont0
+	sta	lastcont0
+	lda	contl0
+	sta	lastcontl0
+	a16
+	stz	trig0
+	stz	trig1
+	a8
+	bra	.sub_loop
+.sub_done
+	ELSEIF
 	jsr	dostrats
+	ENDC
+	ELSEIF
+	jsr	dostrats
+	ENDC
 
 stratsfrozen
 	a8
@@ -204,6 +264,8 @@ stratsfrozen
 	cmp	#2
 	bne	.twait2
 	ELSEIF
+	lda	#1
+	sta	allow_async_h2
 	inc	noirqbit3
 	a8
 .twait2	lda	transbmp1
@@ -214,6 +276,10 @@ stratsfrozen
 	ENDC
 .twait2_done
 	stz	transbmp1
+	IFNE	SPEED_MODE
+	stz	allow_async_h2
+	jsl	clrhalf2_wait_l
+	ENDC
 
 	ai16
 	lda	dotsflag
@@ -310,6 +376,7 @@ transswap
 	cmp	#2
 	bne	transswap
 	IFNE	SPEED_MODE
+	stz	allow_async_h2
 	lda	#1
 	sta	noirqbit3
 .ts_wait3
@@ -352,41 +419,8 @@ transswap
 
 ;-----------------------------------------------------------------------
 dostrats
- 	incw	gameframe
-
-	phb
-	lda	#$7e
-	pha
-	plb
-	jsl	init_strats_l		;init coll player move, etc.
-	jsl	update_objects_l
-	ldx	allst			;do all strategies
-stratlp	a8
-	stz	aldead
-	a16
-	lda	al_stratptr,x
-	bne	.do_strat
-	lda	al_HP,x
-	and	#$00ff
-	beq	.do_strat
-	lda	al_sflags,x
-	bit	#(asf_collide)!(asf_Lcollide<<8)
-	beq	.skip_strat
-.do_strat
-	a8
-	jsl	do_strat_l
-	lda	aldead
-	bne	.killal
-.skip_strat
-	a16
-	ldy	_next,x
-.killed	tyx
-	bne	stratlp
-	bra	.cont
-.killal	ldy	_next,x
- 	jsl	removedeadal_l
-	bra	.killed
-.cont	plb
+	incw	gameframe
+	jsl	dostrats_ram_l
 	rts
 
 ;-----------------------------------------------------------------------
@@ -624,15 +658,25 @@ tunnelgrad	lda	viewposx
 dmahpos_l	jsr	dmahpos
 	rtl
 dmahpos	ai8
+	lda	stat78r
 .vw	lda	slhvr		;wait for screen off
 	ldx	ophctr
 	lda	ophctr
 	and	#1
 	bne	.vw
-	cpx	#90
+	cpx	#32
 	bcc	.vw
-	cpx	#100
+	cpx	#116
 	bcs	.vw
+	ldx	opvctr
+	lda	opvctr
+	and	#1
+	bne	.vok
+	cpx	#gameVW_Pos-5
+	bcc	.vok
+	cpx	#gameVW_Pos+1
+	bcc	.vw
+.vok
 
 	i16
 	disable

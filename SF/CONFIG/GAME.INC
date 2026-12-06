@@ -8,6 +8,15 @@
 
 ; for player health values and other object equates, see INC\STRATEQU.INC.
 
+; Fix janky collisions on Great Commander I.
+; The time the headlights are open and able to be hit is increased,
+; and the collision box size on the headlights is tripled.
+; Still challenging, but much easier.
+; The softlock caused by changing the view during the 180 turn is fixed
+; by forcing the view into third person and disabling view changes.
+; [0 = off, 1 = on]
+greatcommanderfix	equ	1
+
 ; Restore Laser Upgrade enemy code to spawn helperball items instead of laser upgrades
 ; [0 = off, 1 = on]
 wnglzrman_helpball	equ	0
@@ -42,6 +51,21 @@ numlives	equ	3
 ;       - Responsive, full-freedom player flight steering (512 rotation step)
 ;-----------------------------------------------------------------------------
 SPEED_MODE	equ	1
+
+;-----------------------------------------------------------------------------
+; Slowdown compensation toggle (requires SPEED_MODE = 1):
+;   0 = Disabled (unmodified Unleashed 30fps timing)
+;   1 = Fixed-timestep dostrats sub-stepping (framer << 7, capped at 2 passes)
+;-----------------------------------------------------------------------------
+SLOWDOWN_COMP	equ	1
+
+;-----------------------------------------------------------------------------
+; Extended blanking headroom toggle:
+;   0 = Standard 190px visible height (v=16..205, unclipped HUD & lives icon)
+;   1 = Trimmed 186px visible height (76 blanking lines, ~12.6KB/field DMA headroom)
+;       Keeps Super FX SCMR column stride at 192px (768 bytes/column).
+;-----------------------------------------------------------------------------
+EXTENDED_BLANK_188	equ	0
 
 ; Doubled if 21Mhz GSU is on. If you don't want that, just remove the multiply from the equate.
 	IFEQ	SPEED_MODE

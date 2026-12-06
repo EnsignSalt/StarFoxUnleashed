@@ -327,7 +327,8 @@ msclen	=	*-msc_poly
 
 
 ;-----------------------------------
-;line draw
+;line draw (relocated inside MOBJ.MC unified 512B cache window)
+	ifeq	1
 rx1	equr	r1
 ry1	equr	r2
 rx2	equr	r3
@@ -427,6 +428,7 @@ mline
 
 mlinelen	equ	*-mline
 ;	?mlinelen
+	endc
 
 
 

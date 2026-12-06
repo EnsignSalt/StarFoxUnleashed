@@ -5,6 +5,8 @@
 **
 **
 	zmalc	m_clrbitmaps,2
+	zmalc	m_clrhalf2_done,2
+	zmalc	m_has_shadows,2
 	zmalc	m_player,2
 	zmalc	m_numshapes,2
 	zmalc	m_damage,2
@@ -57,6 +59,14 @@ mdo_3d_display
 	endc
 
 	miwt	r10,m_stack&WM
+	lms	r0,[m_clrhalf2_done]
+	lob
+	beq	.chk_clr
+	sub	r0
+	sms	[m_clrhalf2_done],r0
+	bra	.noclr
+	nop
+.chk_clr
 	lms	r0,[m_clrbitmaps]
 	lob
 	beq	.noclr
@@ -91,10 +101,14 @@ mshowview
 	and	r1
 	beq	.noshad
 	nop
+	lms	r0,[m_has_shadows]
+	lob
+	beq	.noshad
+	nop
 
 	ibt	r0,#1
 	sms	[m_shadowpass],r0
-	mcall	mshow
+	mcall	mshow_shadows
 	nop
 .noshad
 	sub	r0
@@ -141,40 +155,42 @@ mshowview
 
 
 
-mshow
+; Dedicated cached shadow scanner: skips non-shadow objects at ~12 cyc/obj
+mshow_shadows
 	lm	rlistptr,[m_dlptr]
 	moves	rlistptr,rlistptr
-	bne	.tisok
+	bne	.shad_ok
 	nop
 	jmp	r11
 	nop
-.tisok
-	mpush	r11	; store the caller
-
-mdrawloop
-	sub	r0			;clear r0.w
-	romb
-
-	mpush	rlistptr
-
-	with	rlistptr
-	add	#7
+.shad_ok
+	mpush	r11
+mshad_recache
+	mcache
+.shad_scan
+	ibt	r0,#7
+	add	rlistptr
 	to	rsflags
-	ldb	[rlistptr]		;sflags (+7)
-
-; shadow pass-through only-----
-	lms	r0,[m_shadowpass]
-	lob
-	beq	.z		; not the shadow pass
-	nop
-
+	ldb	[r0]
 	ibt	rwork,#asf_shadow!asf_shadowshape
 	from	rsflags
 	and	rwork
-	mlbeq	.nextobj	; this object doesn't have a shadow
+	bne	.do_shad_obj
+	nop
+	to	rlistptr
+	ldw	[rlistptr]
+	moves	rlistptr,rlistptr
+	bne	.shad_scan
+	nop
+	mpop	pc
+	nop
 
+.do_shad_obj
 	sub	r0
-	sms	[m_numpnts],r0		; for particles
+	romb
+	mpush	rlistptr
+	sub	r0
+	sms	[m_numpnts],r0
 
 	ibt	rwork,#asf_shadowshape
 	from	rsflags
@@ -186,50 +202,73 @@ mdrawloop
 	sms	[m_objflags],r0
 
 	with	rlistptr
-	sub	#3			;rotx (+4)
-	ldb	[rlistptr]		;rotx
+	add	#4			; rotx (+4)
+	ldb	[rlistptr]		; rotx
 	sms	[m_rotx],r0
 	inc	rlistptr
-	ldb	[rlistptr]		;roty
+	ldb	[rlistptr]		; roty
 	sms	[m_roty],r0
 	inc	rlistptr
-	ldb	[rlistptr]		;rotz
+	ldb	[rlistptr]		; rotz
 	sms	[m_rotz],r0
 	inc	rlistptr
-	inc	rlistptr		;shape (+8)
+	inc	rlistptr		; shape (+8)
 
 	to	rshapehdrptr
-	ldw	[rlistptr]		;shape header
+	ldw	[rlistptr]		; shape header
 	inc	rlistptr
-	inc	rlistptr		;shady (+10)
+	inc	rlistptr		; shady (+10)
 
 	ibt	r14,#sh_shadow
 	from	rshapehdrptr
 	to	r14
 	add	r14
-	mgetw	rshapehdrptr	; change the current shape to it's shadow shape
+	mgetw	rshapehdrptr		; change to shadow shape
 	ldw	[rlistptr]
-	sms	[m_bigy],r0	; shadow's y
-	inc	rlistptr
-	inc	rlistptr
-	ldw	[rlistptr]
-	sms	[m_bigx],r0	; shadow's x
+	sms	[m_bigy],r0		; shadow's y
 	inc	rlistptr
 	inc	rlistptr
 	ldw	[rlistptr]
-	sms	[m_bigz],r0	; shadow's z
+	sms	[m_bigx],r0		; shadow's x
+	inc	rlistptr
+	inc	rlistptr
+	ldw	[rlistptr]
+	sms	[m_bigz],r0		; shadow's z
+	move	rzspare,r0		; set rzspare BEFORE branch!
 
 	with	rlistptr
-	add	#8		; skip shadz (+2) and normal x,y,z (+6) -> coltab (+22)
-	bra	.shady2
-	move	rzspare,r0
-.z
-;------------------------------
+	add	#8			; skip shadz (+2) and normal x,y,z (+6) -> coltab (+22)
+	mlbra	mdraw_shady2_check_part
 
-	ibt	rwork,#asf_shadowshape
+
+mshow
+	lm	rlistptr,[m_dlptr]
+	moves	rlistptr,rlistptr
+	bne	.tisok
+	nop
+	jmp	r11
+	nop
+.tisok
+	mpush	r11	; store the caller
+
+mdraw_recache
+	mcache
+mdrawloop
+	sub	r0			;clear r0.w
+	romb
+
+	mpush	rlistptr
+
+	with	rlistptr
+	add	#7
+	to	rsflags
+	ldb	[rlistptr]		;sflags (+7)
+
+; Fast combined special-object check (shadowshape | partobj | ssprite | textobj)
+	ibt	rwork,#asf_shadowshape!asf_partobj!asf_ssprite!asf_textobj
 	from	rsflags
 	and	rwork
-	mlbne	.nextobj	; if it is a shadowshape, then don't draw normal shape
+	mlbne	mdraw_special
 
 	sub	r0
 	sms	[m_numpnts],r0		; for particles
@@ -252,8 +291,6 @@ mdrawloop
 	with	rlistptr
 	add	#8			;skip shape (+2) and shady/x/z (+6) -> bigy (+16)
 
-.doneshad
-
 	ldw	[rlistptr]		;bigy
 	sms	[m_bigy],r0
 	inc	rlistptr
@@ -266,165 +303,17 @@ mdrawloop
 
 	ldw	[rlistptr]		;bigz
 	sms	[m_bigz],r0
-.shady
 	move	rzspare,r0
 	inc	rlistptr
-	inc	rlistptr
-.shady2
+	inc	rlistptr		; coltab (+22)
 
-
-;------------------------------------------------------------
-	miwt	rwork,asf_partobj
-	from	rsflags
-	and	rwork
-	beq	.notpart
-	nop
-
-	ibt	r0,#-12
-	to	rlistptr
-	add	rlistptr
-
-;----------------------------
-; unique number used for particle object.
-	ldw	[rlistptr]		
-	sms	[m_numgroups],r0
-;----------------------------
-.here
-	inc	rlistptr
-	inc	rlistptr	; shady
-
-;----------------------------
-; parameters for particle obj.
-	ldb	[rlistptr]		; amount
-	lob
-	sms	[m_groupnum],r0
-
-	inc	rlistptr
-
-	ldb	[rlistptr]		; life
-	lob
-	sms	[m_grouptab],r0
-
-	inc	rlistptr	; shadx
-
-	ldb	[rlistptr]		; type
-	lob
-	ibt	rwork,#7
-	and	rwork
-	bne	.isinit
-	nop
-	ibt	r0,#-1
-.isinit
-	sms	[m_numpnts],r0
-
-
-;************************************************
-; particles use these as tempary MARIO vars:
-; 	
-; 		 m_numpnts
-; 		 m_numgroups
-; 		 m_groupnum
-; 		 m_grouptab
-; 	
-; 	
-	lm	r0,[m_particlesON]
-	mtest	r0
-	beq	.nopart
-	nop
-
-	lms	r0,[m_numpnts]
-	mtest	r0
-	beq	.nopart
-	nop	
-	bmi	.ninit
-	nop	
-
-	lms	r1,[m_grouptab]		; life
-	lms	r2,[m_numgroups]	; unique object number.
-	lms	r3,[m_groupnum]		; amount
-	mcall	mmake_particles
-	nop
-
-.ninit
-	lms	r2,[m_numgroups]	; unique object number.
-	mcall	mshow_particles
-	nop
-
-.nopart
-	mlbra	.nextobj
-
-;************************************************
-
-.notpart
-
-; check for scaled text
-	ibt	rwork,#asf_textobj
-	from	rsflags
-	and	rwork
-	beq	.nottext
-	nop
-
-
-	ldw	[rlistptr]
-	sms	[m_shapeptr],r0
-	ibt	r0,#mariomsgs>>16
-	sms	[m_shapebank],r0
-
-	inc	rlistptr
-	inc	rlistptr
-	inc	rlistptr	; coltab and explode counter
-	inc	rlistptr
-	inc	rlistptr	; animframe and colframe
-	ldb	[rlistptr]	; depth offset = colour
-	inc	rlistptr
-	to	rwork
-	ldb	[rlistptr]		; tscrollx = size (signed)
-	with	rwork
-	sex
-	sms	[m_sprsize],rwork	; store size
-
-; depth cue:
-
-	ibt	rwork,#15
-	cmp	rwork
-	bne	.norm
-	nop
-	from	rzspare
-	hib
-	lsr
-	lsr
-	ibt	rwork,#5
-	cmp	rwork
-	bcc	.daijobu
-	nop
-	move	r0,rwork
-.daijobu
-	ibt	rwork,#14
-	from	rwork
-	sub	r0
-
-.norm
-	mcall	msprint
-	nop
-
-	mlbra	.nextobj
-
-.nottext
+.mdraw_cull_and_draw
 	ibt	r14,#sh_size
 	with	r14
 	add	rshapehdrptr
 	mgetw	rwork			; rwork (r5) = sh_size (radius)
 
-	ibt	r0,#asf_ssprite
-	and	rsflags
-	beq	.check_frustum
-	nop
-	lms	r0,[m_shadowpass]
-	lob
-	beq	.is_ssprite
-	nop
-
-.check_frustum
+mdraw_check_frustum
 	from	rzspare
 	add	rwork
 	bmi	.rejectobj		; if (z + radius) < 0 reject
@@ -493,45 +382,15 @@ mdrawloop
 	swap
 	sm	[m_shapes_notdrawn],r0
 	endc
-	mlbra	.nextobj
+	mlbra	mdraw_nextobj_cached
 
-.is_ssprite
-	sms	[m_spra],rwork
 .okobj
+	ibt	rwork,#asf_hitflash!asf_special
+	from	rsflags
+	and	rwork
+	mlbne	mdraw_hf_or_spec
 
-	ibt	rwork,#asf_hitflash
-	from	rsflags
-	and	rwork
-	bne	.hf
-	nop
-	ibt	rwork,#asf_special
-	from	rsflags
-	and	rwork
-	beq	.normal
-	nop
-.spec	miwt	rwork,id_1_c
-	sms	[m_colourptr],rwork
-	bra	.gotcptr
-	nop
-.spechf	miwt	rwork,red_c
-	sms	[m_colourptr],rwork
-	bra	.gotcptr
-	nop
-.hf	ibt	rwork,#asf_ssprite
-	from	rsflags
-	and	rwork
-	bne	.normal	; if a software sprite, then always use normal colour table
-	nop
-	ibt	rwork,#asf_special
-	from	rsflags
-	and	rwork
-	bne	.spechf
-	nop
-	miwt	rwork,white_c
-	sms	[m_colourptr],rwork
-	bra	.gotcptr
-	nop
-.normal
+mdraw_normal
 	ldw	[rlistptr]
 	moves	r0,r0			;sets the sign flag
 	bne	.gotcptr2
@@ -553,7 +412,7 @@ mdrawloop
 	move	r0,rwork
 .gotcptr2
 	sms	[m_colourptr],r0
-.gotcptr
+mdraw_gotcptr
 	inc	rlistptr
 	inc	rlistptr
 
@@ -566,73 +425,17 @@ mdrawloop
 
 	IFEQ	NOLODS
 	move	r0,rzspare
-	miwt	rwork,3000
-	cmp	rwork
-	bcs	.simplest
-	nop
-	miwt	rwork,2000
-	cmp	rwork
-	bcs	.middle
-	nop
 	miwt	rwork,1000
 	cmp	rwork
-	bcs	.large
-	nop
-	bra	.gotshapehd
-	nop
-.simplest
-	ibt	r14,#sh_simple3
-	from	rshapehdrptr
-	to	r14
-	add	r14
-	mgetw	r0
-	moves	r0,r0
-	beq	.middle
-	nop
-	move	rshapehdrptr,r0
-	bra	.gotshapehd
-	nop
-.middle	ibt	r14,#sh_simple2
-	from	rshapehdrptr
-	to	r14
-	add	r14
-	mgetw	r0
-	moves	r0,r0
-	beq	.large
-	nop
-	move	rshapehdrptr,r0
-	bra	.gotshapehd
-	nop
-.large	ibt	r14,#sh_simple1
-	from	rshapehdrptr
-	to	r14
-	add	r14
-	mgetw	r0
-	moves	r0,r0
-	beq	.gotshapehd
-	nop
-	move	rshapehdrptr,r0
+	mlbcs	mdraw_check_lods
 	ENDC	;NOLODS
-.gotshapehd
+mdraw_gotshapehd
 
-	ibt	r14,#sh_points		;store pntptr
-	from	rshapehdrptr
-	to	r14
-	add	r14
-	mgetw	r0
+	move	r14,rshapehdrptr	; sh_points(+0..1), sh_bank(+2), sh_faces(+3..4)
+	mgetwi	r0
 	sms	[m_pntptr],r0
-
-	ibt	r14,#sh_bank		;store shape bank
-	from	rshapehdrptr
-	to	r14
-	add	r14
-	getb
+	mgetbi	r0
 	sms	[m_shapebank],r0
-
-	ibt	r14,#sh_faces		;store faceptr
-	from	rshapehdrptr
-	to	r14
-	add	r14
 	mgetw	r0
 	sms	[m_faceptr],r0
 
@@ -646,44 +449,6 @@ mdrawloop
 	ldb	[rlistptr]
 	sms	[m_colframe],r0
 	inc	rlistptr
-
-; check for simple scaled sprite:
-
-	ibt	rwork,#asf_ssprite
-	from	rsflags
-	and	rwork
-	beq	.notssprite
-	nop
-
-	lms	r0,[m_shadowpass]
-	lob
-	bne	.notssprite		; the shadow pass?
-	nop
-
-	ldb	[rlistptr]	; depth offset = colour in coltab
-	sms	[m_spr0],r0
-	inc	rlistptr
-	ldb	[rlistptr]		; tscrollx = size (signed)
-	sex
-	sms	[m_sprxscale],r0	; store size
-
-	lms	r0,[m_pntptr]
-	mtest	r0
-	beq	.notsprite
-	nop
-
-	mcall	mssprite
-	nop
-
-.notsprite
-	mlbra	.nextobj
-
-
-
-
-; show shape
-
-.notssprite
 
 	ldb	[rlistptr]
 	sms	[m_depthoffset],r0	; depth cued z offset
@@ -702,22 +467,344 @@ mdrawloop
 
 	lms	r0,[m_faceptr]
 	moves	r0,r0
-	beq	.nextobj
+	beq	mdraw_nextobj_cached
 	nop
 
 	mcall	mshowobj2
 	nop
 
-.nextobj
+mdraw_nextobj
 	mpop	rlistptr
 	to	rlistptr
 	ldw	[rlistptr]
 	moves	rlistptr,rlistptr
-	mlbne	mdrawloop
+	beq	mdraw_done_show
 	nop
-
+	lms	r0,[m_shadowpass]
+	lob
+	mlbne	mshad_recache
+	mlbra	mdraw_recache
+mdraw_done_show
 	mpop	pc
 	mnop		; return to caller
+
+mdraw_nextobj_cached
+	mpop	rlistptr
+	to	rlistptr
+	ldw	[rlistptr]
+	moves	rlistptr,rlistptr
+	beq	mdraw_done_show
+	nop
+	lms	r0,[m_shadowpass]
+	lob
+	mlbne	mshad_recache
+	mlbra	mdrawloop
+
+; Out-of-line cold handlers for normal/shadow drawloop
+
+mdraw_hf_or_spec
+	ibt	rwork,#asf_hitflash
+	from	rsflags
+	and	rwork
+	bne	.hf
+	nop
+.spec	miwt	rwork,id_1_c
+	sms	[m_colourptr],rwork
+	mlbra	mdraw_gotcptr
+.spechf	miwt	rwork,red_c
+	sms	[m_colourptr],rwork
+	mlbra	mdraw_gotcptr
+.hf
+	ibt	rwork,#asf_ssprite
+	from	rsflags
+	and	rwork
+	beq	.hf_notss
+	nop
+	lms	r0,[m_shadowpass]
+	lob
+	mlbeq	mdraw_normal
+.hf_notss
+	ibt	rwork,#asf_special
+	from	rsflags
+	and	rwork
+	bne	.spechf
+	nop
+	miwt	rwork,white_c
+	sms	[m_colourptr],rwork
+	mlbra	mdraw_gotcptr
+
+	IFEQ	NOLODS
+mdraw_check_lods
+	move	r0,rzspare
+	miwt	rwork,3000
+	cmp	rwork
+	bcs	.simplest
+	nop
+	miwt	rwork,2000
+	cmp	rwork
+	bcs	.middle
+	nop
+	bra	.large
+	nop
+.simplest
+	ibt	r14,#sh_simple3
+	from	rshapehdrptr
+	to	r14
+	add	r14
+	mgetw	r0
+	moves	r0,r0
+	beq	.middle
+	nop
+	move	rshapehdrptr,r0
+	mlbra	mdraw_gotshapehd
+.middle	ibt	r14,#sh_simple2
+	from	rshapehdrptr
+	to	r14
+	add	r14
+	mgetw	r0
+	moves	r0,r0
+	beq	.large
+	nop
+	move	rshapehdrptr,r0
+	mlbra	mdraw_gotshapehd
+.large	ibt	r14,#sh_simple1
+	from	rshapehdrptr
+	to	r14
+	add	r14
+	mgetw	r0
+	moves	r0,r0
+	beq	.gotshapehd_far
+	nop
+	move	rshapehdrptr,r0
+.gotshapehd_far
+	mlbra	mdraw_gotshapehd
+	ENDC
+
+mdraw_special
+	ibt	rwork,#asf_shadowshape
+	from	rsflags
+	and	rwork
+	mlbne	mdraw_nextobj_cached
+
+	sub	r0
+	sms	[m_numpnts],r0
+
+	with	rlistptr
+	sub	#3			;rotx (+4)
+	ldb	[rlistptr]
+	sms	[m_rotx],r0
+	inc	rlistptr
+	ldb	[rlistptr]
+	sms	[m_roty],r0
+	inc	rlistptr
+	ldb	[rlistptr]
+	sms	[m_rotz],r0
+	inc	rlistptr
+	inc	rlistptr		;shape (+8)
+
+	to	rshapehdrptr
+	ldw	[rlistptr]
+	with	rlistptr
+	add	#8			;bigy (+16)
+
+	ldw	[rlistptr]
+	sms	[m_bigy],r0
+	inc	rlistptr
+	inc	rlistptr
+	ldw	[rlistptr]
+	sms	[m_bigx],r0
+	inc	rlistptr
+	inc	rlistptr
+	ldw	[rlistptr]
+	sms	[m_bigz],r0
+	move	rzspare,r0
+	inc	rlistptr
+	inc	rlistptr		;coltab (+22)
+
+mdraw_shady2_check_part
+	miwt	rwork,asf_partobj
+	from	rsflags
+	and	rwork
+	beq	.sp_notpart
+	nop
+
+	ibt	r0,#-12
+	to	rlistptr
+	add	rlistptr
+	ldw	[rlistptr]
+	sms	[m_numgroups],r0
+	inc	rlistptr
+	inc	rlistptr		; shady
+	ldb	[rlistptr]		; amount
+	lob
+	sms	[m_groupnum],r0
+	inc	rlistptr
+	ldb	[rlistptr]		; life
+	lob
+	sms	[m_grouptab],r0
+	inc	rlistptr		; shadx
+	ldb	[rlistptr]		; type
+	lob
+	ibt	rwork,#7
+	and	rwork
+	bne	.isinit
+	nop
+	ibt	r0,#-1
+.isinit
+	sms	[m_numpnts],r0
+
+	lm	r0,[m_particlesON]
+	mtest	r0
+	beq	.nopart
+	nop
+	lms	r0,[m_numpnts]
+	mtest	r0
+	beq	.nopart
+	nop
+	bmi	.ninit
+	nop
+	lms	r1,[m_grouptab]
+	lms	r2,[m_numgroups]
+	lms	r3,[m_groupnum]
+	mcall	mmake_particles
+	nop
+.ninit
+	lms	r2,[m_numgroups]
+	mcall	mshow_particles
+	nop
+.nopart
+	mlbra	mdraw_nextobj
+
+.sp_notpart
+	ibt	rwork,#asf_textobj
+	from	rsflags
+	and	rwork
+	beq	.sp_nottext
+	nop
+
+	ldw	[rlistptr]
+	sms	[m_shapeptr],r0
+	ibt	r0,#mariomsgs>>16
+	sms	[m_shapebank],r0
+
+	inc	rlistptr
+	inc	rlistptr
+	inc	rlistptr
+	inc	rlistptr
+	inc	rlistptr
+	ldb	[rlistptr]		; depth offset = colour
+	inc	rlistptr
+	to	rwork
+	ldb	[rlistptr]		; tscrollx = size (signed)
+	with	rwork
+	sex
+	sms	[m_sprsize],rwork
+
+	ibt	rwork,#15
+	cmp	rwork
+	bne	.norm
+	nop
+	from	rzspare
+	hib
+	lsr
+	lsr
+	ibt	rwork,#5
+	cmp	rwork
+	bcc	.daijobu
+	nop
+	move	r0,rwork
+.daijobu
+	ibt	rwork,#14
+	from	rwork
+	sub	r0
+.norm
+	mcall	msprint
+	nop
+	mlbra	mdraw_nextobj
+
+.sp_nottext
+	ibt	r14,#sh_size
+	with	r14
+	add	rshapehdrptr
+	mgetw	rwork			; rwork = sh_size
+	lms	r0,[m_shadowpass]
+	lob
+	mlbne	mdraw_check_frustum
+	sms	[m_spra],rwork		; ssprite skips frustum check!
+
+	; ssprite setup: coltab, shift, pntptr, bank, faceptr, expcnt, anim, col, depth->spr0, tscrollx->sprxscale
+	ibt	rwork,#asf_special
+	from	rsflags
+	and	rwork
+	beq	.ss_normcol
+	nop
+	miwt	r0,id_1_c
+	sms	[m_colourptr],r0
+	bra	.ss_gotcptr
+	nop
+.ss_normcol
+	ldw	[rlistptr]
+	moves	r0,r0
+	bne	.ss_gotc2
+	nop
+	ibt	r14,#sh_col_ptr
+	from	rshapehdrptr
+	to	r14
+	add	r14
+	mgetw	r0
+	iwt	rwork,#ID_0_C&WM
+	cmp	rwork
+	bne	.ss_gotc2
+	nop
+	lm	rwork,[m_defaultID]
+	moves	rwork,rwork
+	beq	.ss_gotc2
+	nop
+	move	r0,rwork
+.ss_gotc2
+	sms	[m_colourptr],r0
+.ss_gotcptr
+	inc	rlistptr
+	inc	rlistptr
+
+	ibt	r14,#sh_shift
+	from	rshapehdrptr
+	to	r14
+	add	r14
+	getb
+	sms	[m_shift],r0
+
+	move	r14,rshapehdrptr
+	mgetwi	r0
+	sms	[m_pntptr],r0
+	mgetbi	r0
+	sms	[m_shapebank],r0
+	mgetw	r0
+	sms	[m_faceptr],r0
+
+	ldb	[rlistptr]
+	inc	rlistptr
+	sms	[m_expcnt],r0
+	ldb	[rlistptr]
+	sms	[m_framenum],r0
+	inc	rlistptr
+	ldb	[rlistptr]
+	sms	[m_colframe],r0
+	inc	rlistptr
+	ldb	[rlistptr]
+	sms	[m_spr0],r0
+	inc	rlistptr
+	ldb	[rlistptr]
+	sex
+	sms	[m_sprxscale],r0
+	lms	r0,[m_pntptr]
+	mtest	r0
+	beq	.ss_done
+	nop
+	mcall	mssprite
+	nop
+.ss_done
+	mlbra	mdraw_nextobj
 
 
 boostx	=	boostmeterx ; Boost meter X pos
@@ -1206,6 +1293,26 @@ mclrbitmaps3	; clear the second half of the bitmap
 	sub	r0
 	miwt	r1,bitmap1+gametranlen1
 	miwt	r12,gametranlen2/32
+	bra	.clr3_cache
+	nop
+	ifne	(*)&1
+	nop
+	endc
+	ifne	(*)&2
+	nop
+	nop
+	endc
+	ifne	(*)&4
+	rept	4
+	nop
+	endr
+	endc
+	ifne	(*)&8
+	rept	8
+	nop
+	endr
+	endc
+.clr3_cache
 	mcache
 	move	r13,r15
 	REPT	15
@@ -1385,17 +1492,26 @@ mallrotzsort
 	stop
 	nop
 .noret
-	lm	r0,[m_pfm]
-	mibt	r11,pfm_shadows
-	and	r11
-	beq	.shad_off
+	sub	r0
+	sms	[m_has_shadows],r0
 	ibt	r11,#0
+	lm	r0,[m_pfm]
+	mibt	r1,pfm_shadows
+	and	r1
+	beq	.shad_off
+	nop
 	ibt	r11,#asf_shadow
 .shad_off
+	lms	r10,[m_wmat11]
 	mcache
 	move	r13,r15
 .sortloop
 	mldi.b	rtemp4,dl_sflags
+	ibt	r0,#asf_shadow!asf_shadowshape
+	and	rtemp4
+	beq	.noshadrot
+	nop
+	sms	[m_has_shadows],r0
 	from	r11
 	and	rtemp4
 	beq	.noshadrot
@@ -1417,17 +1533,44 @@ mallrotzsort
 	msti.w	dl_shadz,rsumhi
 
 .noshadrot
-; rotate shape's coordinates
-	mldi.w	rx,dl_x
-	mldi.w	ry,dl_y
-	mldi.w	rz,dl_z
+; rotate shape's coordinates (dl_y=+16, dl_x=+18, dl_z=+20 consecutive)
+	ibt	rptr,#dl_y
+	with	rptr
+	add	rdlptr
+	to	ry
+	mldwi	rptr			; ry = dl_y, rptr -> dl_x
+	to	rx
+	mldwi	rptr			; rx = dl_x, rptr -> dl_z
+	to	rz
+	ldw	[rptr]			; rz = dl_z
 
-	mdotprod16mq	m_wmat11,m_wmat21,m_wmat31
-	msti.w	dl_x,rsumhi
 	mdotprod16mq	m_wmat12,m_wmat22,m_wmat32
-	msti.w	dl_y,rsumhi
+	with	rptr
+	sub	#4			; rptr -> dl_y
+	mstwi	rptr			; store y', rptr -> dl_x
+
+	; x' = rx*r10 (wmat11) + ry*wmat21 + rz*wmat31
+	move	r6,r10
+	from	rx
+	fmult
+	to	r5
+	rol
+	lms	r6,[m_wmat21]
+	from	ry
+	fmult
+	rol
+	with	r5
+	add	r0
+	lms	r6,[m_wmat31]
+	from	rz
+	fmult
+	rol
+	add	r5
+	mstwi	rptr			; store x', rptr -> dl_z
+
 	mdotprod16mq	m_wmat13,m_wmat23,m_wmat33
-	msti.w	dl_z,rsumhi
+	stw	[rptr]			; store z'
+	move	rz,r0			; preserve z' for sortz below
 
 	ibt	rtemp,#asf_shadowshape
 	from	rtemp4
@@ -1439,16 +1582,15 @@ mallrotzsort
 	msti.w	dl_shadx,r0
 	mldi.w	r0,dl_y
 	msti.w	dl_shady,r0
-	mldi.w	r0,dl_z
-	msti.w	dl_shadz,r0
+	msti.w	dl_shadz,rz
 .notfakeshadow
 
 ; now to z sort it (sh_sortz pre-added to dl_sortz in marioshowview -> zero ROM reads)
+; rz already holds dl_z
 
-	mldi.w	rtemp,dl_z
 	mldi.w	r0,dl_sortz
 	to	rtemp
-	add	rtemp		; rtemp = dl_z + (dl_sortz + sh_sortz)
+	add	rz		; rtemp = dl_z + (dl_sortz + sh_sortz)
 ; rtemp = sort z of shape
 
 	ibt	rtemp2,#0	; last pointer

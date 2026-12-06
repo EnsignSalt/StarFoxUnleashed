@@ -29,12 +29,21 @@ xhdma_inidisp
 	db	15+safeinidisptop
 	db	$80
 
+	IFNE	EXTENDED_BLANK_188
+	db	93	;makes 186
+xinidisp1	db	$80
+	db	45
+xinidisp2	db	$80
+	db	48
+xinidisp1a	db	$80
+	ELSEIF
 	db	95	;makes 190
 xinidisp1	db	$80
 	db	45
 xinidisp2	db	$80
 	db	50
 xinidisp1a	db	$80
+	ENDC
 
 	db	127
 	db	$80

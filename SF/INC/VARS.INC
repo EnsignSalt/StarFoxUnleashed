@@ -158,6 +158,7 @@ atmissile	equ	2	;Is misslie
 atlaser		equ	4	;Is laser bolt
 atzremove	equ	8	;remove when behind
 atnuked		equ	16	;if hit by nuke explosion.
+atpath30	equ	128	;path runs at 30fps (0.5x rate) in SPEED_MODE=1
 
 ;player machine flags (macflags 16 bit)
 MACFEXISTS	equ	1
@@ -241,7 +242,11 @@ spradd	equ	128	;((24*28)-512+2)
 gamechar_size	equ	32
 gamemdm		equ	1+32
 gameStRow		equ	2
+	IFNE	EXTENDED_BLANK_188
+gameVW_Pos		equ	(8*gameStRow+8*gameNum_row)-4
+	ELSEIF
 gameVW_Pos		equ	(8*gameStRow+8*gameNum_row)-2
+	ENDC
 gamemtrans		equ	((262-gameVW_Pos+8*gameStRow)*170)&(-30)
 gameBMPSZ		equ	gameNum_col*gameNum_row*gamechar_size
 		ifge	gamemtrans-gameBMPSZ
@@ -249,8 +254,8 @@ gamemaxtrans	equ	gameBMPSZ/2
 		elseif
 gamemaxtrans	equ	gamemtrans
 		endc
-gametranlen1    equ gameBMPSZ/2+384
-gametranlen2    equ gameBMPSZ/2-384
+gametranlen1    equ gameBMPSZ/2+448
+gametranlen2    equ gameBMPSZ/2-448
 paltranlen1	equ	(gamemaxtrans*3)/4
 paltranlen2	equ	gamemaxtrans-paltranlen1
 

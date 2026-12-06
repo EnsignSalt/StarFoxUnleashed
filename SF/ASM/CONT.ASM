@@ -51,12 +51,21 @@ briefing_l
 	decvramnotrans	0,vobj_base,obj2ccr,4*k
 	dmacgram	0,128,obj2pac,256
 
+	IFNE	EXTENDED_BLANK_188
+	lda	#63
+	sta.l	xinidisp1-1
+	lda	#67
+	sta.l	xinidisp2-1
+	lda	#56
+	sta.l	xinidisp1a-1
+	ELSEIF
 	lda	#65
 	sta.l	xinidisp1-1
 	lda	#67
 	sta.l	xinidisp2-1
 	lda	#58
 	sta.l	xinidisp1a-1
+	ENDC
 
 	a16
 	lda	#0
@@ -71,6 +80,10 @@ briefing_l
 	sta	dogyirq
 	stz	gameframe
 	stz	gameframe+1
+	stz	dp_stepacc
+	stz	dp_substep_idx
+	stz	allow_async_h2
+	stz	clr_half2_async
 
 	lda	defaulttrain
 	lbne	conttraining
@@ -224,6 +237,10 @@ conttraining
 	sta	lives
 	stz	gameframe
 	stz	gameframe+1
+	stz	dp_stepacc
+	stz	dp_substep_idx
+	stz	allow_async_h2
+	stz	clr_half2_async
 .lp3	jsl	setblack_l
 	jsl	transfer_l
 	jsl	friends_messages_l

@@ -149,7 +149,6 @@ mwindrawline
 	inc	rcnt
 	mneg	r0
 	lsr
-	mcache
 	move	r13,pc
 
 	maddtowinbuf

@@ -52,12 +52,6 @@ startboot	disable ; Disable Interrupts
 	fast ; Tell MARIO chip to run @ 21.4mhz (no clock divider)
 	ENDC ; end conditional
 
-	IFNE	mouseon ; start conditional: If SNES mouse enabled
-	lda	#1 ; Load 1 into A
-	sta	mousemode		; store A at these variables
-	sta	mousemodetemp	; (enable mouse)
-	ENDC ; End conditional
-
 	IFNE	MSU1
 	jsl	CheckForMSU1_l ; Check for the MSU-1
 	ENDC
@@ -101,12 +95,6 @@ restart	ai16 ; set A/X/Y to 16 bit
 	lda	c_type ; Load controller type into A
 	pha ; push A to stack
 
-	IFNE	mouseon ; start conditional: If SNES mouse enabled
-	lda	mousemode ; load value in mousemode var to A
-	pha ; Push A to stack
-	lda	mousemodetemp ; load value in mousemode temp var to A
-	pha ; Push A to stack
-	ENDC ; End conditional
 	IFNE	msu1
 	lda	msupresent	; save msu present flag
 	pha
@@ -133,13 +121,6 @@ restart	ai16 ; set A/X/Y to 16 bit
 	pla
 	sta	msupresent	; restore msu present flag
 	ENDC
-
-	IFNE	mouseon ; start conditional: If SNES mouse enabled
-	pla ; Pull A from stack
-	sta	mousemodetemp ; store A at mousemodetemp var
-	pla ; Pull A from stack
-	sta	mousemode ; store A at mousemode var
-	ENDC ; End conditional
 
 	pla ; pull A from stack
 	sta	c_type ; Store A to controller type variable
@@ -269,13 +250,13 @@ initialise_ram
 	tax ; transfer A to X
 	bpl	.sssp ; repeat until x = 0
 
-	ldx	#$fe ; load $FE into X
+	ldx	#$fe+12 ; load $FE into X (+12 for the unused bytes after zeropage and before irqhan)
 .zpage	stz	0,x ; store 0 at addr in X
 	dex ; decrement X
 	dex ; decrement X
 	bpl	.zpage ; repeat until x = 0
 
-	jsl	copy_to_0101_l ; Copy NMI handler to RAM at $0101
+	jsl	copy_to_010c_l ; Copy IRQ handler to RAM at $010c
 
 ; NTSC/PAL
 	a8 ; set A to 8 bit
@@ -283,6 +264,15 @@ initialise_ram
 	and	#1<<4 ; Get bit 4, which indicates the region of the PPU (0=NTSC/60Hz, 1=PAL/50Hz)
 	sta	ntscpal ; Store A at ntscpal variable
 
+; Clear CGRAM
+; this hides the screen blink at the start
+	stz	cgadd
+	ldx	#$100
+.cgram
+	stz	cgdata
+	stz	cgdata
+	dex
+	bpl	.cgram
 
 	plp ; Pull Processor Status from Stack
 	rts ; Return to Subroutine
@@ -401,11 +391,6 @@ startsfx_l ; Initialize the SNES
 	sta	$420d ; Store 0 @ 420D (memsel) (Disable FastROM)
 	ENDC ; end conditional
 
-	rtl ; Return from Subroutine Long
-
-	shorta ; Tell SASM that this code uses 8 bit A
-	longi ; Tell SASM that this code uses 16 bit X/Y
-fnmi_l
 	rtl ; Return from Subroutine Long
 
 	IFNE	msuvoice

@@ -1,3 +1,4 @@
-	global	runmario_l,clronehalf_start_l,clronehalf_wait_l,calcmeters_l
+	global	runmario_l,clronehalf_start_l,clronehalf_wait_l,clrhalf2_start_l,clrhalf2_wait_l,calcmeters_l
 	global	mallrotzsort_start_l,mallrotzsort_wait_l
+	global	addalvecs_l,dostrats_ram_l
 

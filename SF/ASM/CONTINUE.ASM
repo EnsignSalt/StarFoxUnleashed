@@ -141,7 +141,11 @@ foxy_continue_l
 ; set inidisp position
 	lda	#127
 	sta.l	xinidisp1-1
+	IFNE	EXTENDED_BLANK_188
+	lda	#186-127-5
+	ELSEIF
 	lda	#190-127-5
+	ENDC
 	sta.l	xinidisp2-1
 	lda	#5
 	sta.l	xinidisp1a-1

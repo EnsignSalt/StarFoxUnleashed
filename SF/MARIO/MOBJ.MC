@@ -797,16 +797,178 @@ mshow1
 	mlbra	.finish_0y0
 
 .not0y0
-	miwt	r9,m_rmat11
-;	miwt	r9,m_mat11
+	lms	r0,[m_objflags]
+	miwt	r4,drawshadow
+	and	r4
+	beq	.not_shad_0y0
+	nop
+	mlbra	.full_zxy
+.not_shad_0y0
 
-	mcall	mcrotmatzxy16
+	from	r1
+	or	r2
+	bne	.chk_pure_x
 	nop
 
-	miwt	r9,m_rmat11
-;	miwt	r9,m_mat11
+; r1 == 0 and r2 == 0: pure Z rotation (roll)
+	sub	r0
+	romb
+	lms	r3,[m_rotz]		; (-rotz)<<8, lob == 0
+	miwt	r6,sintab16
+	from	r3
+	hib
+	add	r0
+	to	r14
+	add	r6
+	mgetw	r4			; r4 = sz
+	miwt	r0,$4000
+	add	r3
+	hib
+	add	r0
+	to	r14
+	add	r6
+	mgetw	r5			; r5 = cz
 
-	mcall	mtransmat16
+	lms	r0,[m_wmat31]
+	sms	[m_mat31],r0
+	lms	r0,[m_wmat32]
+	sms	[m_mat32],r0
+	lms	r0,[m_wmat33]
+	sms	[m_mat33],r0
+
+	miwt	r8,m_wmat11
+	miwt	r9,m_mat11
+	ibt	r12,#3
+	ibt	r1,#6
+	mcache
+	move	r13,pc
+	to	r2
+	ldw	[r8]			; r2 = w1
+	from	r8
+	add	r1
+	to	r3
+	ldw	[r0]			; r3 = w2
+
+	move	r6,r5			; cz
+	from	r2
+	fmult
+	to	r7
+	rol
+	move	r6,r4			; sz
+	from	r3
+	fmult
+	rol
+	add	r7
+	stw	[r9]			; mat1j = cz*w1 + sz*w2
+
+	move	r6,r5			; cz
+	from	r3
+	fmult
+	to	r7
+	rol
+	move	r6,r4			; sz
+	from	r2
+	fmult
+	rol
+	from	r7
+	to	r7
+	sub	r0
+	from	r9
+	add	r1
+	from	r7
+	stw	[r0]			; mat2j = cz*w2 - sz*w1
+
+	inc	r8
+	inc	r8
+	inc	r9
+	loop
+	inc	r9
+	mlbra	initlight
+
+.chk_pure_x
+	from	r2
+	or	r3
+	bne	.full_zxy
+	nop
+
+; r2 == 0 and r3 == 0: pure X rotation (pitch)
+	sub	r0
+	romb
+	lms	r1,[m_rotx]		; (-rotx)<<8, lob == 0
+	miwt	r6,sintab16
+	from	r1
+	hib
+	add	r0
+	to	r14
+	add	r6
+	mgetw	r4			; r4 = sx
+	miwt	r0,$4000
+	add	r1
+	hib
+	add	r0
+	to	r14
+	add	r6
+	mgetw	r5			; r5 = cx
+
+	lms	r0,[m_wmat11]
+	sms	[m_mat11],r0
+	lms	r0,[m_wmat12]
+	sms	[m_mat12],r0
+	lms	r0,[m_wmat13]
+	sms	[m_mat13],r0
+
+	miwt	r8,m_wmat21
+	miwt	r9,m_mat21
+	ibt	r12,#3
+	ibt	r1,#6
+	mcache
+	move	r13,pc
+	to	r2
+	ldw	[r8]			; r2 = w2
+	from	r8
+	add	r1
+	to	r3
+	ldw	[r0]			; r3 = w3
+
+	move	r6,r5			; cx
+	from	r2
+	fmult
+	to	r7
+	rol
+	move	r6,r4			; sx
+	from	r3
+	fmult
+	rol
+	add	r7
+	stw	[r9]			; mat2j = cx*w2 + sx*w3
+
+	move	r6,r5			; cx
+	from	r3
+	fmult
+	to	r7
+	rol
+	move	r6,r4			; sx
+	from	r2
+	fmult
+	rol
+	from	r7
+	to	r7
+	sub	r0
+	from	r9
+	add	r1
+	from	r7
+	stw	[r0]			; mat3j = cx*w3 - sx*w2
+
+	inc	r8
+	inc	r8
+	inc	r9
+	loop
+	inc	r9
+	mlbra	initlight
+
+.full_zxy
+	miwt	r9,m_rmat11
+	mcall	mcrotmatzxy8_trans
 	nop
 
 ; if drawshadow flag set, zero y components of shape matrix (rmat)
@@ -2215,11 +2377,128 @@ projectpnts
 	sms	[m_shapeptr],rshapeptr	; save shapeptr
 	lms	r12,[m_numpnts]		; numpnts to project
 
+	ibt	r4,#0
+	lms	r0,[m_vanishx]
+	miwt	r1,gameNum_col*4
+	sub	r1
+	bne	.vp_custom
+	nop
+	lms	r0,[m_vanishy]
+	miwt	r1,gameNum_row*4
+	sub	r1
+	bne	.vp_custom
+	nop
+	lms	r0,[m_xright]
+	miwt	r1,gameNum_col*8-1
+	sub	r1
+	bne	.vp_custom
+	nop
+	lms	r0,[m_ybot]
+	miwt	r1,gameNum_row*8-1
+	sub	r1
+	beq	projectpnts_cache
+	nop
+.vp_custom
+	ibt	r4,#1
+projectpnts_cache
 	mcache
+	mtest	r4
+	bne	outprojploop
+	nop
 
+.outproj_game_loop
 	move	r13,pc
+	mldwi	rrotptr	; x
+	to	rx
+	add	rbigx		; add worldx
+	mldwi	rrotptr	; y
+	to	ry
+	add	rbigy		; add worldy
+	mldwi	rrotptr	; z
+	to	rz
+	add	rbigz		; add worldz
+
+	ibt	routcode,#0
+	miwt	r0,maxztab
+	sub	rz
+	bpl	.outproj1_g
+	nop
+	miwt	rz,maxztab-1
+.outproj1_g
+	miwt	r0,256
+	sub	rz
+	bmi	.outprojznear_ok_g
+	nop
+	mlbra	outprojznear
+.outprojznear_ok_g
+	with	rz
+	bic	#1
+	miwt	r0,ztab
+	to	r14
+	add	rz
+	ibt	r5,#gameNum_col*4
+	to	rz
+	getb
+	inc	r14
+	with	rz
+	getbh
+
+	from	rx
+	fmult
+	rol
+	to	rx
+	add	r5
+	from	rx
+	mstwi	rprojptr
+
+	from	ry
+	fmult
+	rol
+	ibt	ry,#gameNum_row*4
+	to	ry
+	add	ry
+	from	ry
+	mstwi	rprojptr
+
+	moves	r0,rx
+	bmi	.outproj2_g
+	nop
+	miwt	rxmax,gameNum_col*8-1
+	sub	rxmax
+	bmi	.outproj3_g
+	nop
+	inc	routcode
+.outproj2_g
+	inc	routcode
+.outproj3_g
+	with	routcode
+	mult	#4
+
+	moves	r0,ry
+	bmi	.outproj4_g
+	nop
+	miwt	rymax,gameNum_row*8-1
+	sub	rymax
+	bmi	.outproj5_g
+	nop
+	inc	routcode
+.outproj4_g
+	inc	routcode
+.outproj5_g
+	ibt	r0,#31
+	xor	routcode
+	swap
+	or	routcode
+	stw	[rprojptr]
+	inc	rprojptr
+	to	r10
+	or	r10
+	loop
+	inc	rprojptr
+	mlbra	mproj_done
 
 outprojploop
+	move	r13,pc
 	mldwi	rrotptr	; x
 ;	mult	rscale
 	to	rx
@@ -2336,6 +2615,7 @@ outproj5
 	loop
 	inc	rprojptr
 
+mproj_done
 	sms	[m_or_of_outcodes],r10
 	lms	rsp,[m_sp]
 
@@ -2420,7 +2700,8 @@ maxprojXY	=	1024
 
 skipout
 
-oprojsize	=	*-outprojploop
+oprojsize	=	*-projectpnts_cache
+	chkmemoryexceeded	512-oprojsize,<Projectpnts 512B Cache>,<>
 ;	?oprojsize
 
 	endc
@@ -3207,31 +3488,64 @@ msh_s_sprite
 ; draw
 
 
+; Pre-header cold handlers (outside 512B cache window)
+mscan_pre_tramp
+	miwt	pc,mdrawpoly
+	nop
+
+mfaces_exp_cold_jmp
+	miwt	pc,mfaces_exp_cold
+	nop
+
 mfacesend
 	inc	r0		; if numpts = -1 then fend
 	lob
 	beq	.2
 	nop
-
 	mshape_rts
-
 .2
 	mpop	pc		; else quit
 	nop
 
-
-
 msh_faces
-
 mfaces
-mfaceloop
-	mcache
-
-	ibt	r0,#$70
-	colour
-	ibt	r0,#2	;8     	; dither on
+	ibt	r0,#2		; dither on
 	cmode
+	lms	r0,[m_expcnt]
+	mtest	r0
+	bne	mfaces_exp_cold_jmp
+	nop
+	bra	mfaces_recache
+	nop
 
+	; Align mscanstart_recache to a 16-byte boundary so mscanstart_recache & mfaces_recache share CBR
+	ifne	(*)&1
+	nop
+	endc
+	ifne	(*)&2
+	nop
+	nop
+	endc
+	ifne	(*)&4
+	rept	4
+	nop
+	endr
+	endc
+	ifne	(*)&8
+	rept	8
+	nop
+	endr
+	endc
+
+; ===== BEGIN UNIFIED 512-BYTE CACHE BLOCK =====
+mscanstart_recache
+	mcache
+	bra	mscan_pre_tramp
+	nop
+
+mfaces_recache
+	mcache
+mfaceloop
 	getb			; numpts
 	lob
 	bmi	mfacesend
@@ -3247,12 +3561,7 @@ mfaceloop
 	beq	misline
 	inc	r14
 
-;************************************************
-
 mfaceloop1
-;	mcall	mdo_vis
-;	nop
-
 	dec	r14
 	getb
 	with	r14
@@ -3262,28 +3571,19 @@ mfaceloop1
 	add	r1
 	ldb	[r0]
 	swap
-	
+
 mvistest
 	hib
-;	bra	misvis
 	bmi	misvis
 	nop
 
-;************************************************
-
-; isnotvis
-	lms	r0,[m_expcnt]
-	mtest	r0
-	mlbne	mexpfacesnvis
-
+; isnotvis (non-exploding fast path)
 	lms	r0,[m_fnumpnts]
 	dec	r0
-	dec	r0 
+	dec	r0
 	with	rshapeptr
 	bra	mfaceloop
 	add	r0		; add fnumpnts -2
-
-;**********************************************************
 
 ; isvis
 misvis
@@ -3291,28 +3591,10 @@ misvis
 	sub	#6
 
 misline
-	mcall	mdo_colour
+	mcall	mdo_colour_face
 	nop
 
-;*************************************************************
-
-; set face colour
-
-	with	rshapeptr
-	add	#4
-
-	ifne	0
-	lms	r0,[m_fnumpnts]
-	with	rshapeptr		; start of next poly
-	add	r0
-	mlbra	mfacenotvis		; draw no polys
-	endc
-
-	lms	r0,[m_expcnt]
-	mtest	r0
-	mlbne	mexpfacesvis
-
-; copy poly pnts to polybuf
+; copy poly pnts to polybuf (non-exploding flat/depth/light path; tex/smooth jump inside mdo_colour_face)
 
 rx	equr	1
 ry	equr	2
@@ -3322,24 +3604,12 @@ routcode	equr	5
 rprojbuf	equr	9
 
 mcopypoly
-	ifne	monscreenobj
-
-	lms	r0,[m_objflags]
-	miwt	r1,onscreen
-	and	r1
-	mlbeq	moff_copypoly
-
-
-; on screen version
-
 	miwt	rprojbuf,m_projpnts
 	miwt	rpolyptr,m_polybuf
 	lms	r12,[m_fnumpnts]
-	lms	r0,[m_texturemap]
-	mtest	r0
-	bne	.ontex_init
-	nop
 
+moff_copypoly
+	ibt	routcode,#0
 	move	r13,pc
 
 	mgetbi	rpnt		; p1
@@ -3350,15 +3620,477 @@ mcopypoly
 
 	mldwi	rprojptr	; x1
 	mstwi	rpolyptr
-	ldw	[rprojptr]	; y1
+	mldwi	rprojptr	; y1
 	stw	[rpolyptr]
 	inc	rpolyptr
+	ldw	[rprojptr]	; outcode
+	to	routcode
+	or	routcode	; or of all poly point outcodes
 	loop
 	inc	rpolyptr
 
 	sms	[m_shapeptr],rshapeptr
+	from	routcode
+	lob
+	mlbne	mchkpoly
 	lms	r0,[m_fnumpnts]
-	mlbra	mfaceon
+
+mfaceon
+	sms	[m_clip2drsp],rsp
+	ibt	r1,#0
+	from	r1
+	romb
+
+; Unified mdrawpoly / mline / mscanstart inside the same 512B cache window
+mdrawpoly
+mscanstart
+	dec	r0
+	dec	r0
+	bne	mscan_poly
+	nop
+
+; inline Bresenham line drawer (shares Unified 512B Cache - zero cache thrash!)
+rx1	equr	r1
+ry1	equr	r2
+rx2	equr	r3
+ry2	equr	r4
+rxi	equr	r5
+ryi	equr	r6
+rmpt	equr	r7
+rcnt	equr	r12
+
+mline
+	miwt	rmpt,m_polybuf
+	to	rx1
+	mldwi	rmpt
+	to	ry1
+	mldwi	rmpt
+	to	rx2
+	mldwi	rmpt
+	to	ry2
+	ldw	[rmpt]
+
+	ibt	rxi,#1
+	with	rx2
+	sub	rx1
+	bpl	.ml_1
+	nop
+	ibt	rxi,#-1
+	mneg	rx2
+.ml_1
+	ibt	ryi,#1
+	with	ry2
+	sub	ry1
+	bpl	.ml_3
+	nop
+	ibt	ryi,#-1
+	mneg	ry2
+.ml_3
+	from	rx2
+	sub	ry2
+	bmi	.ml_largery
+	nop
+
+	move	rcnt,rx2
+	inc	rcnt
+	lsr
+	sub	ry2
+	move	r13,pc
+	bcs	.ml_5
+	plot
+	add	rx2
+	with	ry1
+	add	ryi
+.ml_5
+	dec	rx1
+	with	rx1
+	add	rxi
+	loop
+	sub	ry2
+	bra	mfacelabel
+	nop
+
+.ml_largery
+	move	rcnt,ry2
+	inc	rcnt
+	mneg	r0
+	lsr
+	sub	rx2
+	move	r13,pc
+	bcs	.ml_6
+	plot
+	add	ry2
+	with	rx1
+	add	rxi
+.ml_6
+	dec	rx1
+	with	ry1
+	add	ryi
+	loop
+	sub	rx2
+
+mscanhline
+mscanexit
+mfacelabel
+	lms	r0,[m_shapebank]
+	romb
+	lms	rsp,[m_clip2drsp]
+mfacelabel2
+	lms	rshapeptr,[m_shapeptr]
+mfacenotvis
+	lms	r0,[m_expcnt]
+	mtest	r0
+	mlbne	mfaces_exp_cold
+	miwt	pc,mfaceloop
+	nop
+
+; Polygon scan converter
+rx	equr	1
+ry	equr	2
+rdy2	equr	3
+rtr1	equr	4
+rtr2	equr	5
+rtr	equr	6
+rx1	equr	7
+rx1inc	equr	8
+rx2	equr	9
+rx2inc	equr	10
+rdy1	equr	11
+rdx1	equr	rx1inc
+rdx2	equr	rx2inc
+rnpts	equr	3
+rymax	equr	8
+
+mscan_poly
+	inc	r0
+	inc	r0
+	move	r12,r0		; init loop count
+	add	r0
+	add	r0
+	move	rnpts,r0	; npts << 2
+
+	miwt	rtr1,m_polybuf
+	from	rtr1
+	to	rtr2
+	add	r0		; tr2 = tr1 + (npts << 2)
+
+	miwt	ry,1023		; init ymin
+	ibt	rymax,#0	; init ymax
+	move	r13,pc
+
+	ldb	[rtr1]		; copy x
+	stb	[rtr2]
+	inc	rtr1
+	inc	rtr1
+	inc	rtr2
+	inc	rtr2
+	ldb	[rtr1]		; copy y
+	stb	[rtr2]
+
+	cmp	ry		; find ymin
+	bpl	.ms_1
+	inc	rtr2
+	move	ry,r0
+	move	rtr,rtr1
+.ms_1
+	sub	rymax
+	bmi	.ms_2
+	inc	rtr2
+	to	rymax
+	add	rymax
+.ms_2
+	inc	rtr1
+	loop			; next vertex
+	inc	rtr1
+
+	from	ry
+	sub	rymax
+	beq	mfacelabel
+	nop
+
+	dec	rtr		; tr = tr - 2
+	dec	rtr
+
+	from	rtr
+	to	rtr2
+	add	rnpts		; tr2 = tr1 + npts
+
+	to	rdx1
+	ldb	[rtr]		; get x1
+
+	with	rtr		; skip x,y
+	add	#4
+
+	to	rx2
+	from	rdx1
+	swap			; x2 = x1 * 256
+
+	with	rdy2		; dy2 = 0
+	bra	mnewx1init
+	sub	rdy2
+
+mnewx1
+	moves	r0,rdy1
+	bne	mnewx2
+	nop
+
+	ibt	r0,#127
+	add	rx1
+	to	rx1		; x1 = x1 >> 8
+	hib
+
+	lms	rtr,[m_tr1]
+mnewx11
+	move	rdx1,rx1	; dx = x1
+
+mnewx1init
+	to	rx1
+	ldb	[rtr]		; x1
+	inc	rtr
+	inc	rtr
+
+	ldb	[rtr]		; y1
+	inc	rtr
+	inc	rtr
+
+	to	rdy1
+	sub	ry		; dy1 = y1 - y
+	bpl	.nx1_1
+	nop
+	mlbra	mscanexit	; if dy1<0 then exit
+.nx1_1
+	beq	mnewx11		; if dy1=0 then get next vertex
+	nop
+
+	miwt	r0,reciptab16s
+	add	rdy1
+	to	r14
+	add	rdy1		; r14 = reciptab + dy1 * 2
+
+	sms	[m_tr1],rtr
+
+	from	rx1
+	sub	rdx1		; r0 = (x1 - dx)
+
+	to	r6
+	getb
+	inc	r14
+
+	from	rdx1		; x1 = dx
+	to	rx1
+	swap
+
+	with	r6
+	getbh			; r6 = 32768 / dy1
+
+	lmult
+	with	r4
+	add	r4
+	rol			; x1inc = (r6 * r0) << 1
+
+	lob
+	swap
+	with	r4
+	hib
+	to	rx1inc
+	or	r4
+
+mnewx2
+	moves	r0,rdy2
+	bne	mhlines
+	nop
+
+	ibt	r0,#127
+	add	rx2
+	to	rx2		; x2 = x2 >> 8
+	hib
+
+mnewx21
+	move	rdx2,rx2	; dx = x2
+
+	dec	rtr2
+	dec	rtr2
+	ldb	[rtr2]		; y2
+
+	dec	rtr2
+	dec	rtr2
+	to	rx2
+	ldb	[rtr2]		; x2
+
+	to	rdy2
+	sub	ry		; dy2 = y2 - y
+	bpl	.nx2_1
+	nop
+	mlbra	mscanexit	; if dy2<0 then exit
+.nx2_1
+	beq	mnewx21		; if dy2=0 then get next vertex
+	nop
+
+	miwt	r0,reciptab16s
+	add	rdy2
+	to	r14
+	add	rdy2		; r14 = reciptab + dy2
+
+	from	rx2
+	sub	rdx2		; r0 = (x2 - dx)
+
+	to	r6
+	getb
+	inc	r14
+
+	from	rdx2		; x2 = dx
+	to	rx2
+	swap
+
+	with	r6
+	getbh			; r6 = 32768 / dy2
+
+	lmult
+	with	r4
+	add	r4
+	rol			; x2inc = (r6 * r0) << 1
+
+	lob
+	swap
+	with	r4
+	hib
+	to	rx2inc
+	or	r4
+
+mhlines
+hlines1
+	from	rx1		; x = (rx1)>>8
+	to	rx
+	hib
+
+	from	rx2
+	hib
+	to	r12
+	sub	rx		; r12 = (rx2>>8) - (rx1>>8)
+	bmi	hlines3
+	inc	r12		; r12 = pixel count (1..224)
+hlines2
+.pchunk
+	ibt	r0,#12
+	cmp	r12		; C=1 iff r12 <= 12
+	bcc	.pmore
+	nop
+	miwt	r0,(.ptower_end&$ffff)
+	sub	r12
+	ibt	r12,#0
+	move	pc,r0
+	nop
+.pmore
+	with	r12
+	sub	r0
+.ptower
+	rept	12
+	plot
+	endr
+.ptower_end
+	moves	r0,r12
+	bne	.pchunk
+	nop
+hlines3
+	with	rx1
+	add	rx1inc
+	from	rx1
+	hib
+	sex
+	add	#8
+	bcs	.clamp_x1_cold
+	dec	rdy1
+.x1_ok
+	with	rx2
+	add	rx2inc
+	from	rx2
+	hib
+	sex
+	add	#8
+	bcs	.clamp_x2_cold
+	dec	rdy2
+.x2_ok
+	from	rdy1
+	and	rdy2
+	bne	hlines1
+	inc	ry
+
+	miwt	pc,mnewx1
+	nop
+unified_cache_size	=	*-mscanstart_recache
+	chkmemoryexceeded	512-unified_cache_size,<Unified 512B Cache>,<>
+; ===== END UNIFIED 512-BYTE CACHE BLOCK =====
+
+; Cold clamping tails (outside 512B cache window; C=1 iff $F800 <= rx <= $FFFF)
+.clamp_x1_cold
+	ibt	rx1,#0
+	bra	.x1_ok
+	nop
+
+.clamp_x2_cold
+	ibt	rx2,#0
+	bra	.x2_ok
+	nop
+
+; Cold handler for exploding shapes (m_expcnt != 0)
+mfaces_exp_cold
+	mcache
+.exp_loop
+	getb
+	lob
+	bmi	.exp_end
+	inc	r14
+
+	ibt	r1,#$3f
+	to	r2
+	and	r1
+	sms	[m_fnumpnts],r2
+
+	dec	r2
+	dec	r2
+	beq	.exp_line
+	inc	r14
+
+	dec	r14
+	getb
+	with	r14
+	add	#7
+	miwt	r1,m_vistab
+	add	r1
+	ldb	[r0]
+	swap
+	hib
+	bmi	.exp_vis
+	nop
+	mlbra	mexpfacesnvis
+.exp_vis
+	with	rshapeptr
+	sub	#6
+.exp_line
+	mcall	mdo_colour
+	nop
+	with	rshapeptr
+	add	#4
+	mlbra	mexpfacesvis
+.exp_end
+	mlbra	mfacesend
+
+; Cold textured / smooth-shaded poly copy (outside 512B cache window)
+rx	equr	1
+ry	equr	2
+rpnt	equr	4
+rpolyptr	equr	6
+routcode	equr	5
+rprojbuf	equr	9
+
+mcopypoly_tex_cold
+	miwt	rprojbuf,m_projpnts
+	miwt	rpolyptr,m_polybuf
+	lms	r12,[m_fnumpnts]
+	lms	r0,[m_objflags]
+	add	r0
+	bpl	moff_tex_init
+	nop
 
 .ontex_init
 	move	r13,pc
@@ -3375,83 +4107,39 @@ mcopypoly
 	mstwi	rpolyptr
 
 ; copy texture map coords
-
 	lms	r0,[m_texturemap]
-	ifne	1
 	inc	r0		; smooth shaded?
-	beq	.1
+	beq	.ontex_uv
 	nop
 	miwt	r0,m_intpnts
 	add	rpnt
 	ldb	[r0]
 	mstwi	rpolyptr
 	mstwi	rpolyptr
-	mlbra	mskiptex2
-.1
-	endc
-
+	bra	mskiptex2
+	nop
+.ontex_uv
 	sms	[m_shapeptr],rshapeptr
-
 	ibt	r0,#default_c>>16
 	romb
-
 	lms	r14,[m_texptr]
 	mgetbi	r0		; xp1
 	mstwi	rpolyptr
 	mgetbi	r0		; yp1
 	mstwi	rpolyptr
 	sms	[m_texptr],r14
-
 	lms	r0,[m_shapebank]
 	romb
-
 	lms	rshapeptr,[m_shapeptr]
 mskiptex2
-
 	loop
 	nop
 
 	sms	[m_shapeptr],rshapeptr
-	lms	r0,[m_fnumpnts]
-	mlbra	mfaceon
+	mlbra	mfaceon_tex
 
-	endc
-
-
-; off screen version
-
-moff_copypoly
-	miwt	rprojbuf,m_projpnts
-	miwt	rpolyptr,m_polybuf
+moff_tex_init
 	ibt	routcode,#0
-	lms	r12,[m_fnumpnts]
-	lms	r0,[m_texturemap]
-	mtest	r0
-	bne	.offtex_init
-	nop
-
-	move	r13,pc
-
-	mgetbi	rpnt		; p1
-	from	rpnt
-	umult	#6		; p1*6
-	to	rprojptr
-	add	rprojbuf
-
-	mldwi	rprojptr	; x1
-	mstwi	rpolyptr
-	mldwi	rprojptr	; y1
-	stw	[rpolyptr]
-	inc	rpolyptr
-	ldw	[rprojptr]	; outcode
-	to	routcode
-	or	routcode	; or of all poly point outcodes
-	loop
-	inc	rpolyptr
-
-	mlbra	mchkpoly
-
-.offtex_init
 	move	r13,pc
 
 	mgetbi	rpnt		; p1
@@ -3468,64 +4156,55 @@ moff_copypoly
 	to	routcode
 	or	routcode	; or of all poly point outcodes
 
-; copy texture map coords
-
 	lms	r0,[m_texturemap]
-	ifne	1
 	inc	r0		; smooth shaded?
-	beq	.1
+	beq	.offtex_uv
 	nop
 	miwt	r0,m_intpnts
 	add	rpnt
 	ldb	[r0]
 	mstwi	rpolyptr
 	mstwi	rpolyptr
-	mlbra	mskiptex
-.1
-	endc
-
+	bra	mskiptex
+	nop
+.offtex_uv
 	sms	[m_shapeptr],rshapeptr
-
 	ibt	r0,#default_c>>16
 	romb
-
 	lms	r14,[m_texptr]
 	mgetbi	r0		; xp1
 	mstwi	rpolyptr
 	mgetbi	r0		; yp1
 	mstwi	rpolyptr
 	sms	[m_texptr],r14
-
 	lms	r0,[m_shapebank]
 	romb
-
 	lms	rshapeptr,[m_shapeptr]
 mskiptex
-
 	loop
 	nop
 
-
-;**********************************************
-
-; check poly outcodes
-
-
-mchkpoly
-
-;	mlbra	mfacenotvis		; draw no polys
-
-
 	sms	[m_shapeptr],rshapeptr
 
+;**********************************************
+; check poly outcodes (and unclipped route for mexpfaces / offscreen tex)
+mchkpoly
 	from	routcode
 	lob
-	bne	.2			; draw poly if not clipped
+	bne	.2			; clipped -> check 3D / 2D clip
 	nop
+	lms	r0,[m_texturemap]
+	mtest	r0
+	bne	mfaceon_tex
+	nop
+.unclip_recache
 	lms	r0,[m_fnumpnts]
-	mlbra	mfaceon
+	sms	[m_clip2drsp],rsp
+	ibt	r1,#0
+	from	r1
+	romb
+	mlbra	mscanstart_recache
 .2
-	ifne	1
 	ibt	r0,#$10
 	and	routcode
 	beq	.1			; skip if no points z clipped
@@ -3534,59 +4213,33 @@ mchkpoly
 	miwt	r1,$1000
 	from	r1
 	and	routcode
-	sub	r1	
-	bne	mfacenotvis		; skip if all points z clipped
+	sub	r1
+	bne	mfacelabel2_recache	; skip if all points z clipped
 	nop
 
 	lms	r0,[m_texturemap]	; don't 3d clip texture maps!
 	hib
-	mlbne	mfacenotvis
-
-;	mlbra	mfacenotvis		; draw no z clipped polys
+	mlbne	mfacelabel2_recache
 
 	lms	r0,[m_fnumpnts]
 	with	rshapeptr		; reset to start of poly points
 	sub	r0
 
-;	mlbra	mclippoly3d		; 3d clip poly if any point z clipped
-
 	mcall	mclippoly3d
 	nop
 
 	mtest	r0
-	beq	mfacelabel2
+	beq	mfacelabel2_recache
 	nop
 	bra	mclppoly2d
 	nop
 .1
-	endc
-
-	ifne	1
 	miwt	r1,$0f00
 	from	r1
 	and	routcode
-	sub	r1	
-	bne	mfacenotvis		; skip if all clipped off one edge
+	sub	r1
+	bne	mfacelabel2_recache	; skip if all clipped off one edge
 	nop
-	endc
-
-	ifne	0
-	lms	r0,[m_texturemap]
-	hib
-	beq	mskiptex2
-	nop
-
-	ibt	r0,#$1f
-	and	routcode
-	bne	mfacenotvis		; skip texture maps if any point clipped
-	nop
-mskiptex2
-	endc
-
-;	from	routcode		; call clip poly if clipped
-;	lob
-;	beq	mfaceon
-;	nop
 
 	lms	r0,[m_texturemap]
 	hib
@@ -3594,50 +4247,47 @@ mskiptex2
 	nop
 
 	lms	r0,[m_fnumpnts]
-;	mlbra	mclp_poly	  	; draw clipped poly
 mclppoly2d
-;	mcall	mclp_poly		; Carl clip 2d 
 	mcall	mtclippoly2d		; Pete clip 2d
 	nop
 	mtest	r0
-	beq	mfacelabel2
+	beq	mfacelabel2_recache
 	nop
-	mlbra	mfaceon
+	sms	[m_clip2drsp],rsp
+	ibt	r1,#0
+	from	r1
+	romb
+	mlbra	mscanstart_recache
 
 mcliptex
-;	mlbra	mfacelabel2
-
 	lms	r0,[m_fnumpnts]
-;	mlbra	mclp_poly	  	; draw clipped poly
 mtxclppoly2d
 	mcall	mtxclippoly2d
 	nop
 	mtest	r0
-	beq	mfacelabel2
+	beq	mfacelabel2_recache
 	nop
 
-mfaceon
+mfaceon_tex
 	sms	[m_clip2drsp],rsp
-
 	ibt	r1,#0
 	from	r1
 	romb
+	lms	r0,[m_fnumpnts]
+	mlbra	mtscanstart
 
-	mlbra	mdrawpoly		; draw unclipped poly, tpoly, line
-
-mfacelabel
+mfacelabel_recache
+	ibt	r0,#2
+	cmode
 	lms	r0,[m_shapebank]
 	romb
-
 	lms	rsp,[m_clip2drsp]
-
-mfacelabel2
+mfacelabel2_recache
 	lms	rshapeptr,[m_shapeptr]
-
-; next face
-
-mfacenotvis
-	mlbra	mfaceloop
+	lms	r0,[m_expcnt]
+	mtest	r0
+	mlbne	mfaces_exp_cold
+	mlbra	mfaces_recache
 
 
 
@@ -3890,6 +4540,7 @@ mexpfacesvis
 	sbk
 
 	lms	r5,[m_or_of_outcodes]
+	sms	[m_shapeptr],rshapeptr
 
 	mlbra	mchkpoly
 
@@ -3986,6 +4637,7 @@ mexpfacesnvis
 	inc	rshapeptr
 
 	lms	r5,[m_or_of_outcodes]
+	sms	[m_shapeptr],rshapeptr
 
 	mlbra	mchkpoly
 
@@ -4142,41 +4794,34 @@ mexpfacesinit
 ;
 
 
+mdo_colour_face
+	move	r8,r11
+	mcall	mdo_colour
+	nop
+	with	rshapeptr
+	add	#4
+	lms	r0,[m_texturemap]
+	mtest	r0
+	mlbne	mcopypoly_tex_cold
+	jmp	r8
+	nop
+
 mdo_colour
 	move	r2,r14
-
-	ifne	1
-	lms	r0,[m_objflags]
-	miwt	r1,drawshadow
-	to	r1
+	lms	r4,[m_objflags]
+	from	r4
+	hib
+	ibt	r1,#drawshadow>>8
 	and	r1
-	beq	.noshadow
-	nop
-
-	move	r1,#truecolourshadow
-	and	r1
-	bne	.noshadow
-	nop
-
-	ibt	r0,#2	;8		; dithering on
-	cmode
-
-	mibt	r0,mshadowcolour
-	colour
-
-	sub	r0
-	sms	[m_tcmodecol],r0
-
-	sms	[m_texturemap],r0
-
-	mlbra	mdo_colour4
-
-.noshadow
-	endc
-
-
+	mlbne	mdo_col_shadow_cold
 	getb
+	bra	mdo_colour_ng_rt
+	nop
+
 mdo_colour_ng
+	move	r2,r14
+	lms	r4,[m_objflags]
+mdo_colour_ng_rt
 	add	r0
 
 	ibt	r1,#default_c>>16
@@ -4187,173 +4832,39 @@ mdo_colour_ng
 	to	r14
 	add	r1
 
-.getwordagain
+mdo_col_getwordagain
 	mgetw	r3		; r3 = colourptr[colourbyte<<1]
 
-;	sub	r0
-;	romb			; mario data table bank
-
-	mtest	r3
-	bpl	.2
-	nop
-
-	from	r3
-	add	r3
-	bpl	.7		; test texture map bit 14
-	nop
-
-; smooth shaded
-
-	miwt	r0,smoothshade
-	sms	[m_texturemap],r0	; m_texturemap=smoothshade
-
 	from	r3
 	hib
-	and	#15	 	; set colour palette to use
-	add	r0
-	add	r0
-	add	r0
-	add	r0
-	swap			
-	or	#8		; set cmode 8
-	swap
-	sms	[m_tcmodecol],r0	; set texture map colour and cmode
-	mlbra	mdo_colour4
+	ibt	r1,#-64		; $c0 (bit 15 smooth/anim | bit 14 textured)
+	and	r1
+	mlbne	mdo_col_special_cold
 
-.7
-
-; animated
-
-;	lms	r0,[m_shapebank]
-;	romb
-
-;	lms	r0,[m_colframe]
-;	to	r1
-;	and	#3
-
-;	miwt	r0,$3fff	; get 14 bit offset
-;	and	r3
-;	add	r1
-;	to	r14		; r14 = offset14 + (colframe<<1)
-;	add	r1
-
-;	mgetw	r3		; get animated colour word value
-
-	miwt	r0,$3fff	; get 14 bit offset
-	to	r14
-	and	r3
-	
-;	mfrom	r3
-;	madd	r3
-;	madd	r0		; mult by 2
-;	masr
-;	masr			; and shift by 2 (sign extending 15 -> 16)
-;	mto	r14
-;	madd	r14		; initiate a read
-
-	lms	r0,[m_colframe]	; get the frame counter
-	to	r3
-	getb			; read the number of frames
-	dec	r3
-	and	r3
-	add	r0
-	inc	r0
-	to	r14
-	bra	.getwordagain
-	add	r14		; initiate another read
-
-
-
-; textured
-
-.2
-	from	r3
-	add	r3
-	bpl	.6			; test texture map (bit 14)
 	sub	r0
-	dec	r0	
-.6
-	sms	[m_texturemap],r0	; if bit set then m_texturemap=-1
-
-	beq	.3
-	nop
-
-	from	r3
-	hib
-	ror
-	ror
-	ror
-	ror
-	ror
-	ror
-	
-	bcc	.st_tcm			; test hi nibble mode (bit 13)
-	sub	r0
-
-	miwt	r0,1<<(2+8)		; cmode bit 2 (hi nybble mode)
-.st_tcm
-	sms	[m_tcmodecol],r0
-.lo
-	from	r3
-	lob
-	umult	#3
-	miwt	r1,textureaddrtab
-	to	r14
-	add	r1
-	mgetwi	r0
-	sms	[m_sprdata],r0		; = textureaddrtab[(colour&255)*3]
-	getb
-	sms	[m_sprbank],r0		; texture ROM bank
-
-	from	r3
-	hib
-	ibt	r1,#$1f
-	and	r1	
-	add	r0
-	miwt	r1,texturexytab
-	to	r14
-	add	r1 			; = texturexytab[((colour>>8)&63)*2]
-	mgetw	r0
-	move	r14,r0
-	mgetw	r1
-	sms	[m_sprmask],r1
-	inc	r0
-	inc	r0			; skip x,y size
-	sms	[m_texptr],r0		; texture x,y ptr
-
-
-	bra	mdo_colour4
-	nop
-.3
+	sms	[m_texturemap],r0	; flat/depth/light -> m_texturemap = 0
 
 ; light sourced
- 
-	ibt	r1,#$3f
 	from	r3
-	hib
-	and	r1		; r0 = (r3>>8)&$3f (0..63), keep r3 intact!
+	hib				; (r3>>8) & $3f (bits 7..6 are 0)
 	ibt	r1,#62
 	cmp	r1		; <62 litesrc, ==62 depth, >62 (63) fixed
 	blt	mdo_colourl
 	nop
 	bne	mdo_colour5
 	nop
-	
-; depth cued
 
+; depth cued
 	from	r3
 	lob
 	lms	r3,[m_depthsptr] ; depth cued table addr
 	to	r14		; r14 = m_depthstab[colour & 255]
 	add	r3
-	getc			; colour
 	bra	mdo_colour4
-	nop
+	getc			; colour
 
 mdo_colourl
-	lms	r1,[m_objflags]	; litesrc on? (bit 15; r0 & r3 preserved!)
-	with	r1
-	hib
+	mtest	r4		; r4 = m_objflags; bit 15 = litesrc
 	bpl	mdo_colour5
 	nop
 
@@ -4362,7 +4873,6 @@ mdo_colourl
 	to	r14		; r14 = m_shadestab[litesrctab<<1]
 	add	r6
 	mgetw	r6		; get shadetab addr
-
 
 	lms	r0,[m_shapebank]
 	romb
@@ -4417,9 +4927,6 @@ lightsrc2
 
 ; get light source colour
 
-;	sub	r0
-;	romb			; mario data table bank
-
 	ibt	r0,#default_c>>16
 	romb
 
@@ -4428,7 +4935,7 @@ lightsrc2
 	add	r1		; add intensity
 	bra	mdo_colour4
 	getc			; set light sourced colour
-	
+
 mdo_colour5
 	from	r3
 	lob
@@ -4443,6 +4950,115 @@ mdo_colour4
 mdo_colour_rts
 	jmp	r11
 	nop
+
+mdo_col_shadow_cold
+	ibt	r1,#truecolourshadow>>8
+	from	r4
+	hib
+	and	r1
+	beq	.real_shadow
+	nop
+	getb
+	mlbra	mdo_colour_ng_rt
+.real_shadow
+	ibt	r0,#2		; dithering on
+	cmode
+	mibt	r0,mshadowcolour
+	colour
+	sub	r0
+	sms	[m_tcmodecol],r0
+	sms	[m_texturemap],r0
+	bra	mdo_colour4
+	nop
+
+mdo_col_special_cold
+	mtest	r3
+	bpl	.col_textured
+	nop
+
+	from	r3
+	add	r3
+	bpl	.col_animated
+	nop
+
+; smooth shaded
+	miwt	r0,smoothshade
+	sms	[m_texturemap],r0
+
+	from	r3
+	hib
+	and	#15
+	add	r0
+	add	r0
+	add	r0
+	add	r0
+	swap
+	or	#8
+	swap
+	sms	[m_tcmodecol],r0
+	bra	mdo_colour4
+	nop
+
+.col_animated
+	miwt	r0,$3fff
+	to	r14
+	and	r3
+
+	lms	r0,[m_colframe]
+	to	r3
+	getb
+	dec	r3
+	and	r3
+	add	r0
+	inc	r0
+	to	r14
+	add	r14
+	mlbra	mdo_col_getwordagain
+
+.col_textured
+	from	r3
+	hib
+	ror
+	ror
+	ror
+	ror
+	ror
+	ror
+	bcc	.st_tcm
+	sub	r0
+	miwt	r0,1<<(2+8)
+.st_tcm
+	sms	[m_tcmodecol],r0
+	ibt	r0,#-1
+	sms	[m_texturemap],r0
+	from	r3
+	lob
+	umult	#3
+	miwt	r1,textureaddrtab
+	to	r14
+	add	r1
+	mgetwi	r0
+	sms	[m_sprdata],r0
+	getb
+	sms	[m_sprbank],r0
+
+	from	r3
+	hib
+	ibt	r1,#$1f
+	and	r1
+	add	r0
+	miwt	r1,texturexytab
+	to	r14
+	add	r1
+	mgetw	r0
+	move	r14,r0
+	mgetw	r1
+	sms	[m_sprmask],r1
+	inc	r0
+	inc	r0
+	sms	[m_texptr],r0
+
+	mlbra	mdo_colour4
 
 	endc
 
@@ -5904,98 +6520,140 @@ mtransmat8
 ;-4  2 s3,21
 ;+8 10 l1
 
-mtransmat16
-	inc	r9
-	inc	r9
+; Create transposed 16-bit ZXY rotation matrix directly from 8-bit shifted angles
+; in:	m_rotx,m_roty,m_rotz ((-angle8) << 8, low byte == 0), r9 = dest matrix ptr
+mcrotmatzxy8_trans
+	mpush	r11
+	sub	r0
+	ramb
+	romb				; sintab16 is in bank 0
+	miwt	r6,sintab16
+	miwt	r2,$4000
+
+	lms	r1,[m_rotx]
+	from	r1
+	hib
+	add	r0
+	to	r14
+	add	r6
+	mgetw	r12			; r12 = sx
+	from	r1
+	add	r2
+	hib
+	add	r0
+	to	r14
+	add	r6
+	mgetw	r8			; r8 = cx
+
+	lms	r1,[m_roty]
+	from	r1
+	hib
+	add	r0
+	to	r14
+	add	r6
+	mgetw	r4			; r4 = sy
+	from	r1
+	add	r2
+	hib
+	add	r0
+	to	r14
+	add	r6
+	mgetw	r3			; r3 = cy
+
+	lms	r1,[m_rotz]
+	from	r1
+	hib
+	add	r0
+	to	r14
+	add	r6
+	mgetw	r7			; r7 = sz
+	from	r1
+	add	r2
+	hib
+	add	r0
+	to	r14
+	add	r6
+	mgetw	r5			; r5 = cz
+
+	; temps: r1=t1=cz*sy, r2=t2=cz*cy, r13=t3=sz*sy, r11=t4=sz*cy (r10=rsp preserved!)
+	move	r6,r5
+	from	r4
+	fmult
 	to	r1
-	mldwi	r9	; r1 = mat12
+	rol
+	from	r3
+	fmult
 	to	r2
-	mldwi	r9	; r2 = mat13
-	to	r3
-	ldw	[r9]	; r3 = mat21
+	rol
+
+	move	r6,r7
+	from	r4
+	fmult
+	to	r13
+	rol
+	from	r3
+	fmult
+	to	r11
+	rol
+
+	; Write directly in transposed column-major order: m11,m21,m31,m12,m22,m32,m13,m23,m33
+	move	r6,r12			; sx
+	from	r13
+	fmult
+	rol
+	add	r2
+	mstwi	r9			; m11 = t3*sx + t2
+
+	move	r6,r8			; cx
+	from	r7
+	fmult
+	rol
+	mstwi	r9			; m21 = cx*sz
+
+	move	r6,r12			; sx
+	from	r11
+	fmult
+	rol
+	sub	r1
+	mstwi	r9			; m31 = t4*sx - t1
 
 	from	r1
-	stw	[r9]	; mat21 = r1
-	with	r9
-	sub	#4
-	from	r3
-	stw	[r9]	; mat12 = r3
-	with	r9
-	add	#8
+	fmult
+	rol
+	sub	r11
+	mstwi	r9			; m12 = t1*sx - t4
 
-	to	r1
-	mldwi	r9	; r1 = mat23
-	to	r3
-	ldw	[r9]	; r3 = mat31
+	move	r6,r8			; cx
+	from	r5
+	fmult
+	rol
+	mstwi	r9			; m22 = cx*cz
 
+	move	r6,r12			; sx
 	from	r2
-	mstwi	r9	; mat31 = r2
-	to	r2
-	ldw	[r9]	; r2 = mat32
-	from	r1
-	stw	[r9]	; mat32 = r1
-	with	r9
-	sub	#4
+	fmult
+	rol
+	add	r13
+	mstwi	r9			; m32 = t2*sx + t3
 
-	from	r2
-	stw	[r9]	; mat23 = r2
-	with	r9
-	sub	#6
+	move	r6,r8			; cx
+	from	r4
+	fmult
+	rol
+	mstwi	r9			; m13 = cx*sy
+
+	from	r12
+	not
+	inc	r0
+	mstwi	r9			; m23 = -sx
+
 	from	r3
-	stw	[r9]	; mat13 = r3
+	fmult
+	rol
+	stw	[r9]			; m33 = cx*cy
 
-	jmp	r11
+	mpop	pc
 	nop
-
-;****************************************************
-
-	ifne	0
-
-; multiply matrices
-
-rx	equr	1
-ry	equr	2
-rz	equr	3
-rt	equr	4
-rwmat1211	equr	5
-rwmat2113	equr	6
-rwmat2322	equr	7
-rwmat3231	equr	8
-rwmat0033	equr	12
-routptr 	equr	9
-
-
-mrmatmult8
-	lms	rx,[m_rmat1211]
-	from	rx
-	to	ry
-	hib
-	lms	rz,[m_rmat2113]
-
-	mwmatrotp
-
-	lms	r0,[m_rmat2113]
-	to	rx
-	hib
-	lms	ry,[m_rmat2322]
-	from	ry
-	to	rz
-	hib
-
-	mwmatrotp
-
-	lms	rx,[m_rmat3231]
-	from	rx
-	to	ry
-	hib
-	lms	rz,[m_rmat0033]
-
-	mwmatrotp
-
-	jmp	r11
-	nop
-
-	endc
 
 ;****************************************************
 
@@ -6004,28 +6662,41 @@ ry	equr	2
 rz	equr	3
 
 mrmatmult16
+	lms	r4,[m_wmat11]
+	lms	r7,[m_wmat21]
 	miwt	r8,m_rmat11
 	ibt	r12,#3
 	mcache
 	move	r13,pc
 
 	to	rx
-	ldw	[r8]
-	inc	r8
-	inc	r8
+	mldwi	r8
 	to	ry
-	ldw	[r8]
-	inc	r8
-	inc	r8
+	mldwi	r8
 	to	rz
-	ldw	[r8]
-	inc	r8
-	inc	r8
+	mldwi	r8
 
-	mdotprod16mq	m_wmat11,m_wmat21,m_wmat31
+	move	r6,r4
+	from	rx
+	fmult
+	to	r5
+	rol
+	move	r6,r7
+	from	ry
+	fmult
+	rol
+	with	r5
+	add	r0
+	lms	r6,[m_wmat31]
+	from	rz
+	fmult
+	rol
+	add	r5
 	mstwi	r9
+
 	mdotprod16mq	m_wmat12,m_wmat22,m_wmat32
 	mstwi	r9
+
 	mdotprod16mq	m_wmat13,m_wmat23,m_wmat33
 	mstwi	r9
 

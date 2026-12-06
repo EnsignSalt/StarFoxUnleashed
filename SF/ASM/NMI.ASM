@@ -13,63 +13,40 @@
 ;*   File: NMI.ASM                                                         *
 ;*_________________________________________________________________________*
 ;*                                                                         *
-;*  Descr: NMI/IRQ handler.                                                *
+;*  Descr: IRQ handler.                                                    *
 ;*                                                                         *
 ;***************************************************************************
 
-; Copies NMI/IRQ handler to RAM at addr $0101
-copy_to_0101_l
+; Copies IRQ handler to RAM at addr $010C
+copy_to_010c_l
 	php ; Push Processor status to stack
+	phb ; Push DBR onto stack (MVN changes it to destination bank)
 
 	ai16
-	ldx	#nmihan&WM ; src data addr
-	ldy	#$0101 ; dest data addr
-	lda	#nmihanend-nmihan-1 ; len of data to copy
+	ldx	#irqhan&WM ; src data addr
+	ldy	#$010C ; dest data addr
+	lda	#irqhanend-irqhan-1 ; len of data to copy
 	IFNE	FASTROM
-	_mvn	$9f,$80
+	_mvn	(irqhan>>16),$80
 	ELSEIF
-	_mvn	$1f,$00
+	_mvn	(irqhan>>16),$00
 	ENDC
 
-	a8i16 ; set A to 8 bit and X/Y to 16 bit
+	; Copy xroutines into RAM
+	ldx	#xrstart&WM ; src data addr
+	ldy	#xroutines&WM ; dest data addr
+	lda	#xlen-1 ; len of data to copy
+	_mvn	(xrstart>>16),(xroutines>>16)
 
-; old NMIHAN uploader code, retained for future reference
-;	ldx	#nmihanend-nmihan-1 ; Load size of NMI handler routine into X(?)
-;.codeloop2	lda.l	nmihan,x ; Load (Long) NMIHAN + size of NMIHAN into A(?)
-;	sta.l	$0101,x ; Store A (Long) at $0101 + size of NMIHAN(?)
-;	dex ; Decrement X
-;	bpl	.codeloop2 ; repeat until x = 0
-
-	; xlen = 22*1024+450
-	ldx	#xlen-1 ; Load xlen-1 (22977) into X
-.codeloop4	
-	IFNE	fastrom ; Start conditional: if FASTROM !=0 (=1)
-	lda.l	$828000,x ; Load contents of addr $828000 + 22977 into A (Long)
-	elseif ; else if FASTROM =0
-	lda.l	$28000,x ; Load contents of addr $28000 + 22977 into A (Long)
-	endc ; End conditional
-	sta.l	xroutines,x ; Store (Long) contents of A into xroutines variable + 22977
-	dex ; decrement X
-	bpl	.codeloop4 ; repeat until x = 0
-
+	plb ; Pull DBR from stack
 	plp ; Pull Processor status from stack
 	rtl ; Return from subroutine (Long)
 
 ;---------------------------------------------------------------------------
-nonmihan	equ	1	;Remove unused NMI handler (saves memory+cycles in IRQ)
 
-nmihan ; Start of NMI handler
-	blink	2 ; Yellow BLINK
-	blink	2 ; Yellow BLINK
-	IFNE	NONMIHAN
-	rti		; $0108 NMI
-	nop
-	nop
-	ELSEIF
-	brl	.nmi	;$0108	NMI ; Branch to .NMI sublabel
-	ENDC
-	nop		;$010b ; No Operation
-.irq	ai16		;$010c	irq
+irqhan	; Start of IRQ handler
+.irq	; $010c	irq
+	ai16
 	pha	; Push A to stack
 	lda.l	m_sfr ; Load m_sfr into A (MARIO chip flags?)
 	bpl	.irqq
@@ -113,6 +90,10 @@ nmihan ; Start of NMI handler
 ; This part does the equivalent of the auto-read of the controllers,
 ; which is what the rumble hardware is looking for
 .readjoy
+	IFNE	mouseon	;MUST be here for speed!
+	lda	mouse_con1
+	bne	.to_skip_rumble
+	ENDC
 	lda	#$01
 	sta	JOYSER0				; Reset Data Counter
 	nop
@@ -258,38 +239,17 @@ nmihan ; Start of NMI handler
 	irqnastyon ; Turn MARIO nasty mode on (preserve RON=0 during async GSU)
 	jsl	irqcode_l ; Jump to irqcode_l
 	a8 ; Set A to 8 bit
+	IFNE	SPEED_MODE
+	; Ensure RTI never returns to 65816 / $70 readers (e.g. copywh0wh1) with RAN=1 while GSU is idle.
+	lda	m_sfr
+	and	#$20
+	bne	.gsu_busy
+	lda	mario_draw_mode
+	sta	m_scmr
+.gsu_busy
+	ENDC
 	inc	framec ; increment frame count?
 	lda	timeupr ; Load TIMEUPR register into A
-	IFEQ	NONMIHAN
-	brl	.exit ; branch to .exit sublabel
-	ENDC	;NONMIHAN
-	longa
-
-.brk
-.nmi
-	IFEQ	NONMIHAN
-	ai16 ; Set A/X/Y to 16 bit
-	pha ; Push A to stack
-	phb ; Push data bank to stack
-	phx ; Push X to stack
-	phy ; Push Y to stack
-	a8 ; Set A to 8 bit
-	IFNE	FASTROM ; Start conditional: if FASTROM !=0 (=1)
-	lda	#$80 ; load $80 into A (Bank 80 for FastROM)
-	pha ; Push A to stack
-	plb ; Pull data bank from stack
-	ELSEIF ; if FASTROM =0
-	lda	#0 ; Load #0 into stack (Bank 0 for SlowROM)
-	pha ; Push A to stack
-	plb ; Pull data bank from stack
-	ENDC ; End conditional
-
-	nastyoff ; Turn MARIO chip nasty mode off
-	jsl	fnmi_l ; Jump to fnmi_l (Long)
-	irqnastyon ; Turn MARIO chip nasty mode on
-	a8 ; Set A to 8 bit
-	lda	rdnmir ; Load RDNMIR register into A
-	ENDC	;NONMIHAN
 
 .exit	ai16
 	ply ; Pull Y from stack
@@ -298,5 +258,5 @@ nmihan ; Start of NMI handler
 	pla	; Pull A from stack
 	rti ; Return from interrupt
 
-nmihanend ; End of NMI Handler
+irqhanend ; End of IRQ Handler
 

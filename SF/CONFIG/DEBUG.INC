@@ -50,7 +50,7 @@ trainingmapredirect	equ	0
 ; Redirect training mode button in controls select to the Continue screen
 ; (grants 9 credits; takes priority over trainingmapredirect)
 ; [0 = off, 1 = on]
-trainingcontinueredirect	equ	1
+trainingcontinueredirect	equ	0
 
 ;; Cheats
 

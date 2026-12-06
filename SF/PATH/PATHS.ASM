@@ -250,7 +250,15 @@ path_istrat
 	s_mode_entry	.addworldz,p_addworldz
 	s_mode_entry	.addws,p_addws
 	s_mode_entry	.wait1,p_wait1
-	s_mode_entry	.score,p_score
+	IFNE	RUMBLE
+	s_mode_entry	.queuerumble,p_queuerumble
+	ENDC
+	IFNE	SPEED_MODE
+	s_mode_entry	.speed30on,p_speed30on
+	s_mode_entry	.speed30off,p_speed30off
+	s_mode_entry	.addhalfB,p_addhalfB
+	s_mode_entry	.addhalfW,p_addhalfW
+	ENDC
 	s_mode_table_end
 
 
@@ -563,14 +571,32 @@ path_istrat
 
 ;**********
 .waitfaceplayer	SHORTA
+	IFNE	SPEED_MODE
+	lda			al_type,x
+	bpl			.wfp_norm
+	lda			gameframe
+	lsr			a
+	bcc			.wfp_norm
+	jmp			.move
+.wfp_norm
+	ENDC
 	s_set_objtobeplayer	y
 	s_obj2obj_3dangle	x,y,al_roty,al_rotx,3,.add1
 	jmp			.move
 
 ;**********
 .faceplayer	SHORTA
+	IFNE	SPEED_MODE
+	lda			al_type,x
+	bpl			.fp_norm
+	lda			gameframe
+	lsr			a
+	bcs			.fp_skip
+.fp_norm
+	ENDC
 	s_set_objtobeplayer	y
 	s_obj2obj_3dangle	x,y,al_roty,al_rotx,2
+.fp_skip
 	jmp			.add1
 
 ;**********
@@ -677,11 +703,21 @@ path_istrat
 	lda.w		0,y
 	sta		pathx1
 
+	IFNE	SPEED_MODE
+	lda		al_type,x
+	bmi		.achb_30
+	ENDC
 	s_achase_var	B,pathx1,pathy1,3
 
 	lda		pathx1
 	sta.w		0,y
 	jmp		.add3
+	IFNE	SPEED_MODE
+.achb_30
+	jsr		.achb30_step
+	sta.w		0,y
+	jmp		.add3
+	ENDC
 
 ;**********
 .achaseW	SHORTA
@@ -696,13 +732,26 @@ path_istrat
 	lda.w		0,y
 	sta		pathx1
 
+	IFNE	SPEED_MODE
 	a8
+	lda		al_type,x
+	bmi		.achw_30
+	ELSEIF
+	a8
+	ENDC
 	s_achase_var	W,pathx1,pathy1,3
 	a16
 	lda		pathx1
 	sta.w		0,y
 	a8
 	jmp		.add4
+	IFNE	SPEED_MODE
+.achw_30
+	jsr		.achw30_step
+	sta.w		0,y
+	a8
+	jmp		.add4
+	ENDC
 
 ;**********
 .waitachaseB	SHORTA
@@ -714,6 +763,10 @@ path_istrat
 	lda.w		0,y
 	sta		pathx1
 
+	IFNE	SPEED_MODE
+	lda		al_type,x
+	bmi		.wacb_30
+	ENDC
 	s_achase_var	B,pathx1,pathy1,3,.wacbfin
 
 	lda		pathx1
@@ -724,6 +777,15 @@ path_istrat
 	lda		pathx1
 	sta.w		0,y
 	jmp		.add3
+	IFNE	SPEED_MODE
+.wacb_30
+	lda		pathx1
+	cmp		pathy1
+	beq		.wacbfin
+	jsr		.achb30_step
+	sta.w		0,y
+	jmp		.move
+	ENDC
 
 ;**********
 .waitachaseW	SHORTA
@@ -737,7 +799,13 @@ path_istrat
 	lda.w		0,y
 	sta		pathx1
 
+	IFNE	SPEED_MODE
 	a8
+	lda		al_type,x
+	bmi		.wacw_30
+	ELSEIF
+	a8
+	ENDC
 	s_achase_var	W,pathx1,pathy1,3,.wacwfin
 	a16
 	lda		pathx1
@@ -750,6 +818,174 @@ path_istrat
 	sta.w		0,y
 	a8
 	jmp		.add4
+	IFNE	SPEED_MODE
+.wacw_30
+	a16
+	lda		pathx1
+	cmp		pathy1
+	a8
+	beq		.wacwfin
+	jsr		.achw30_step
+	sta.w		0,y
+	a8
+	jmp		.move
+
+; 30fps half-rate path helpers (al_type & atpath30 active)
+.speed30on	SHORTA
+	s_set_altype	x,path30
+	jmp		.add1
+
+.speed30off	SHORTA
+	s_clr_altype	x,path30
+	jmp		.add1
+
+.split30_8	SHORTA
+	sta		pathy2
+	adiv2
+	sta		pathy2+1
+	lda		gameframe
+	lsr		a
+	bcs		.s30_odd8
+	lda		pathy2
+	sec
+	sbc		pathy2+1
+	rts
+.s30_odd8
+	lda		pathy2+1
+	rts
+
+.split30_16	LONGA
+	sta		pathy2
+	bpl		.s30_16pos
+	inc		a
+.s30_16pos
+	asra
+	sta		pathz2
+	a8
+	lda		gameframe
+	lsr		a
+	a16
+	bcs		.s30_odd16
+	lda		pathy2
+	sec
+	sbc		pathz2
+	rts
+.s30_odd16
+	lda		pathz2
+	rts
+
+.achb30_step	SHORTA
+	lda		pathy1
+	sec
+	sbc		pathx1
+	beq		.achb30_done
+	stz		pathz1
+	bpl		.achb30_pos
+	eor		#$ff
+	inc		a
+	inc		pathz1
+.achb30_pos
+	cmp		#16
+	bcc		.achb30_small
+	clc
+	adc		#8
+	lsr		a
+	lsr		a
+	lsr		a
+	lsr		a
+	bra		.achb30_apply
+.achb30_small
+	lda		gameframe
+	and		#1
+	beq		.achb30_done
+	lda		#1
+.achb30_apply
+	sta		pathy2
+	lda		pathz1
+	bne		.achb30_neg
+	lda		pathx1
+	clc
+	adc		pathy2
+	rts
+.achb30_neg
+	lda		pathx1
+	sec
+	sbc		pathy2
+	rts
+.achb30_done
+	lda		pathx1
+	rts
+
+.achw30_step	SHORTA
+	a16
+	stz		pathz1
+	lda		pathy1
+	sec
+	sbc		pathx1
+	beq		.achw30_done
+	bpl		.achw30_pos
+	eor		#$ffff
+	inc		a
+	inc		pathz1
+.achw30_pos
+	cmp		#16
+	bcc		.achw30_small
+	clc
+	adc		#8
+	lsr		a
+	lsr		a
+	lsr		a
+	lsr		a
+	bra		.achw30_apply
+.achw30_small
+	lda		gameframe
+	and		#1
+	beq		.achw30_done
+	lda		#1
+.achw30_apply
+	sta		pathy2
+	lda		pathz1
+	bne		.achw30_neg
+	lda		pathx1
+	clc
+	adc		pathy2
+	rts
+.achw30_neg
+	lda		pathx1
+	sec
+	sbc		pathy2
+	rts
+.achw30_done
+	lda		pathx1
+	rts
+
+.addhalfB	SHORTA
+	getparam	2
+	jsr		.split30_8
+	pha
+	addalvaroffset	1
+	pla
+	clc
+	adc.w		0,y
+	sta.w		0,y
+	jmp		.add3
+
+.addhalfW	SHORTA
+	getparam	2
+	jsr		.split30_8
+	a16
+	sexa
+	pha
+	a8
+	addalvaroffset	1
+	a16
+	pla
+	clc
+	adc.w		0,y
+	sta.w		0,y
+	a8
+	jmp		.add3
+	ENDC
 
 ;**********
 .addvBB	SHORTA
@@ -997,6 +1233,15 @@ path_istrat
 .faceshape	SHORTA
 	s_set_objtobealvar	y,x,al_ptr
 	s_beq			.add1
+	IFNE	SPEED_MODE
+	lda			al_type,x
+	bpl			.fsh_norm
+	lda			gameframe
+	lsr			a
+	bcc			.fsh_norm
+	jmp			.move
+.fsh_norm
+	ENDC
 	s_obj2obj_3dangle	x,y,al_roty,al_rotx,3,.add1
 	jmp			.move
 
@@ -1088,8 +1333,19 @@ path_istrat
 	s_jmp_NOTalsflag	x,sflag1,.noplayerpathz2
 	s_add_playerz		x
 .noplayerpathz2
+	IFNE	SPEED_MODE
+	lda		al_type,x
+	bpl		.gotopos15
+	jmp		.gotopos30
+.gotopos15
+	ENDC
 	s_goto_WP		x,x,1,pathz2,20,2,0,#300,#0,.continue
 	jmp		.dontaddvecs
+	IFNE	SPEED_MODE
+.gotopos30
+	s_goto_WP		x,x,1,pathz2,5,3,0,#300,#0,.continue
+	jmp		.dontaddvecs
+	ENDC
 .continue
 	jmp		.add8
 
@@ -2648,13 +2904,28 @@ path_istrat
 	jmp	.add1
 
 ;**********
-.score	SHORTA
-	a16
+	IFNE	RUMBLE
+.queuerumble	SHORTA
+	phb
+	IFNE	FASTROM
+	lda	#$80
+	pha
+	plb
+	ELSEIF
+	lda	#0
+	pha
+	plb
+	ENDC
+
 	getparam	1
-	clc
-	adc.l	playerscore
-	sta.l	playerscore
+	sta	rumble_cmd
+	getparam	2
+	sta	rumble_time
+
+	plb
 	jmp	.add3
+	ENDC
+;**********
 
 
 ;--- --- --- --- --- --- --- --- --- --- --- --- --- --- --- --- ---
@@ -2816,6 +3087,33 @@ path_istrat
 .move
 	s_jmp_alvarZERO		B,x,al_count1,.noaccel
 
+	IFNE	SPEED_MODE
+	lda		al_type,x
+	bpl		.norm_accel_setup
+	lda		al_count1,x
+	jsr		.split30_8
+	sta		pathy1
+	bne		.do_accel
+	bra		.noaccel
+.norm_accel_setup
+	lda		al_count1,x
+	sta		pathy1
+.do_accel
+	lda		al_vel,x
+	cmp		al_count,x
+	bmi		.incit
+	sec
+	sbc		pathy1
+	cmp		al_count,x
+	bpl		.finish
+	lda		al_count,x
+	bra		.finish2
+.incit	clc
+	adc		pathy1
+	cmp		al_count,x
+	bmi		.finish
+	lda		al_count,x
+	ELSEIF
 	lda		al_vel,x
 	cmp		al_count,x
 	bmi		.incit
@@ -2830,6 +3128,7 @@ path_istrat
 	cmp		al_count,x
 	bmi		.finish
 	lda		al_count,x
+	ENDC
 .finish2	sta		al_vel,x
 	stz		al_count1,x
 	bra		.finish3
@@ -2845,6 +3144,17 @@ path_istrat
 	lda	al_rotz,x
 	adiv2
 	adiv2
+	IFNE	SPEED_MODE
+	sta	pathx1
+	lda	al_type,x
+	bpl	.s4_15
+	lda	pathx1
+	jsr	.split30_8
+	bra	.s4_add
+.s4_15
+	lda	pathx1
+.s4_add
+	ENDC
 	clc
 	adc	al_roty,x
 	sta	al_roty,x
@@ -2867,7 +3177,32 @@ path_istrat
 	s_jmp_NOTalsflag	x,sflag2,.dontalwaysgenvecs
 	s_jsr			.genvecs
 .dontalwaysgenvecs
+	IFNE	SPEED_MODE
+	lda		al_type,x
+	bmi		.addvecs30
+	ENDC
 	s_add_vecs2pos		x
+	IFNE	SPEED_MODE
+	bra		.dontaddvecs
+.addvecs30	SHORTA
+	a16
+	lda		al_vx,x
+	jsr		.split30_16
+	clc
+	adc		al_worldx,x
+	sta		al_worldx,x
+	lda		al_vy,x
+	jsr		.split30_16
+	clc
+	adc		al_worldy,x
+	sta		al_worldy,x
+	lda		al_vz,x
+	jsr		.split30_16
+	clc
+	adc		al_worldz,x
+	sta		al_worldz,x
+	a8
+	ENDC
 .dontaddvecs
 
 	s_jmp_NOTalsflag	x,sflag6,.nosmoke

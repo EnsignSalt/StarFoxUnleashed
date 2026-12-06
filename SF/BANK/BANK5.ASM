@@ -24,6 +24,7 @@
 	include	EXT\gb3strat.ext
 	include	EXT\shapes.ext
 	include	EXT\stratrou.ext
+	include	EXT\ramstuff.ext
 	include	EXT\sgtabs.ext
 	include	EXT\gastrats.ext
 	include	EXT\main.ext

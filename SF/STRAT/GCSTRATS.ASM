@@ -1118,7 +1118,11 @@ clshipCHASEa_Istrat
 clshipCHASEa_strat
 	s_start_strat
 
-	s_achase_alvar		W,x,al_worldx,#-70,4	  
+	IFEQ	SPEED_MODE
+	s_achase_alvar		W,x,al_worldx,#-70,4
+	ELSEIF
+	s_achase_alvar		W,x,al_worldx,#-70,5
+	ENDC	  
 
 	s_set_var		W,svar_word2,#-100	; Z
 	s_set_var		W,svar_word3,#20	; Y
@@ -1143,7 +1147,11 @@ clshipCHASEb_Istrat
 clshipCHASEb_strat
 	s_start_strat
 
-	s_achase_alvar		W,x,al_worldx,#70,4	  
+	IFEQ	SPEED_MODE
+	s_achase_alvar		W,x,al_worldx,#70,4
+	ELSEIF
+	s_achase_alvar		W,x,al_worldx,#70,5
+	ENDC	  
 
 	s_set_var		W,svar_word2,#-200	; Z
 	s_set_var		W,svar_word3,#20	; Y
@@ -1212,8 +1220,13 @@ clshipCHASE_cont
 
 clshipCHASEboost_Istrat
 	s_set_strat	x,clshipCHASEboost_strat
+	IFEQ	SPEED_MODE
 	s_set_alvar	B,x,al_sbyte1,#50
 	s_set_speed	x,#20
+	ELSEIF
+	s_set_alvar	B,x,al_sbyte1,#100
+	s_set_speed	x,#10
+	ENDC
 clshipCHASEboost_strat
 	s_start_strat
 

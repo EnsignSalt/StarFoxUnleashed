@@ -77,8 +77,14 @@
 	P_NEXT
 	ELSEIF
 	P_DO		38
-	P_ADDCOLANIM	1,39
 	P_ADDANIM	1,39
+	P_START65816
+	s_lda		al_animframe,x
+	and		#1
+	bne		.nocol_p1b
+	s_add_colanim	x,#1,#20
+.nocol_p1b
+	P_END65816
 	P_NEXT
 
 	P_SPACESHIP	ON
@@ -104,9 +110,10 @@
 
 	P_ACCEL		20,1
 	P_DO		5
-	P_WAIT		1
-	P_ADD		rotx,deg11
+	P_ADD		rotx,deg5
 	P_INC		rotz
+	P_WAIT		1
+	P_ADD		rotx,deg5
 	P_NEXT
 
 	P_WAIT		28
@@ -137,7 +144,7 @@
 	IFEQ	SPEED_MODE
 	P_TRIGGER	.rotit,ALWAYS
 	ELSEIF
-	P_TRIGGER	.rotit,2
+	P_TRIGGER	.rotit_sm,ALWAYS
 	ENDC
 	P_SET		rotx,deg90
 	P_SET		hp,2
@@ -156,13 +163,23 @@
 	P_ADDANIM	1,20
 	P_NEXT
 	ELSEIF
-	P_DO		34
-	P_ADDCOLANIM	1,39
+	P_DO		38
 	P_ADDANIM	1,39
+	P_START65816
+	s_lda		al_animframe,x
+	and		#1
+	bne		.nocol_p3
+	s_add_colanim	x,#1,#20
+.nocol_p3
+	P_END65816
 	P_NEXT
 	ENDC
 
+	IFEQ	SPEED_MODE
 	P_TRIGGER	.rotit,OFF
+	ELSEIF
+	P_TRIGGER	.rotit_sm,OFF
+	ENDC
 
 	P_WAITFACEPLAYER
 
@@ -197,6 +214,12 @@
 	P_ADD		rotx,deg11
 	P_ADD		roty,deg5
 	P_RETURN
+	IFNE	SPEED_MODE
+.rotit_sm
+	P_ADD		rotx,deg5
+	P_ADD		roty,2
+	P_RETURN
+	ENDC
 
 ;------------------------------------------------------------
 ; papers up into the air
@@ -261,8 +284,14 @@
 	P_NEXT
 	ELSEIF
 	P_DO		38
-	P_ADDCOLANIM	1,39
 	P_ADDANIM	1,39
+	P_START65816
+	s_lda		al_animframe,x
+	and		#1
+	bne		.nocol_p1
+	s_add_colanim	x,#1,#20
+.nocol_p1
+	P_END65816
 	P_NEXT
 	ENDC
 

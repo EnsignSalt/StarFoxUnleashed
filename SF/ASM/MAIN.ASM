@@ -16,7 +16,11 @@
 ;*  Descr: Game initialization, misc. game routines.                       *
 ;*                                                                         *
 ;***************************************************************************
+	IFNE	EXTENDED_BLANK_188
+safeinidisptop	equ	3
+	ELSEIF
 safeinidisptop	equ	1
+	ENDC
 
 	incpublics	EXT\main.ext
 
@@ -124,6 +128,12 @@ initgame_l ; Initialize game
 
 	jsl	kill_list_l	; format alien list
 	jsl	initmem_l ; Initialize RAM
+	stz	dp_stepacc
+	stz	dp_substep_idx
+	stz	allow_async_h2
+	stz	clr_half2_async
+	lda	#0
+	sta.l	m_clrhalf2_done
 
 	ldx	#31
 .clrn3dc
@@ -3049,12 +3059,21 @@ setinidisp1_l
 setnoclash_l
 	php
 	a8
+	IFNE	EXTENDED_BLANK_188
+	lda	#93
+	sta.l	xinidisp1-1
+	lda	#45
+	sta.l	xinidisp2-1
+	lda	#48
+	sta.l	xinidisp1a-1
+	ELSEIF
 	lda	#95
 	sta.l	xinidisp1-1
 	lda	#45
 	sta.l	xinidisp2-1
 	lda	#50
 	sta.l	xinidisp1a-1
+	ENDC
 	plp
 	rtl
 ;---------------------------------------------------------------------------

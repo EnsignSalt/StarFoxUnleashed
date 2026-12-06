@@ -11,7 +11,6 @@
 	include	EXT\fontdata.ext
 	include	EXT\bgs.ext
 	include	EXT\planets.ext
-	include	EXT\ramstuff.ext
 	include	EXT\irq.ext
 	include	EXT\bootnmi.ext
 	include	EXT\mdata.ext

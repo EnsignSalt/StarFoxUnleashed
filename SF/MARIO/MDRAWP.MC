@@ -179,7 +179,11 @@ mdrawtpoly
 mtscanstart
 	dec	r0
 	dec	r0
-	mlbeq	mline
+	bne	.mt_is_poly
+	nop
+	ibt	r0,#2
+	mlbra	mscanstart_recache
+.mt_is_poly
 
 	inc	r0
 	inc	r0
@@ -840,7 +844,7 @@ mt_uv_ret2
 
 mtscanhline
 mtscanexit
-	mlbra	mfacelabel
+	mlbra	mfacelabel_recache
 
 ;	stop
 
@@ -1209,6 +1213,8 @@ rymax	equr	8
 
 	endc
 
+; mdrawpoly / mscanstart relocated into MOBJ.MC unified 512B cache window
+	ifeq	1
 mdrawpoly
 mscanstart
 
@@ -1579,8 +1585,9 @@ mscanexit
 
 ;	stop
 
+	endc
 
-	ifeq	1
+	ifne	0	; dead 224-plot snippet (moved inside MOBJ.MC block check)
 	miwt	r0,223
 	sub	r12
 	to	pc
@@ -1592,7 +1599,7 @@ mscanexit
 
 
 
-scansize	=	mscanexit-mscanstart
+;scansize	=	mscanexit-mscanstart
 ;	?scansize
 
 	endc

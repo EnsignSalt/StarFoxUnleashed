@@ -95,6 +95,9 @@ alcon	=	1
 	alc	bcy,2
 	alc	bcz,2
 	zalc	blinktemp,1
+	zalc	dp_stepacc,1		; 8-bit fractional substep accumulator (framer << 7)
+	zalc	dp_tickcount,1		; dostrats passes this frame (1..2)
+	zalc	dp_substep_idx,1	; 0 on first pass, 1 on catch-up pass
 
 
 ;Map game zone alien lists and heights
@@ -151,6 +154,8 @@ alcon	=	1
 	alc	spr_meters,1
 	alc	spr_bossmaxhp,1
 	alc	gsu_async_active,1
+	alc	allow_async_h2,1
+	alc	clr_half2_async,1
 	alc	spriteblk,(128*4)+(128/4)
 	alc	windowarray,maxwindows*wm_sizeof
 	alc	windowmode,1
@@ -715,9 +720,7 @@ xlen	=	22*1024+1250
 
 ;ADD NEW ALCS HERE------------------------------
 	IFNE	mouseon
-	alc	mousemode,2
-	alc	mousemodetemp,2
-	alc	boostorbrake,2
+	alc	boostorbrake,1
 	ENDC
 	IFNE	nttpad
 	alc	nttread,2
@@ -828,7 +831,9 @@ cbx_fs		equ	12
 	alc	spectot,1
 	alc	defaultID,2
 
+	IFNE	MOUSEON
 	include	INC\mousealc.inc
+	ENDC
 	include	INC\kalcs.inc
 	include	INC\dalcs.inc
 	include	INC\ealcs.inc

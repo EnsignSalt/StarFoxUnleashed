@@ -4259,9 +4259,19 @@ pole0_strat
 	s_add_alvars	B,x,al_rotz,x,al_sbyte1
 	ELSEIF
 	s_add_alvar	W,x,al_worldz,#15
-	s_jmp_notANDframe	#1,.nrot_p0
-	s_add_alvars	B,x,al_rotz,x,al_sbyte1
-.nrot_p0
+	lda.w	al_sbyte1,x
+	cmp	#$80
+	ror	a		; signed floor(al_sbyte1/2), C = odd half-step
+	bcc	.addrot_p0
+	pha
+	lda.w	al_sbyte3,x
+	clc
+	adc	#$80
+	sta.w	al_sbyte3,x
+	pla
+.addrot_p0
+	adc.w	al_rotz,x
+	sta.w	al_rotz,x
 	ENDC
 	s_beqdec_alvar	B,x,al_sbyte2,.d
 .d	s_end_strat	
@@ -4361,7 +4371,11 @@ groundpilon_strat
 
 	s_add_vecs2pos	x
 
+	IFEQ	SPEED_MODE
 	s_jmp_lower	x,#-35,.nadd
+	ELSEIF
+	s_jmp_lower	x,#-17,.nadd
+	ENDC
 
 	s_clr_alsflag	x,shadow
 

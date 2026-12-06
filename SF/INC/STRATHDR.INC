@@ -3,6 +3,7 @@
 	include	INC\stratlib.inc
 
 	include	EXT\stratrou.ext
+	include	EXT\ramstuff.ext
 	include	EXT\game.ext
 	include	EXT\sgdata.ext
 	include	EXT\shapes.ext

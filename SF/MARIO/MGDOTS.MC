@@ -312,10 +312,8 @@ mrotdustloop
 	from	rx
 	add	r4
 	cmp	r7
-	bcc	.1
+	bcs	.ov1
 	nop
-	mlbra	.ov1
-.1
 	mldwi	rdustptr
 	to	ry
 	sub	r11
@@ -323,10 +321,8 @@ mrotdustloop
 	from	ry
 	add	r4
 	cmp	r7
-	bcc	.2
+	bcs	.ov2
 	nop
-	mlbra	.ov2
-.2
 	mldwi	rdustptr
 	to	rz
 	sub	r13
@@ -368,7 +364,8 @@ mrotdustloop
 	mstwi	routptr				; y
 
 	dec	r12
-	mlbne	mrotdustloop
+	bne	mrotdustloop
+	nop
 
 	mlbra	.ov
 

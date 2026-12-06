@@ -1035,25 +1035,7 @@ addvecs0_l
 	a8
 	rtl
 
-;*****************************************************************************
-addalvecs_l
-	a16
-	lda	al_worldx,x
-	clc
-	adc	al_vx,x
-	sta	al_worldx,x
-
-	lda	al_worldy,x
-	clc
-	adc	al_vy,x
-	sta	al_worldy,x
-
-	lda	al_worldz,x
-	clc
-	adc	al_vz,x
-	sta	al_worldz,x
-	a8
-	rtl
+; addalvecs_l relocated to WRAM (ASM\RAMSTUFF.ASM) for GSU-1/2 concurrency.
 
 
 ;*****************************************************************************

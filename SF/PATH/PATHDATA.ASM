@@ -8754,21 +8754,38 @@ eguchi2
 
 
 .c1_1_4
+	IFEQ	SPEED_MODE
 	P_WAIT		35
+	ELSEIF
+	P_WAIT		70
+	ENDC
 
 .c1_1_1
 	P_ZREMOVE		ON
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
 	P_ADD		rotz,-1
+	ELSEIF
+	P_ADD		rotx,-2
+	P_ADDH		rotz,-1
+	ENDC
 	P_IFSAME		rotz,-64,.c1_1_2
 	P_GOTO		.c1_1_1
 .c1_1_2
 	P_CHASE		rotx,0
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c1_1_2
+	ELSEIF
+	P_LOOP		41,.c1_1_2
+	ENDC
 
 .c1_1_21
+	IFEQ	SPEED_MODE
 	P_WAIT		30
+	ELSEIF
+	P_WAIT		60
+	ENDC
 
 	P_TRIGGER		save,OFF
 
@@ -8788,11 +8805,20 @@ eguchi2
 .c1_a_3
 	P_DAMAGE				;FRIEND GETS DAMAGE
 .c1_a_30
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,4
 	P_LOOP		7,.c1_a_30
+	ELSEIF
+	P_ADD		rotz,2
+	P_LOOP		15,.c1_a_30
+	ENDC
 
 .c1_a_31
+	IFEQ	SPEED_MODE
 	P_WAIT		21
+	ELSEIF
+	P_WAIT		42
+	ENDC
 
 	P_WAITCHASE		rotz,0
 
@@ -8800,7 +8826,11 @@ eguchi2
 
 	P_WAITCHASE		rotx,234
 .c1_a_32
+	IFEQ	SPEED_MODE
 	P_WAIT		7
+	ELSEIF
+	P_WAIT		14
+	ENDC
 	P_GOTO		.c1_1_e
 
 ;--- friend dead ---
@@ -8808,10 +8838,18 @@ eguchi2
 	P_FLAGSHAPE
 	P_TRIGGER		yamete,OFF
 	P_NOTFRIEND		frog,.c1_1_h
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 .c1_1_h
 	P_SMOKE		ON
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 	P_SMOKE		OFF
 
 	P_ACCEL		10,1
@@ -8837,15 +8875,26 @@ eguchi2
 
 .c1_1_f
 	P_CHASE		vel,-20
+	IFEQ	SPEED_MODE
 	P_ADD		worldy,-3
 	P_ADD		rotz,10
 	P_LOOP		50,.c1_1_f
+	ELSEIF
+	P_ADDH		worldy,-3
+	P_ADD		rotz,5
+	P_LOOP		101,.c1_1_f
+	ENDC
 
 	P_SMOKE		ON
 
 .c1_1_g
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,10
 	P_LOOP		30,.c1_1_g
+	ELSEIF
+	P_ADD		rotz,5
+	P_LOOP		61,.c1_1_g
+	ENDC
 	P_EXPLODE
 .c1_1_e
 	P_REMOVE
@@ -8862,7 +8911,11 @@ eguchi2
 	P_GOSUB		chase_init
 	P_ZREMOVE	OFF
 .c1_2_0
+	IFEQ	SPEED_MODE
 	P_WAIT		12
+	ELSEIF
+	P_WAIT		24
+	ENDC
 
 	P_SHAPEDEAD		.c1_2_z
 
@@ -8871,42 +8924,81 @@ eguchi2
 
 	P_SETVEL		30
 
+	IFEQ	SPEED_MODE
 	P_WAIT		20
+	ELSEIF
+	P_WAIT		40
+	ENDC
 	P_COLLISIONS	ON
 	P_ZREMOVE	ON
 
 
 	P_FIRE
 
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 
 .c1_2_1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
 	P_ADD		rotz,-1
 	P_LOOP		63,.c1_2_1
+	ELSEIF
+	P_ADD		rotx,-2
+	P_ADDH		rotz,-1
+	P_LOOP		127,.c1_2_1
+	ENDC
 
 .c1_2_2
 	P_CHASE		rotx,0
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c1_2_2
+	ELSEIF
+	P_LOOP		41,.c1_2_2
+	ENDC
 
 	P_FIRE
+	IFEQ	SPEED_MODE
 	P_WAIT		8
+	ELSEIF
+	P_WAIT		16
+	ENDC
 
 	P_FIRE
 
 	P_SET		hp,100
+	IFEQ	SPEED_MODE
 	P_WAIT		8
+	ELSEIF
+	P_WAIT		16
+	ENDC
 
 	P_FIRE
 
+	IFEQ	SPEED_MODE
 	P_WAIT		14
+	ELSEIF
+	P_WAIT		28
+	ENDC
 	P_SET		hp,2
 .c1_2_4
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,4
 	P_LOOP		7,.c1_2_4
+	ELSEIF
+	P_ADD		rotz,2
+	P_LOOP		15,.c1_2_4
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT		20
+	ELSEIF
+	P_WAIT		40
+	ENDC
 
 	P_WAITCHASE		rotz,0
 
@@ -8915,7 +9007,11 @@ eguchi2
 	P_WAITCHASE		rotx,234
 
 	P_IFFLAG		.c1_2_y
+	IFEQ	SPEED_MODE
 	P_WAIT		7
+	ELSEIF
+	P_WAIT		14
+	ENDC
 
 	P_SETVEL		0
 
@@ -8925,23 +9021,47 @@ eguchi2
 	P_SPACESHIP		OFF
 	P_WAITCHASE		roty,128
 	P_SET		hp,10
+	IFEQ	SPEED_MODE
 	P_GOTOPOS		0,0,600,40
+	ELSEIF
+	P_GOTOPOS		0,0,600,20
+	ENDC
 	P_WAITFACEPLAYER
 	P_ADD		rotz,16
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 	P_ADD		rotz,-32
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 	P_ADD		rotz,16
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 	P_SMOKE		ON
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 	P_SMOKE		OFF
 
 	P_WAITCHASE		roty,64
 
 	P_ACCEL		50,2
 
+	IFEQ	SPEED_MODE
 	P_WAIT		50
+	ELSEIF
+	P_WAIT		100
+	ENDC
 
 .c1_2_z
 	P_REMOVE
@@ -8963,7 +9083,11 @@ eguchi2
 .c2_1_0
 	P_CHASE		roty,200
 	P_CHASE		rotz,224
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c2_1_0
+	ELSEIF
+	P_LOOP		41,.c2_1_0
+	ENDC
 
 
 	P_NOTFRIEND		falcon,.c2_1_m1
@@ -8983,33 +9107,67 @@ eguchi2
 	P_SETVEL		30
 
 .c2_1_11
+	IFEQ	SPEED_MODE
 	P_WAIT		40
+	ELSEIF
+	P_WAIT		80
+	ENDC
 
 .c2_1_2
 	P_CHASE		roty,0
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c2_1_2
+	ELSEIF
+	P_LOOP		41,.c2_1_2
+	ENDC
 
 	P_SPACESHIP		ON
 
 .c2_1_3
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,1
 	P_ADD		rotx,-2
 	P_LOOP		15,.c2_1_3
+	ELSEIF
+	P_ADDH		rotz,1
+	P_ADD		rotx,-1
+	P_LOOP		31,.c2_1_3
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT	1
+	ELSEIF
+	P_WAIT	2
+	ENDC
 
 .c2_1_4
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,-1
 	P_ADD		rotx,2
 	P_LOOP		15,.c2_1_4
+	ELSEIF
+	P_ADDH		rotz,-1
+	P_ADD		rotx,1
+	P_LOOP		31,.c2_1_4
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT	1
+	ELSEIF
+	P_WAIT	2
+	ENDC
 	P_ACCEL	40,1
 .c2_1_5
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,1
 	P_ADD		rotx,2
 	P_LOOP		24,.c2_1_5
+	ELSEIF
+	P_ADDH		rotz,1
+	P_ADD		rotx,1
+	P_LOOP		49,.c2_1_5
+	ENDC
 ;;;;;;
 	P_ALMOSTDEAD	.c2_1_ta		;FRIEND DEAD
 
@@ -9027,34 +9185,68 @@ eguchi2
 ;;;;;;
 .c2_1_tm3
 	P_DAMAGE
+	IFEQ	SPEED_MODE
 	P_WAIT	3
+	ELSEIF
+	P_WAIT	6
+	ENDC
 	P_ACCEL	30,1
 .c2_1_6
 	P_CHASE		rotz,0
 	P_CHASE		rotx,245
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c2_1_6
+	ELSEIF
+	P_LOOP		41,.c2_1_6
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT	4
+	ELSEIF
+	P_WAIT	8
+	ENDC
 
 	P_ADD		rotz,-13
 .c2_1_61
+	IFEQ	SPEED_MODE
 	P_WAIT		21
+	ELSEIF
+	P_WAIT		42
+	ENDC
 
 	P_ADD		rotz,13
 
+	IFEQ	SPEED_MODE
 	P_WAIT	4
+	ELSEIF
+	P_WAIT	8
+	ENDC
 
 .c2_1_7
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-6
 	P_LOOP		18,.c2_1_7
+	ELSEIF
+	P_ADD		rotx,-3
+	P_LOOP		37,.c2_1_7
+	ENDC
 
 	P_SPACESHIP		OFF
 
+	IFEQ	SPEED_MODE
 	P_WAIT	5
+	ELSEIF
+	P_WAIT	10
+	ENDC
 
 .c2_1_8
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,-8
 	P_LOOP		15,.c2_1_8
+	ELSEIF
+	P_ADD		rotz,-4
+	P_LOOP		31,.c2_1_8
+	ENDC
 
 	P_TRIGGER		save,OFF
 
@@ -9112,8 +9304,13 @@ eguchi2
 
 	P_SETVEL		30
 
+	IFEQ	SPEED_MODE
 	P_DO		10
 	P_ADD		rotz,8
+	ELSEIF
+	P_DO		20
+	P_ADD		rotz,4
+	ENDC
 	P_NEXT
 
 	P_EXPLODE
@@ -9127,20 +9324,40 @@ eguchi2
 	P_ACCEL		0,1
 
 	P_SMOKE		ON
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 	P_SMOKE		OFF
 
 	P_ADD		rotz,16
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 	P_ADD		rotz,-32
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 	P_ADD		rotz,16
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 
 .c2_1_g
 	P_CHASE		roty,128
 	P_CHASE		rotx,128
+	IFEQ	SPEED_MODE
 	P_LOOP		15,.c2_1_g
+	ELSEIF
+	P_LOOP		31,.c2_1_g
+	ENDC
 
 	P_NOTFRIEND		falcon,.c2_1_m5
 	P_MSG		9,meter		;FALCON SAYS
@@ -9153,24 +9370,42 @@ eguchi2
 
 .c2_1_m6
 	P_MSG		49,meter		;FROG SAYS
+	IFEQ	SPEED_MODE
 	P_WAIT		2
+	ELSEIF
+	P_WAIT		4
+	ENDC
 
 .c2_1_j
 	P_DAMAGE
 	P_WAITCHASE		vel,-16
 
 .c2_1_h
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,10
 	P_ADD		worldy,4
 	P_ADD		worldx,-6
 	P_LOOP		37,.c2_1_h
+	ELSEIF
+	P_ADD		rotz,5
+	P_ADD		worldy,2
+	P_ADD		worldx,-3
+	P_LOOP		75,.c2_1_h
+	ENDC
 
 	P_SMOKE		ON
 .c2_1_i
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,10
 	P_ADD		worldy,4
 	P_ADD		worldx,-6
 	P_LOOP		18,.c2_1_i
+	ELSEIF
+	P_ADD		rotz,5
+	P_ADD		worldy,2
+	P_ADD		worldx,-3
+	P_LOOP		37,.c2_1_i
+	ENDC
 
 	P_EXPLODE
 
@@ -9188,62 +9423,112 @@ eguchi2
 	P_GOSUB		chase_init
 	P_ZREMOVE	OFF
 .c2_2_02
+	IFEQ	SPEED_MODE
 	P_WAIT		12
+	ELSEIF
+	P_WAIT		24
+	ENDC
 
 	P_SHAPEDEAD		.c2_2_z
 
 .c2_2_0
 	P_CHASE		roty,200
 	P_CHASE		rotz,224
+	IFEQ	SPEED_MODE
 	P_LOOP		10,.c2_2_0
+	ELSEIF
+	P_LOOP		21,.c2_2_0
+	ENDC
 
 	P_FIRE
 
 .c2_2_a
 	P_CHASE		roty,200
 	P_CHASE		rotz,224
+	IFEQ	SPEED_MODE
 	P_LOOP		9,.c2_2_a
+	ELSEIF
+	P_LOOP		19,.c2_2_a
+	ENDC
 
 	P_SETVEL		30
 
 	P_COLLISIONS	ON
+	IFEQ	SPEED_MODE
 	P_WAIT		40
+	ELSEIF
+	P_WAIT		80
+	ENDC
 
 .c2_2_1
 	P_CHASE		roty,0
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c2_2_1
+	ELSEIF
+	P_LOOP		41,.c2_2_1
+	ENDC
 
 	P_SPACESHIP		ON
 
 	P_FIRE
 
 .c2_2_2
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,1
 	P_ADD		rotx,-2
 	P_LOOP		15,.c2_2_2
+	ELSEIF
+	P_ADDH		rotz,1
+	P_ADD		rotx,-1
+	P_LOOP		31,.c2_2_2
+	ENDC
 
 	P_FIRE
 
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 .c2_2_3
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,-1
 	P_ADD		rotx,2
 	P_LOOP		15,.c2_2_3
+	ELSEIF
+	P_ADDH		rotz,-1
+	P_ADD		rotx,1
+	P_LOOP		31,.c2_2_3
+	ENDC
 
 	P_FIRE
 
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ACCEL		40,1
 
 .c2_2_4
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,1
 	P_ADD		rotx,2
 	P_LOOP		24,.c2_2_4
+	ELSEIF
+	P_ADDH		rotz,1
+	P_ADD		rotx,1
+	P_LOOP		49,.c2_2_4
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT		3
+	ELSEIF
+	P_WAIT		6
+	ENDC
 	P_ACCEL		30,1
 
 	P_FIRE
@@ -9252,39 +9537,73 @@ eguchi2
 .c2_2_5
 	P_CHASE		rotz,0
 	P_CHASE		rotx,245
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c2_2_5
+	ELSEIF
+	P_LOOP		41,.c2_2_5
+	ENDC
 
 	P_FIRE
 
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 
 	P_ADD		rotz,-13
 
+	IFEQ	SPEED_MODE
 	P_WAIT		21
+	ELSEIF
+	P_WAIT		42
+	ENDC
 
 	P_ADD		rotz,13
 
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 
 .c2_2_6
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-6
 	P_LOOP		18,.c2_2_6
+	ELSEIF
+	P_ADD		rotx,-3
+	P_LOOP		37,.c2_2_6
+	ENDC
 
 	P_FIRE
 
 	P_SPACESHIP		OFF
 
+	IFEQ	SPEED_MODE
 	P_WAIT		8
+	ELSEIF
+	P_WAIT		16
+	ENDC
 
 	P_FIRE
 	
 .c2_2_9
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,-8
 	P_LOOP		15,.c2_2_9
+	ELSEIF
+	P_ADD		rotz,-4
+	P_LOOP		31,.c2_2_9
+	ENDC
 
 	P_ACCEL		50,2
 
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 
 	P_WAITCHASE		rotx,192
 
@@ -9323,10 +9642,18 @@ eguchi2
 	P_WAITCHASE		rotx,250
 	P_ACCEL		70,2
 	P_SMOKE		OFF
+	IFEQ	SPEED_MODE
 	P_WAIT		8
+	ELSEIF
+	P_WAIT		16
+	ENDC
 	P_WAITCHASE		rotx,192
 
+	IFEQ	SPEED_MODE
 	P_WAIT		20
+	ELSEIF
+	P_WAIT		40
+	ENDC
 
 .c2_2_z
 	P_REMOVE
@@ -9334,9 +9661,17 @@ eguchi2
 	P_END
 
 .c2_2_lea
+	IFEQ	SPEED_MODE
 	P_WAIT		30
+	ELSEIF
+	P_WAIT		60
+	ENDC
 	P_RELTOPLAYER	OFF
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 	P_REMOVE
 	P_END
 
@@ -9373,10 +9708,18 @@ eguchi2
 	P_CHASE		rotx,0
 	P_CHASE		worldx,0
 	P_CHASE		worldy,-60
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c3_1_1
+	ELSEIF
+	P_LOOP		41,.c3_1_1
+	ENDC
 
 .c3_1_11
+	IFEQ	SPEED_MODE
 	P_WAIT		20
+	ELSEIF
+	P_WAIT		40
+	ENDC
 
 .c3_1_s
 	P_ABOVEPLAYER	.c3_1_a
@@ -9397,8 +9740,13 @@ eguchi2
 
 
 .c3_1_ar1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
 	P_LOOP		31,.c3_1_ar1
+	ELSEIF
+	P_ADD		rotx,-2
+	P_LOOP		63,.c3_1_ar1
+	ENDC
 	P_SET		rotx,128
 
 .c3_1_ar2
@@ -9412,10 +9760,19 @@ eguchi2
 	P_WAITCHASE		rotz,14
 	P_WAITCHASE		rotz,0
 .c3_1_ar33
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 .c3_1_ar4
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
 	P_LOOP		31,.c3_1_ar4
+	ELSEIF
+	P_ADD		rotx,-2
+	P_LOOP		63,.c3_1_ar4
+	ENDC
 
 	P_GOTO		.c3_1_e
 
@@ -9429,8 +9786,13 @@ eguchi2
 	P_WAITCHASE		rotz,0
 
 .c3_1_al1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
 	P_LOOP		31,.c3_1_al1
+	ELSEIF
+	P_ADD		rotx,-2
+	P_LOOP		63,.c3_1_al1
+	ENDC
 	P_SET		rotx,128
 
 .c3_1_al2
@@ -9444,11 +9806,20 @@ eguchi2
 	P_WAITCHASE		rotz,242
 	P_WAITCHASE		rotz,0
 .c3_1_al33
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 
 .c3_1_al4
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
 	P_LOOP		31,.c3_1_al4
+	ELSEIF
+	P_ADD		rotx,-2
+	P_LOOP		63,.c3_1_al4
+	ENDC
 
 	P_GOTO		.c3_1_e
 
@@ -9463,9 +9834,17 @@ eguchi2
 	P_SPACESHIP		OFF
 
 .c3_1_br1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,4
+	ELSEIF
+	P_ADD		rotx,2
+	ENDC
 	P_CHASE		rotz,128
+	IFEQ	SPEED_MODE
 	P_LOOP		31,.c3_1_br1
+	ELSEIF
+	P_LOOP		63,.c3_1_br1
+	ENDC
 
 .c3_1_br2
 	P_IFBETWEEN		-100,worldx,200,.c3_1_br3
@@ -9477,11 +9856,23 @@ eguchi2
 
 	P_WAITCHASE		roty,0
 .c3_1_br33
+	IFEQ	SPEED_MODE
 	P_WAIT		9
+	ELSEIF
+	P_WAIT		18
+	ENDC
 .c3_1_br4
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,4
+	ELSEIF
+	P_ADD		rotx,2
+	ENDC
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		31,.c3_1_br4
+	ELSEIF
+	P_LOOP		63,.c3_1_br4
+	ENDC
 
 	P_SPACESHIP		ON
 
@@ -9499,9 +9890,17 @@ eguchi2
 	P_SPACESHIP		OFF
 
 .c3_1_bl1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,4
+	ELSEIF
+	P_ADD		rotx,2
+	ENDC
 	P_CHASE		rotz,128
+	IFEQ	SPEED_MODE
 	P_LOOP		31,.c3_1_bl1
+	ELSEIF
+	P_LOOP		63,.c3_1_bl1
+	ENDC
 
 .c3_1_bl2
 	P_IFBETWEEN		-200,worldx,100,.c3_1_bl3
@@ -9513,11 +9912,23 @@ eguchi2
 
 	P_WAITCHASE		roty,0
 .c3_1_bl33
+	IFEQ	SPEED_MODE
 	P_WAIT		9
+	ELSEIF
+	P_WAIT		18
+	ENDC
 .c3_1_bl4
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,4
+	ELSEIF
+	P_ADD		rotx,2
+	ENDC
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		31,.c3_1_bl4
+	ELSEIF
+	P_LOOP		63,.c3_1_bl4
+	ENDC
 
 	P_SPACESHIP		ON
 
@@ -9529,15 +9940,27 @@ eguchi2
 	P_WAITCHASE		worldx,0
 	P_WAITCHASE		worldy,-60
 .c3_1_ee
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 
 .c3_1_f
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 	P_TRIGGER		save,OFF
 
 	P_ALMOSTDEAD	.c3_1_4
 
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 
 	P_NOTFRIEND		falcon,.c3_1_2a
 	P_MSG		15,meter
@@ -9556,9 +9979,17 @@ eguchi2
 .c3_1_4
 	P_FLAGSHAPE
 	P_TRIGGER		yamete,OFF
+	IFEQ	SPEED_MODE
 	P_WAIT		7
+	ELSEIF
+	P_WAIT		14
+	ENDC
 	P_SMOKE		ON
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 	P_SMOKE		OFF
 
 	P_SPACESHIP		OFF
@@ -9578,16 +10009,31 @@ eguchi2
 
 .c3_1_8
 	P_DAMAGE
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,10
+	ELSEIF
+	P_ADD		rotz,5
+	ENDC
 	P_CHASE		vel,-14
+	IFEQ	SPEED_MODE
 	P_ADD		worldy,1
 	P_LOOP		50,.c3_1_8
+	ELSEIF
+	P_ADDH		worldy,1
+	P_LOOP		101,.c3_1_8
+	ENDC
 
 	P_SMOKE		ON
 .c3_1_9
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,10
 	P_ADD		worldy,2
 	P_LOOP		30,.c3_1_9
+	ELSEIF
+	P_ADD		rotz,5
+	P_ADD		worldy,1
+	P_LOOP		61,.c3_1_9
+	ENDC
 
 	P_EXPLODE
 ;---------------------------
@@ -9634,23 +10080,51 @@ eguchi2
 
 .c3_1_td1
 	P_DAMAGE
+	IFEQ	SPEED_MODE
 	P_ADD		worldz,-20
+	ELSEIF
+	P_ADD		worldz,-10
+	ENDC
 	P_CHASE		rotx,0
 	P_CHASE		roty,0
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,8
+	ELSEIF
+	P_ADD		rotz,4
+	ENDC
 	P_ABOVEPLAYER	.c3_d
+	IFEQ	SPEED_MODE
 	P_ADD		worldy,-10
+	ELSEIF
+	P_ADD		worldy,-5
+	ENDC
 	P_IGOTO		.c3_x
 .c3_d
+	IFEQ	SPEED_MODE
 	P_ADD		worldy,10
+	ELSEIF
+	P_ADD		worldy,5
+	ENDC
 .c3_x
 	P_LEFTOFPLAYER	.c3_r
+	IFEQ	SPEED_MODE
 	P_ADD		worldx,-10
+	ELSEIF
+	P_ADD		worldx,-5
+	ENDC
 	P_IGOTO		.c3_lo
 .c3_r
+	IFEQ	SPEED_MODE
 	P_ADD		worldx,10
+	ELSEIF
+	P_ADD		worldx,5
+	ENDC
 .c3_lo
+	IFEQ	SPEED_MODE
 	P_LOOP		60,.c3_1_td1
+	ELSEIF
+	P_LOOP		121,.c3_1_td1
+	ENDC
 
 	P_EXPLODE
 
@@ -9670,7 +10144,11 @@ eguchi2
 
 .c3_2_0
 	P_ADD		rotx,-32
+	IFEQ	SPEED_MODE
 	P_WAIT		12
+	ELSEIF
+	P_WAIT		24
+	ENDC
 	P_SHAPEDEAD		.c3_2_z
 
 	P_SETVEL		30
@@ -9680,9 +10158,17 @@ eguchi2
 	P_CHASE		rotx,0
 	P_CHASE		worldx,0
 	P_CHASE		worldy,-60
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c3_2_1
+	ELSEIF
+	P_LOOP		41,.c3_2_1
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT		20
+	ELSEIF
+	P_WAIT		40
+	ENDC
 
 .c3_2_s
 	P_IMPORT		pbyte1,ebyte2
@@ -9704,7 +10190,11 @@ eguchi2
 .c3_2_ar
 
 	P_FIRE
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 	P_WAITCHASE		rotz,242
 	P_WAITCHASE		rotz,0
 
@@ -9713,12 +10203,24 @@ eguchi2
 	P_FIRE
 
 .c3_2_ar1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
+	ELSEIF
+	P_ADD		rotx,-2
+	ENDC
 	P_ADD		pbyte2,1
+	IFEQ	SPEED_MODE
 	P_IFNOTSAME		pbyte2,20,.c3_2_ar2g
+	ELSEIF
+	P_IFNOTSAME		pbyte2,40,.c3_2_ar2g
+	ENDC
 	P_FIRE
 .c3_2_ar2g
+	IFEQ	SPEED_MODE
 	P_LOOP		31,.c3_2_ar1
+	ELSEIF
+	P_LOOP		63,.c3_2_ar1
+	ENDC
 	P_SET		rotx,128
 	P_FIRE
 
@@ -9729,17 +10231,30 @@ eguchi2
 .c3_2_ar3
 	P_WAITCHASE		rotz,14
 	P_WAITCHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 
 .c3_2_ar4
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
 	P_LOOP		31,.c3_2_ar4
+	ELSEIF
+	P_ADD		rotx,-2
+	P_LOOP		63,.c3_2_ar4
+	ENDC
 
 	P_GOTO		.c3_2_e
 
 .c3_2_al
 	P_FIRE
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 	P_WAITCHASE		rotz,14
 	P_WAITCHASE		rotz,0
 
@@ -9748,12 +10263,24 @@ eguchi2
 	P_FIRE
 
 .c3_2_al1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
+	ELSEIF
+	P_ADD		rotx,-2
+	ENDC
 	P_ADD		pbyte2,1
+	IFEQ	SPEED_MODE
 	P_IFNOTSAME		pbyte2,20,.c3_2_al2g
+	ELSEIF
+	P_IFNOTSAME		pbyte2,40,.c3_2_al2g
+	ENDC
 	P_FIRE
 .c3_2_al2g
+	IFEQ	SPEED_MODE
 	P_LOOP		31,.c3_2_al1
+	ELSEIF
+	P_LOOP		63,.c3_2_al1
+	ENDC
 	P_SET		rotx,128
 	P_FIRE
 
@@ -9764,17 +10291,30 @@ eguchi2
 .c3_2_al3
 	P_WAITCHASE		rotz,242
 	P_WAITCHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 
 .c3_2_al4
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
 	P_LOOP		31,.c3_2_al4
+	ELSEIF
+	P_ADD		rotx,-2
+	P_LOOP		63,.c3_2_al4
+	ENDC
 
 	P_GOTO		.c3_2_e
 
 .c3_2_br
 	P_FIRE
+	IFEQ	SPEED_MODE
 	P_WAIT		9
+	ELSEIF
+	P_WAIT		18
+	ENDC
 	P_WAITCHASE		rotz,242
 	P_WAITCHASE		rotz,0
 
@@ -9783,13 +10323,25 @@ eguchi2
 	P_FIRE
 
 .c3_2_br1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,4
+	ELSEIF
+	P_ADD		rotx,2
+	ENDC
 	P_CHASE		rotz,128
 	P_ADD		pbyte2,1
+	IFEQ	SPEED_MODE
 	P_IFNOTSAME		pbyte2,25,.c3_2_br2g
+	ELSEIF
+	P_IFNOTSAME		pbyte2,50,.c3_2_br2g
+	ENDC
 	P_FIRE
 .c3_2_br2g
+	IFEQ	SPEED_MODE
 	P_LOOP		31,.c3_2_br1
+	ELSEIF
+	P_LOOP		63,.c3_2_br1
+	ENDC
 	P_FIRE
 
 	P_IFFLAG		.c3_2_td
@@ -9798,12 +10350,24 @@ eguchi2
 	P_GOTO		.c3_2_br2
 .c3_2_br3
 	P_WAITCHASE		roty,0
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 
 .c3_2_br4
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,4
+	ELSEIF
+	P_ADD		rotx,2
+	ENDC
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		31,.c3_2_br4
+	ELSEIF
+	P_LOOP		63,.c3_2_br4
+	ENDC
 
 	P_SPACESHIP		ON
 
@@ -9811,7 +10375,11 @@ eguchi2
 
 .c3_2_bl
 	P_FIRE
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 	P_WAITCHASE		rotz,14
 	P_WAITCHASE		rotz,0
 
@@ -9820,13 +10388,25 @@ eguchi2
 	P_SPACESHIP		OFF
 
 .c3_2_bl1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,4
+	ELSEIF
+	P_ADD		rotx,2
+	ENDC
 	P_CHASE		rotz,128
 	P_ADD		pbyte2,1
+	IFEQ	SPEED_MODE
 	P_IFNOTSAME		pbyte2,25,.c3_2_bl2g
+	ELSEIF
+	P_IFNOTSAME		pbyte2,50,.c3_2_bl2g
+	ENDC
 	P_FIRE
 .c3_2_bl2g
+	IFEQ	SPEED_MODE
 	P_LOOP		31,.c3_2_bl1
+	ELSEIF
+	P_LOOP		63,.c3_2_bl1
+	ENDC
 	P_FIRE
 
 	P_IFFLAG		.c3_2_td
@@ -9835,33 +10415,61 @@ eguchi2
 	P_GOTO		.c3_2_bl2
 .c3_2_bl3
 	P_WAITCHASE		roty,0
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 
 .c3_2_bl4
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,4
+	ELSEIF
+	P_ADD		rotx,2
+	ENDC
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		31,.c3_2_bl4
+	ELSEIF
+	P_LOOP		63,.c3_2_bl4
+	ENDC
 
 	P_SPACESHIP		ON
 
 .c3_2_e
 	P_FIRE
+	IFEQ	SPEED_MODE
 	P_WAIT		25
+	ELSEIF
+	P_WAIT		50
+	ENDC
 	P_ACCEL		70,1
 	P_WAITCHASE		rotx,192
 	P_IFFLAG		.c3_2_td
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 .c3_2_z
 	P_REMOVE
 
 	P_END
 .c3_2_td
+	IFEQ	SPEED_MODE
 	P_GOTOPOS		0,0,600,40
+	ELSEIF
+	P_GOTOPOS		0,0,600,20
+	ENDC
 
 	P_WAITFACEPLAYER
 
 	P_SMOKE		ON
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 	P_SMOKE		OFF
 
 	P_FIRE
@@ -9879,6 +10487,9 @@ eguchi2
 	P_FRIEND
 	P_LINK
 	P_GOSUB		friend_inib
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 	P_ZREMOVE	OFF
 
 	P_NOTFRIEND		anyone,.c4_1_z
@@ -9886,7 +10497,11 @@ eguchi2
 .c4_1_0
 	P_CHASE		roty,56
 	P_CHASE		rotz,224
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c4_1_0
+	ELSEIF
+	P_LOOP		41,.c4_1_0
+	ENDC
 
 	P_NOTFRIEND		falcon,.c4_1_a1
 	P_MSG		13
@@ -9898,11 +10513,19 @@ eguchi2
 .c4_1_a2
 	P_MSG		50
 .c4_1_a3
+	IFEQ	SPEED_MODE
 	P_WAIT		20
+	ELSEIF
+	P_WAIT		40
+	ENDC
 	P_SOUND		1
 	P_SETVEL		40
 .c4_1_aa
+	IFEQ	SPEED_MODE
 	P_WAIT		23
+	ELSEIF
+	P_WAIT		46
+	ENDC
 	P_ZREMOVE	ON
 
 	P_NOTFRIEND		falcon,.c4_1_a
@@ -9917,16 +10540,28 @@ eguchi2
 .c4_1_1
 	P_CHASE		roty,0
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		18,.c4_1_1
+	ELSEIF
+	P_LOOP		37,.c4_1_1
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_SPACESHIP		ON
 
 .c4_1_2
 	P_CHASE		rotz,229
 	P_CHASE		rotx,32
+	IFEQ	SPEED_MODE
 	P_LOOP		10,.c4_1_2
+	ELSEIF
+	P_LOOP		21,.c4_1_2
+	ENDC
 
 	P_FIRE		canhit
 
@@ -9934,8 +10569,13 @@ eguchi2
 	P_WAITCHASE		rotx,0
 
 .c4_1_3
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
 	P_LOOP		32,.c4_1_3
+	ELSEIF
+	P_ADD		rotx,-2
+	P_LOOP		65,.c4_1_3
+	ENDC
 
 	P_SHAPEDEAD		.c4_1_6
 
@@ -9962,13 +10602,21 @@ eguchi2
 .c4_1_m7
 	P_MSG		61		;FROG
 .c4_1_8
+	IFEQ	SPEED_MODE
 	P_WAIT		12
+	ELSEIF
+	P_WAIT		24
+	ENDC
 
 	P_GOTO		.c4_1_7
 ;------ shape alive --------
 .c4_1_4
 	P_FIRE		canhit
+	IFEQ	SPEED_MODE
 	P_WAIT		8
+	ELSEIF
+	P_WAIT		16
+	ENDC
 .c4_1_7
 	P_WAITCHASE		rotz,16
 	P_WAITCHASE		rotz,0
@@ -9977,9 +10625,15 @@ eguchi2
 	P_SPACESHIP		OFF
 
 .c4_1_5
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-1
 	P_ADD		rotz,-8
 	P_LOOP		31,.c4_1_5
+	ELSEIF
+	P_ADDH		rotx,-1
+	P_ADD		rotz,-4
+	P_LOOP		63,.c4_1_5
+	ENDC
 
 .c4_1_z
 	P_REMOVE
@@ -10071,29 +10725,52 @@ eguchi2
 	P_SETANIM		3
 	P_RELTOPLAYER	ON
 	P_ALWAYSGENVECS	ON
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 	P_ZREMOVE	OFF
 	P_SET		hp,6
 
 .c4_2_0
 	P_CHASE		roty,56
 	P_CHASE		rotz,224
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c4_2_0
+	ELSEIF
+	P_LOOP		41,.c4_2_0
+	ENDC
 
 	P_SHAPEDEAD		.c4_2_z
 
 	P_SETVEL		40
 
+	IFEQ	SPEED_MODE
 	P_WAIT		23
+	ELSEIF
+	P_WAIT		46
+	ENDC
 .c4_2_1
 	P_CHASE		roty,0
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		18,.c4_2_1
+	ELSEIF
+	P_LOOP		37,.c4_2_1
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_SPACESHIP		ON
 
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ACCEL		0,2
 
@@ -10108,61 +10785,125 @@ eguchi2
 .c4_2_4
 	P_CHASE		rotx,19
 	P_CHASE		roty,138
+	IFEQ	SPEED_MODE
 	P_LOOP		10,.c4_2_4
+	ELSEIF
+	P_LOOP		21,.c4_2_4
+	ENDC
 
 	P_FIRE
 	P_ADD		worldy,1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 	P_ADD		worldy,1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
 	P_DO		4
 	P_ADD		worldy,3
+	ELSEIF
+	P_WAIT		2
+	P_DO		8
+	P_ADDH		worldy,3
+	ENDC
 	P_NEXT
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 	P_ADD		worldy,1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 	
 	P_WAITCHASE		roty,140
 	P_FIRE
 	P_ADD		worldy,1
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_DO		3
 	P_ADD		worldy,-1
+	ELSEIF
+	P_DO		6
+	P_ADDH		worldy,-1
+	ENDC
 	P_NEXT
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_WAITCHASE		roty,136
 	P_FIRE
 
+	IFEQ	SPEED_MODE
 	P_DO		4
 	P_ADD		worldy,-1
+	ELSEIF
+	P_DO		8
+	P_ADDH		worldy,-1
+	ENDC
 	P_NEXT
 
+	IFEQ	SPEED_MODE
 	P_WAIT		7
+	ELSEIF
+	P_WAIT		14
+	ENDC
 
 	P_SETVEL		10
 
 	P_SMOKE		ON
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 	P_SMOKE		OFF
 
 	P_ALWAYSGENVECS	OFF
 
 .c4_2_y
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,10
 	P_ADD		rotx,10
 	P_ADD		worldx,10
 	P_ADD		worldy,5
 	P_LOOP		15,.c4_2_y
+	ELSEIF
+	P_ADD		rotz,5
+	P_ADD		rotx,5
+	P_ADD		worldx,5
+	P_ADDH		worldy,5
+	P_LOOP		31,.c4_2_y
+	ENDC
 
 	P_SMOKE		ON
 .c4_2_w
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,10
 	P_ADD		rotx,10
 	P_ADD		worldx,10
 	P_ADD		worldy,5
 	P_LOOP		15,.c4_2_w
+	ELSEIF
+	P_ADD		rotz,5
+	P_ADD		rotx,5
+	P_ADD		worldx,5
+	P_ADDH		worldy,5
+	P_LOOP		31,.c4_2_w
+	ENDC
 
 	P_EXPLODE
 
@@ -10179,31 +10920,54 @@ eguchi2
 	P_WEAPON		RelSlowElaser
 	P_RELTOPLAYER	ON
 	P_ALWAYSGENVECS	ON
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 	P_ZREMOVE	OFF
 	P_FINDSHAPE		zaco_b
 	P_IMMUNE
 
 	P_FINDSHAPE		friendship_4
 
+	IFEQ	SPEED_MODE
 	P_WAIT		3
+	ELSEIF
+	P_WAIT		6
+	ENDC
 
 	P_SHAPEDEAD		.c4_3_z
 
 .c4_3_0
 	P_CHASE		roty,56
 	P_CHASE		rotz,224
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c4_3_0
+	ELSEIF
+	P_LOOP		41,.c4_3_0
+	ENDC
 
 	P_SETVEL		40
 
+	IFEQ	SPEED_MODE
 	P_WAIT		23
+	ELSEIF
+	P_WAIT		46
+	ENDC
 
 .c4_3_1
 	P_CHASE		roty,0
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		18,.c4_3_1
+	ELSEIF
+	P_LOOP		37,.c4_3_1
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_SPACESHIP		ON
 
@@ -10211,13 +10975,21 @@ eguchi2
 .c4_3_2
 	P_CHASE		rotz,229
 	P_CHASE		rotx,32
+	IFEQ	SPEED_MODE
 	P_LOOP		10,.c4_3_2
+	ELSEIF
+	P_LOOP		21,.c4_3_2
+	ENDC
 
 	P_ALWAYSGENVECS	OFF
 
 	P_WAITCHASE		rotz,0
 
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 	P_EXPLODE
 
 .c4_3_z
@@ -10233,13 +11005,20 @@ eguchi2
 	P_FRIEND
 	P_LINK
 	P_GOSUB		friend_inib
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 	P_SPACESHIP		ON
 	P_ZREMOVE		OFF
 
 	P_NOTFRIEND		anyone,.c5_1_z
 
 .c5_1_0
+	IFEQ	SPEED_MODE
 	P_WAIT		18
+	ELSEIF
+	P_WAIT		36
+	ENDC
 
 	P_WAITCHASE		rotx,50
 
@@ -10256,18 +11035,30 @@ eguchi2
 .c5_1_b
 	P_MSG		50
 .c5_1_01
+	IFEQ	SPEED_MODE
 	P_WAIT		35
+	ELSEIF
+	P_WAIT		70
+	ENDC
 
 	P_WAITCHASE		rotx,0
 
 	P_ZREMOVE		ON
+	IFEQ	SPEED_MODE
 	P_WAIT		2
+	ELSEIF
+	P_WAIT		4
+	ENDC
 
 	P_WAITCHASE		rotz,13
 ;	P_FIRE
 	P_WAITCHASE		rotz,0
 
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_NOTFRIEND		falcon,.c5_1_m1
 	P_GOSUB		pchase4_1.c4_fal_ms
@@ -10279,30 +11070,58 @@ eguchi2
 .c5_1_m2
 	P_GOSUB		pchase4_1.c4_fro_ms
 .c5_1_1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
 	P_LOOP		15,.c5_1_1
+	ELSEIF
+	P_ADD		rotx,-2
+	P_LOOP		31,.c5_1_1
+	ENDC
 
 	P_FIRE		canhit
 
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 
 	P_ACCEL		10,2
 .c5_1_11
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 
 	P_SPACESHIP		OFF
 .c5_1_2
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-8
 	P_ADD		rotz,8
 	P_LOOP		15,.c5_1_2
+	ELSEIF
+	P_ADD		rotx,-4
+	P_ADD		rotz,4
+	P_LOOP		31,.c5_1_2
+	ENDC
 
 	P_ACCEL		40,1
 .c5_1_21
+	IFEQ	SPEED_MODE
 	P_WAIT		20
+	ELSEIF
+	P_WAIT		40
+	ENDC
 
 .c5_1_3
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,4
 	P_LOOP		15,.c5_1_3
+	ELSEIF
+	P_ADD		rotx,2
+	P_LOOP		31,.c5_1_3
+	ENDC
 
 	P_SHAPEDEAD		.c5_1_5
 
@@ -10335,13 +11154,21 @@ eguchi2
 ;-----------------------------
 
 .c5_1_6
+	IFEQ	SPEED_MODE
 	P_WAIT		2
+	ELSEIF
+	P_WAIT		4
+	ENDC
 
 	P_WAITCHASE		roty,4
 
 	P_WAITCHASE		rotx,130
 .c5_1_61
+	IFEQ	SPEED_MODE
 	P_WAIT		40
+	ELSEIF
+	P_WAIT		80
+	ENDC
 
 .c5_1_z
 	P_REMOVE
@@ -10357,64 +11184,132 @@ eguchi2
 	P_SETANIM		3
 	P_RELTOPLAYER	ON
 	P_ALWAYSGENVECS	ON
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 	P_ZREMOVE	OFF
 
+	IFEQ	SPEED_MODE
 	P_WAIT		3
+	ELSEIF
+	P_WAIT		6
+	ENDC
 	P_SHAPEDEAD		.c5_2_z
+	IFEQ	SPEED_MODE
 	P_WAIT		90
+	ELSEIF
+	P_WAIT		180
+	ENDC
 
 	P_WAITCHASE		roty,64
 
 	P_SETVEL		40
 
+	IFEQ	SPEED_MODE
 	P_WAIT		20
+	ELSEIF
+	P_WAIT		40
+	ENDC
 
 	P_ACCEL		0,2
 
+	IFEQ	SPEED_MODE
 	P_WAIT		20
+	ELSEIF
+	P_WAIT		40
+	ENDC
 
 .c5_2_1
 	P_CHASE		roty,110
 	P_CHASE		rotx,250
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c5_2_1
+	ELSEIF
+	P_LOOP		41,.c5_2_1
+	ENDC
 
 	P_FIRE
 
 	P_ADD		worldy,-1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,-1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_DO		4
 	P_ADD		worldy,-3
+	ELSEIF
+	P_DO		8
+	P_ADDH		worldy,-3
+	ENDC
 	P_NEXT
 
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,-1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,-1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_WAITCHASE		roty,112
 
 	P_FIRE
 
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 
 	P_ADD		worldy,1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,3
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,3
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 
 	P_WAITCHASE		roty,114
@@ -10422,16 +11317,32 @@ eguchi2
 	P_FIRE
 
 	P_ADD		worldy,3
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,3
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,1
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 
 	P_SET		hp,200
 
@@ -10440,28 +11351,57 @@ eguchi2
 	P_FIRE
 
 	P_ADD		worldy,-1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,-1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_DO		4
 	P_ADD		worldy,-3
+	ELSEIF
+	P_DO		8
+	P_ADDH		worldy,-3
+	ENDC
 	P_NEXT
 
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,-1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ADD		worldy,-1
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_WAITCHASE		roty,118
 
 	P_FIRE
 
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 
 	P_EXPLODE
 
@@ -10478,13 +11418,20 @@ eguchi2
 	P_WEAPON		RelSlowElaser
 	P_RELTOPLAYER	ON
 	P_ALWAYSGENVECS	ON
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 	P_ZREMOVE		OFF
 	P_SPACESHIP		ON
 
 	P_FINDSHAPE		friendship_4
 	P_IMMUNE
 
+	IFEQ	SPEED_MODE
 	P_WAIT		3
+	ELSEIF
+	P_WAIT		6
+	ENDC
 	P_SHAPEDEAD		.c5_3_z
 
 	P_SET		hp,200
@@ -10492,24 +11439,45 @@ eguchi2
 
 	P_ACCEL		40,1
 
+	IFEQ	SPEED_MODE
 	P_WAIT		35
+	ELSEIF
+	P_WAIT		70
+	ENDC
 
 	P_WAITCHASE		rotx,0
 
+	IFEQ	SPEED_MODE
 	P_WAIT		2
+	ELSEIF
+	P_WAIT		4
+	ENDC
 
 	P_WAITCHASE		rotz,13
 	P_WAITCHASE		rotz,0
 
+	IFEQ	SPEED_MODE
 	P_WAIT		3
+	ELSEIF
+	P_WAIT		6
+	ENDC
 
 .c5_3_1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-4
 	P_LOOP		15,.c5_3_1
+	ELSEIF
+	P_ADD		rotx,-2
+	P_LOOP		31,.c5_3_1
+	ENDC
 
 	P_ACCEL		30,1
 
+	IFEQ	SPEED_MODE
 	P_WAIT		19
+	ELSEIF
+	P_WAIT		38
+	ENDC
 
 	P_EXPLODE
 .c5_3_z
@@ -10548,11 +11516,19 @@ eguchi2
 	P_SOUND		1
 	P_SETVEL		40
 
+	IFEQ	SPEED_MODE
 	P_WAIT		3
+	ELSEIF
+	P_WAIT		6
+	ENDC
 
 	P_WAITCHASE		rotx,0
 .c6_1_61
+	IFEQ	SPEED_MODE
 	P_WAIT		14
+	ELSEIF
+	P_WAIT		28
+	ENDC
 
 	P_ZREMOVE	ON
 	P_SPACESHIP		ON
@@ -10561,39 +11537,79 @@ eguchi2
 
 	P_WAITCHASE		rotz,0
 .c6_1_62
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 
 	P_ALMOSTDEAD	.c6_td
 	P_GOSUB		.c6_tyame
 	P_DAMAGE
 
 .c6_1_1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-2
 	P_ADD		rotz,3
 	P_LOOP		15,.c6_1_1
+	ELSEIF
+	P_ADD		rotx,-1
+	P_ADDH		rotz,3
+	P_LOOP		31,.c6_1_1
+	ENDC
 
 .c6_1_2
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,2
 	P_ADD		rotz,-3
 	P_LOOP		15,.c6_1_2
+	ELSEIF
+	P_ADD		rotx,1
+	P_ADDH		rotz,-3
+	P_LOOP		31,.c6_1_2
+	ENDC
 
 .c6_1_21
+	IFEQ	SPEED_MODE
 	P_WAIT		22
+	ELSEIF
+	P_WAIT		44
+	ENDC
 
 .c6_1_3
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,2
 	P_ADD		rotz,-4
 	P_LOOP		7,.c6_1_3
+	ELSEIF
+	P_ADD		rotx,1
+	P_ADD		rotz,-2
+	P_LOOP		15,.c6_1_3
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT		7
+	ELSEIF
+	P_WAIT		14
+	ENDC
 
 .c6_1_4
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-2
 	P_ADD		rotz,4
 	P_LOOP		7,.c6_1_4
+	ELSEIF
+	P_ADD		rotx,-1
+	P_ADD		rotz,2
+	P_LOOP		15,.c6_1_4
+	ENDC
 
 .c6_1_41
+	IFEQ	SPEED_MODE
 	P_WAIT		25
+	ELSEIF
+	P_WAIT		50
+	ENDC
 
 	P_TRIGGER		save,OFF
 
@@ -10610,10 +11626,19 @@ eguchi2
 	P_MSG		55,meter
 .c6_1_4c
 	P_DAMAGE
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 .c6_1_5
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,2
 	P_LOOP		8,.c6_1_5
+	ELSEIF
+	P_ADD		rotz,1
+	P_LOOP		17,.c6_1_5
+	ENDC
 
 	P_WAITCHASE		rotz,0
 
@@ -10622,13 +11647,21 @@ eguchi2
 	P_WAITCHASE		rotx,-8
 
 .c6_1_51
+	IFEQ	SPEED_MODE
 	P_WAIT		30
+	ELSEIF
+	P_WAIT		60
+	ENDC
 
 	P_GOTO		.c6_1_z
 ;----- friend dead ---------------
 .c6_1_8
 	P_TRIGGER		yamete,OFF
+	IFEQ	SPEED_MODE
 	P_WAIT		8
+	ELSEIF
+	P_WAIT		16
+	ENDC
 	P_NOTFRIEND		falcon,.c6_1_m3
 	P_MSG		9,meter
 	P_GOTO		.c6_1_e
@@ -10645,15 +11678,25 @@ eguchi2
 	P_DAMAGE
 
 	P_SMOKE		ON
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 	P_SMOKE		OFF
 
 	P_SPACESHIP		OFF
 
 .c6_1_9
+	IFEQ	SPEED_MODE
 	P_ADD		worldy,8
 	P_ADD		roty,-6
 	P_ADD		rotz,-10
+	ELSEIF
+	P_ADD		worldy,4
+	P_ADD		roty,-3
+	P_ADD		rotz,-5
+	ENDC
 	P_HITGROUND		0,.c6_1_a
 	P_GOTO		.c6_1_9
 
@@ -10662,15 +11705,26 @@ eguchi2
 	P_SMOKE		ON
 .c6_1_b
 	P_CHASE		roty,0
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,-10
 	P_ADD		worldy,-4
 	P_LOOP		20,.c6_1_b
+	ELSEIF
+	P_ADD		rotz,-5
+	P_ADD		worldy,-2
+	P_LOOP		41,.c6_1_b
+	ENDC
 
 	P_WAITCHASE		vel,-18
 
 .c6_1_c
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,-10
 	P_ADD		worldy,4
+	ELSEIF
+	P_ADD		rotz,-5
+	P_ADD		worldy,2
+	ENDC
 	P_HITGROUND		0,.c6_1_d
 	P_GOTO		.c6_1_c
 
@@ -10716,16 +11770,30 @@ eguchi2
 
 .c6_1_td1
 	P_DAMAGE
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-2
 	P_ADD		rotz,3
 	P_ADD		worldy,8
 	P_LOOP		15,.c6_1_td1
+	ELSEIF
+	P_ADD		rotx,-1
+	P_ADDH		rotz,3
+	P_ADD		worldy,4
+	P_LOOP		31,.c6_1_td1
+	ENDC
 
 .c6_1_td2
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,2
 	P_ADD		rotz,-3
 	P_ADD		worldy,8
 	P_LOOP		15,.c6_1_td2
+	ELSEIF
+	P_ADD		rotx,1
+	P_ADDH		rotz,-3
+	P_ADD		worldy,4
+	P_LOOP		31,.c6_1_td2
+	ENDC
 
 	P_EXPLODE
 
@@ -10742,25 +11810,41 @@ eguchi2
 	P_ZREMOVE	OFF
 
 .c6_2_0
+	IFEQ	SPEED_MODE
 	P_WAIT		3
+	ELSEIF
+	P_WAIT		6
+	ENDC
 
 	P_SHAPEDEAD		.c6_2_z
 
 	P_WAITCHASE		rotx,35
 	P_WAITCHASE		roty,215
 
+	IFEQ	SPEED_MODE
 	P_WAIT		12
+	ELSEIF
+	P_WAIT		24
+	ENDC
 
 	P_SETVEL		40
 	P_COLLISIONS	ON
 
+	IFEQ	SPEED_MODE
 	P_WAIT		3
+	ELSEIF
+	P_WAIT		6
+	ENDC
 
 	P_WAITCHASE		rotx,0
 
 	P_FIRE
 
+	IFEQ	SPEED_MODE
 	P_WAIT		14
+	ELSEIF
+	P_WAIT		28
+	ENDC
 
 	P_ZREMOVE	ON
 	P_SPACESHIP		ON
@@ -10770,48 +11854,102 @@ eguchi2
 	P_WAITCHASE		rotz,0
 
 	P_FIRE
+	IFEQ	SPEED_MODE
 	P_WAIT		5
-	P_FIRE
+	ELSEIF
 	P_WAIT		10
+	ENDC
+	P_FIRE
+	IFEQ	SPEED_MODE
+	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 
 .c6_2_1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-2
 	P_ADD		rotz,3
 	P_LOOP		15,.c6_2_1
+	ELSEIF
+	P_ADD		rotx,-1
+	P_ADDH		rotz,3
+	P_LOOP		31,.c6_2_1
+	ENDC
 
 .c6_2_2
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,2
 	P_ADD		rotz,-3
 	P_LOOP		15,.c6_2_2
+	ELSEIF
+	P_ADD		rotx,1
+	P_ADDH		rotz,-3
+	P_LOOP		31,.c6_2_2
+	ENDC
 
 	P_FIRE
+	IFEQ	SPEED_MODE
 	P_WAIT		6
+	ELSEIF
+	P_WAIT		12
+	ENDC
 	P_SHAPEDEAD		.c6_2_td
 	P_FIRE
+	IFEQ	SPEED_MODE
 	P_WAIT		16
+	ELSEIF
+	P_WAIT		32
+	ENDC
 
 
 .c6_2_3
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,2
 	P_ADD		rotz,-4
 	P_LOOP		7,.c6_2_3
+	ELSEIF
+	P_ADD		rotx,1
+	P_ADD		rotz,-2
+	P_LOOP		15,.c6_2_3
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT		7
+	ELSEIF
+	P_WAIT		14
+	ENDC
 
 .c6_2_4
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-2
 	P_ADD		rotz,4
 	P_LOOP		7,.c6_2_4
+	ELSEIF
+	P_ADD		rotx,-1
+	P_ADD		rotz,2
+	P_LOOP		15,.c6_2_4
+	ENDC
 
 
 	P_FACESHAPE
 	P_FIRE
 
+	IFEQ	SPEED_MODE
 	P_WAIT		25
+	ELSEIF
+	P_WAIT		50
+	ENDC
 .c6_2_5
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,2
 	P_ADD		rotx,-1
 	P_LOOP		8,.c6_2_5
+	ELSEIF
+	P_ADD		rotz,1
+	P_ADDH		rotx,-1
+	P_LOOP		17,.c6_2_5
+	ENDC
 
 	P_WAITCHASE		rotz,0
 
@@ -10826,7 +11964,11 @@ eguchi2
 
 .c6_2_td
 
+	IFEQ	SPEED_MODE
 	P_GOTOPOS		0,-80,800,40
+	ELSEIF
+	P_GOTOPOS		0,-80,800,20
+	ENDC
 
 	P_WAITFACEPLAYER
 
@@ -10838,7 +11980,11 @@ eguchi2
 
 	P_WAITCHASE		rotx,0
 
+	IFEQ	SPEED_MODE
 	P_WAIT		60
+	ELSEIF
+	P_WAIT		120
+	ENDC
 
 	P_REMOVE
 
@@ -10871,22 +12017,43 @@ eguchi2
 	P_SOUND		1
 	P_SETVEL		50
 
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 
 	P_SET		rotx,32
 
+	IFEQ	SPEED_MODE
 	P_WAIT		2
+	ELSEIF
+	P_WAIT		4
+	ENDC
 
 	P_WAITCHASE		rotx,0
 .c7_1_11
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 	P_ZREMOVE	ON
 
 .c7_1_2
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-8
 	P_LOOP		7,.c7_1_2
+	ELSEIF
+	P_ADD		rotx,-4
+	P_LOOP		15,.c7_1_2
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ACCEL		10,1
 
@@ -10894,7 +12061,11 @@ eguchi2
 
 	P_WAITCHASE		rotx,128
 
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 
 	P_ALMOSTDEAD	.c7_td
 	P_GOSUB		.c7_tyame
@@ -10905,17 +12076,30 @@ eguchi2
 .c7_1_3
 	P_CHASE		rotx,64
 	P_CHASE		roty,112
+	IFEQ	SPEED_MODE
 	P_LOOP		15,.c7_1_3
+	ELSEIF
+	P_LOOP		31,.c7_1_3
+	ENDC
 
 .c7_1_4
 	P_WAIT		1
 	P_IFBETWEEN		-420,worldy,0,.c7_1_5
 	P_GOTO		.c7_1_4
 .c7_1_5
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-8
 	P_LOOP		11,.c7_1_5
+	ELSEIF
+	P_ADD		rotx,-4
+	P_LOOP		23,.c7_1_5
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 
 	P_WAITCHASE		rotx,0
 
@@ -10926,13 +12110,21 @@ eguchi2
 .c7_1_6
 	P_CHASE		rotz,32
 	P_CHASE		rotx,5
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c7_1_6
+	ELSEIF
+	P_LOOP		41,.c7_1_6
+	ENDC
 
 	P_WAITCHASE		rotz,0
 	P_WAITCHASE		rotx,0
 
 .c7_1_61
+	IFEQ	SPEED_MODE
 	P_WAIT		16
+	ELSEIF
+	P_WAIT		32
+	ENDC
 
 	P_TRIGGER		save,OFF
 
@@ -10955,14 +12147,22 @@ eguchi2
 	P_WAITCHASE		rotz,0
 
 .c7_1_6d
+	IFEQ	SPEED_MODE
 	P_WAIT		30
+	ELSEIF
+	P_WAIT		60
+	ENDC
 
 	P_GOTO		.c7_1_z
 ;------ friend dead ------------
 
 .c7_1_9
 	P_TRIGGER		yamete,OFF
+	IFEQ	SPEED_MODE
 	P_WAIT		8
+	ELSEIF
+	P_WAIT		16
+	ENDC
 
 	P_NOTFRIEND		falcon,.c7_1_m5
 	P_MSG		9,meter
@@ -10979,15 +12179,27 @@ eguchi2
 	P_SETVEL		-19
 
 	P_SMOKE		ON
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 	P_SMOKE		OFF
 
 	P_SPACESHIP		OFF
 
 .c7_1_i
+	IFEQ	SPEED_MODE
 	P_ADD		worldy,8
+	ELSEIF
+	P_ADD		worldy,4
+	ENDC
 	P_CHASE		roty,0
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,-10
+	ELSEIF
+	P_ADD		rotz,-5
+	ENDC
 	P_HITGROUND		0,.c7_1_j
 	P_GOTO		.c7_1_i
 
@@ -10996,13 +12208,24 @@ eguchi2
 	P_SMOKE		ON
 .c7_1_k
 	P_CHASE		roty,0
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,-10
 	P_ADD		worldy,-4
 	P_LOOP		20,.c7_1_k
+	ELSEIF
+	P_ADD		rotz,-5
+	P_ADD		worldy,-2
+	P_LOOP		41,.c7_1_k
+	ENDC
 
 .c7_1_l
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,-10
 	P_ADD		worldy,4
+	ELSEIF
+	P_ADD		rotz,-5
+	P_ADD		worldy,2
+	ENDC
 	P_HITGROUND		0,.c7_1_m
 	P_GOTO		.c7_1_l
 
@@ -11013,7 +12236,11 @@ eguchi2
 .c7_1_z
 	P_RELTOPLAYER	OFF
 
+	IFEQ	SPEED_MODE
 	P_WAIT		20
+	ELSEIF
+	P_WAIT		40
+	ENDC
 
 .c7_1_zz
 	P_REMOVE
@@ -11056,14 +12283,22 @@ eguchi2
 .c7_1_td3
 	P_CHASE		rotx,64
 	P_CHASE		roty,112
+	IFEQ	SPEED_MODE
 	P_LOOP		15,.c7_1_td3
+	ELSEIF
+	P_LOOP		31,.c7_1_td3
+	ENDC
 
 .c7_1_td4
 	P_IFBETWEEN		-420,worldy,0,.c7_td5
 	P_GOTO		.c7_1_td4
 
 .c7_td5
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 	P_EXPLODE
 
 	P_END
@@ -11079,32 +12314,61 @@ eguchi2
 	P_GOSUB		chase_init
 
 .c7_2_0
+	IFEQ	SPEED_MODE
 	P_WAIT		3
+	ELSEIF
+	P_WAIT		6
+	ENDC
 	P_SHAPEDEAD		.c7_2_z
 
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 
 	P_SETVEL		50
 	P_COLLISIONS	ON
 
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 
 	P_SET		rotx,32
 
+	IFEQ	SPEED_MODE
 	P_WAIT		2
+	ELSEIF
+	P_WAIT		4
+	ENDC
 
 	P_WAITCHASE		rotx,0
 
 	P_FIRE
 	P_ZREMOVE	ON
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 
 .c7_2_1
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-8
 	P_LOOP		7,.c7_2_1
+	ELSEIF
+	P_ADD		rotx,-4
+	P_LOOP		15,.c7_2_1
+	ENDC
 
 	P_FIRE
+	IFEQ	SPEED_MODE
 	P_WAIT		1
+	ELSEIF
+	P_WAIT		2
+	ENDC
 
 	P_ACCEL		10,1
 
@@ -11112,27 +12376,48 @@ eguchi2
 
 	P_WAITCHASE		rotx,128
 
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 
 	P_ACCEL		50,2
 
 .c7_2_2
 	P_CHASE		rotx,64
 	P_CHASE		roty,112
+	IFEQ	SPEED_MODE
 	P_LOOP		15,.c7_2_2
+	ELSEIF
+	P_LOOP		31,.c7_2_2
+	ENDC
 
 	P_FIRE
+	IFEQ	SPEED_MODE
 	P_WAIT		4
+	ELSEIF
+	P_WAIT		8
+	ENDC
 	P_FIRE
 .c7_2_4
 	P_WAIT		1
 	P_IFBETWEEN		-420,worldy,0,.c7_2_3
 	P_GOTO		.c7_2_4
 .c7_2_3
+	IFEQ	SPEED_MODE
 	P_ADD		rotx,-8
 	P_LOOP		11,.c7_2_3
+	ELSEIF
+	P_ADD		rotx,-4
+	P_LOOP		23,.c7_2_3
+	ENDC
 
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 
 	P_SHAPEDEAD		.c7_2_td
 
@@ -11147,7 +12432,11 @@ eguchi2
 .c7_2_5
 	P_CHASE		rotz,32
 	P_CHASE		rotx,5
+	IFEQ	SPEED_MODE
 	P_LOOP		20,.c7_2_5
+	ELSEIF
+	P_LOOP		41,.c7_2_5
+	ENDC
 
 	P_WAITCHASE		rotz,0
 	P_SET		hp,100
@@ -11156,13 +12445,21 @@ eguchi2
 
 	P_FIRE
 
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 
 	P_WAITCHASE		rotz,240
 
 	P_WAITCHASE		rotz,0
 
+	IFEQ	SPEED_MODE
 	P_WAIT		30
+	ELSEIF
+	P_WAIT		60
+	ENDC
 
 .c7_2_z
 	P_REMOVE
@@ -11172,7 +12469,11 @@ eguchi2
 .c7_2_td
 	P_ZREMOVE		ON
 
+	IFEQ	SPEED_MODE
 	P_GOTOPOS		0,-80,700,40
+	ELSEIF
+	P_GOTOPOS		0,-80,700,20
+	ENDC
 
 	P_WAITFACEPLAYER
 
@@ -11182,7 +12483,11 @@ eguchi2
 
 	P_WAITCHASE		rotx,0
 
+	IFEQ	SPEED_MODE
 	P_WAIT		60
+	ELSEIF
+	P_WAIT		120
+	ENDC
 
 	P_REMOVE
 
@@ -11196,6 +12501,9 @@ eguchi2
 	P_FRIEND
 	P_LINK
 	P_GOSUB		friend_inib
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 	P_TRIGGER		.c8_toru,whenshapedead
 	P_SPACESHIP		ON
 	P_ZREMOVE	OFF
@@ -11204,7 +12512,11 @@ eguchi2
 	P_NOTFRIEND		anyone,.c8_1_z
 
 .c8_1_0
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 
 	P_WAITCHASE		roty,42
 
@@ -11221,7 +12533,11 @@ eguchi2
 .c8_1_b
 	P_MSG		50
 .c8_1_01
+	IFEQ	SPEED_MODE
 	P_WAIT		25
+	ELSEIF
+	P_WAIT		50
+	ENDC
 	P_ZREMOVE	ON
 
 	P_WAITCHASE		rotz,231
@@ -11253,12 +12569,20 @@ eguchi2
 .c8_1_11
 	P_TRIGGER		.c8_toru,OFF
 	P_SET		pbyte1,0
+	IFEQ	SPEED_MODE
 	P_WAIT		12
+	ELSEIF
+	P_WAIT		24
+	ENDC
 
 .c8_1_2
 	P_CHASE		rotx,240
 	P_CHASE		rotz,33
+	IFEQ	SPEED_MODE
 	P_LOOP		18,.c8_1_2
+	ELSEIF
+	P_LOOP		37,.c8_1_2
+	ENDC
 
 	P_FINDSHAPE		zaco_a
 	P_TRIGGER		.c8_toru,whenshapedead
@@ -11266,7 +12590,11 @@ eguchi2
 .c8_1_3
 	P_CHASE		rotx,0
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_LOOP		18,.c8_1_3
+	ELSEIF
+	P_LOOP		37,.c8_1_3
+	ENDC
 
 	P_IFSAME		pbyte1,1,.c8_1_43
 
@@ -11291,7 +12619,11 @@ eguchi2
 	P_WAITCHASE		rotz,0
 
 .c8_1_44
+	IFEQ	SPEED_MODE
 	P_WAIT		10
+	ELSEIF
+	P_WAIT		20
+	ENDC
 
 .c8_1_z
 	P_REMOVE
@@ -11324,9 +12656,16 @@ eguchi2
 	P_WEAPON		RelSlowElaser
 	P_RELTOPLAYER	ON
 	P_ALWAYSGENVECS	ON
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 	P_SET		hp,4
 
+	IFEQ	SPEED_MODE
 	P_WAIT		3
+	ELSEIF
+	P_WAIT		6
+	ENDC
 
 	P_WAITCHASE		roty,64
 	P_WAITCHASE		rotx,32
@@ -11342,30 +12681,51 @@ eguchi2
 	P_CHASE		rotz,32
 	P_CHASE		rotx,0
 	P_CHASE		roty,128
+	IFEQ	SPEED_MODE
 	P_LOOP		31,.c8_2_1
+	ELSEIF
+	P_LOOP		63,.c8_2_1
+	ENDC
 
 	P_ACCEL		0,2
 
 .c8_2_2
 	P_CHASE		rotz,0
+	IFEQ	SPEED_MODE
 	P_ADD		worldy,2
 	P_LOOP		37,.c8_2_2
+	ELSEIF
+	P_ADD		worldy,1
+	P_LOOP		75,.c8_2_2
+	ENDC
 
 	P_FIRE
 
 .c8_2_3
 	P_FACEPLAYER
+	IFEQ	SPEED_MODE
 	P_LOOP		2,.c8_2_3
+	ELSEIF
+	P_LOOP		5,.c8_2_3
+	ENDC
 
 .c8_2_5
 	P_FACEPLAYER
+	IFEQ	SPEED_MODE
 	P_LOOP		5,.c8_2_5
+	ELSEIF
+	P_LOOP		11,.c8_2_5
+	ENDC
 
 	P_FIRE
 
 .c8_2_4
 	P_FACEPLAYER
+	IFEQ	SPEED_MODE
 	P_LOOP		7,.c8_2_4
+	ELSEIF
+	P_LOOP		15,.c8_2_4
+	ENDC
 
 	P_FIRE
 
@@ -11374,7 +12734,11 @@ eguchi2
 	P_EXPLODE
 .c8_2_z1
 	P_RELTOPLAYER	OFF
+	IFEQ	SPEED_MODE
 	P_WAIT		20
+	ELSEIF
+	P_WAIT		40
+	ENDC
 .c8_2_z
 	P_REMOVE
 
@@ -11389,16 +12753,27 @@ eguchi2
 	P_WEAPON		RelSlowElaser
 	P_RELTOPLAYER	ON
 	P_ALWAYSGENVECS	ON
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 	P_SPACESHIP		ON
 	P_SET		hp,4
+	IFEQ	SPEED_MODE
 	P_WAIT		3
+	ELSEIF
+	P_WAIT		6
+	ENDC
 	P_SHAPEDEAD		.c8_3_z
 
 	P_WAITCHASE		roty,42
 
 	P_SETVEL		40
 
+	IFEQ	SPEED_MODE
 	P_WAIT		25
+	ELSEIF
+	P_WAIT		50
+	ENDC
 
 	P_WAITCHASE		rotz,231
 
@@ -11408,17 +12783,30 @@ eguchi2
 
 	P_WAITCHASE		rotz,0
 
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 
 	P_SMOKE		ON
+	IFEQ	SPEED_MODE
 	P_WAIT		5
+	ELSEIF
+	P_WAIT		10
+	ENDC
 	P_SMOKE		OFF
 
 	P_SPACESHIP		OFF
 
 .c8_3_x
+	IFEQ	SPEED_MODE
 	P_ADD		rotz,20
 	P_ADD		worldy,10
+	ELSEIF
+	P_ADD		rotz,10
+	P_ADD		worldy,5
+	ENDC
 	P_HITGROUND		0,.c8_3_y
 	P_GOTO		.c8_3_x
 
@@ -12420,6 +13808,9 @@ chase_init
 	P_RELTOPLAYER	ON
 	P_ALWAYSGENVECS	ON
 	P_COLLISIONS	OFF
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 
 	P_SET		hp,6
 
@@ -12437,12 +13828,19 @@ friend_init
 	P_TRIGGER		save,WhenShapeDead
 	P_TRIGGER		yamete,WhenHitByPlayer
 	P_TRIGGER		recover,WhenHit
+	IFEQ	SPEED_MODE
 	P_TRIGGER		clpby2,32
+	ELSEIF
+	P_TRIGGER		clpby2,64
+	ENDC
 	P_SET		pbyte1,0
 	P_SET		pbyte2,0
 	P_WEAPON		friendelaser
 	P_RELTOPLAYER	ON
 	P_ALWAYSGENVECS	ON
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 
 	P_SET		hp,100
 	P_SET		ap,1
@@ -12453,7 +13851,11 @@ friend_init
 friend_inib
 	P_TRIGGER		yamete,WhenHitByPlayer
 	P_TRIGGER		recover,WhenHit
+	IFEQ	SPEED_MODE
 	P_TRIGGER		clpby2,32
+	ELSEIF
+	P_TRIGGER		clpby2,64
+	ENDC
 	P_RELTOPLAYER	ON
 	P_ALWAYSGENVECS	ON
 	P_WEAPON		friendelaser
@@ -12592,6 +13994,9 @@ save
 .fit_start_0	LOCAL
 
 	P_GOSUB			friend_inib
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 
 	P_ZREMOVE		ON
 	P_SPACESHIP		OFF
@@ -12623,27 +14028,55 @@ save
 	P_IFBETWEEN		1000,worldx,7000,.go_bl
 	P_IFBETWEEN		0,worldx,1000,.go_l
 	P_IFBETWEEN		-1000,worldx,0,.go_r
+	IFEQ	SPEED_MODE
 	P_ADD		worldx,100
+	ELSEIF
+	P_ADD		worldx,50
+	ENDC
 	P_IGOTO		.go_d
 .go_r
+	IFEQ	SPEED_MODE
 	P_ADD		worldx,10
+	ELSEIF
+	P_ADD		worldx,5
+	ENDC
 	P_IGOTO		.go_d
 .go_bl
+	IFEQ	SPEED_MODE
 	P_ADD		worldx,-100
+	ELSEIF
+	P_ADD		worldx,-50
+	ENDC
 	P_IGOTO		.go_d
 .go_l
+	IFEQ	SPEED_MODE
 	P_ADD		worldx,-10
+	ELSEIF
+	P_ADD		worldx,-5
+	ENDC
 .go_d
 	P_IFBETWEEN		-115,worldy,-85,.go_e
 	P_IFBETWEEN		-100,worldy,5000,.go_u
 	P_IFBETWEEN		-7000,worldy,-1000,.go_bd
+	IFEQ	SPEED_MODE
 	P_ADD		worldy,10
+	ELSEIF
+	P_ADD		worldy,5
+	ENDC
 	P_IGOTO		.go_e
 .go_bd
+	IFEQ	SPEED_MODE
 	P_ADD		worldy,100
+	ELSEIF
+	P_ADD		worldy,50
+	ENDC
 	P_IGOTO		.go_e
 .go_u
+	IFEQ	SPEED_MODE
 	P_ADD		worldy,-10
+	ELSEIF
+	P_ADD		worldy,-5
+	ENDC
 .go_e
 	P_GOTO		.go_0
 
@@ -12651,17 +14084,41 @@ save
 	P_SETVEL		0
 
 	P_FIRE		canhit
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 	P_FIRE		canhit
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 	P_FIRE		canhit
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 	P_FIRE		canhit
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 	P_FIRE		canhit
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 	P_FIRE		canhit
+	IFEQ	SPEED_MODE
 	P_WAIT		15
+	ELSEIF
+	P_WAIT		30
+	ENDC
 
 .gfal_ff	LOCAL
 	P_WAITCHASE		rotz,224
@@ -12682,11 +14139,11 @@ save
 	P_ADD		roty,-1
 	P_ADD		worldx,5
 	P_ADD		worldy,-5
-	P_LOOP		12,.go_2
+	P_LOOP		13,.go_2
 .go_3
 	P_ADD		worldx,5
 	P_ADD		worldy,-5
-	P_LOOP		40,.go_3
+	P_LOOP		41,.go_3
 	ENDC
 
 	P_RELTOPLAYER	OFF

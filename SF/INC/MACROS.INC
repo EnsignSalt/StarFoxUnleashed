@@ -48,17 +48,6 @@ rndval	=	$5a79
 
 ;------------------------------------------------------------------------
 
-turnonoff	macro	[var]		;turns a variable on or off, whichever is the opposite of its current state
-	pha							;push anything in the accumulator out into the stack to retrieve later
-	lda	{var}					;load the variable into the accumulator
-	and	#1
-	eor	#1
-	sta	{var}
-	pla							;pull accumulator back out that we pushed earlier
-	endm
-
-;------------------------------------------------------------------------
-
 settext	macro	[column,row]					;Sets the column + row for upcoming text
 	a16											;16 bit accumulator
 	pha
@@ -112,7 +101,7 @@ showtxt	macro	[table]
 
 ; Combines settxt and showtxt together to print a string
 ; at the defined column and row.
-kandoprint	macro	[column,row,table]
+printstring	macro	[column,row,table]
 	settxt	\1,\2				; Set position for upcoming text
 	showtxt	\3					; Show specified string on screen at specified row and column
 	ENDM
@@ -138,7 +127,7 @@ printvar	macro	[var]				;displays value of a variable to set text point
 
 ;------------------------------------------------------------------------
 
-; Defines a string to be printed with kandoprint
+; Defines a string to be printed with printstring
 ; Usage...
 ;	definestring	mycoolstring,<my cool string>
 definestring	MACRO	[label,text]
@@ -147,6 +136,7 @@ definestring	MACRO	[label,text]
 	UPPER	2			; Uppercase it
 	run	' db "%$2"'		; Write the string
 	dw	0				; Terminate string
+	db	0				; Terminate string
 	ENDM
 
 ;------------------------------------------------------------------------
@@ -4504,6 +4494,24 @@ nastyon	macro
 ;------------------------------------------------------------------------
 
 irqnastyon	macro
+	IFNE	SPEED_MODE
+	lda	m_sfr			; Only grant GSU bus ownership if GSU GO=1
+	and	#$20
+	beq	.idle\@
+	lda	gsu_async_active	; 1 while async GSU runs in cache with CPU in ROM
+	bne	.async_on\@
+	lda	mario_draw_mode
+	ora	#mm_ramn+mm_romn
+	bra	.set_on\@
+.async_on\@
+	lda	mario_draw_mode
+	ora	#mm_ramn
+	bra	.set_on\@
+.idle\@
+	lda	mario_draw_mode
+.set_on\@
+	sta	m_scmr
+	ELSEIF
 	lda	gsu_async_active ; 1 while async GSU runs in cache with CPU in ROM
 	bne	.async\@
 	lda	mario_draw_mode
@@ -4514,6 +4522,7 @@ irqnastyon	macro
 	ora	#mm_ramn
 .set\@
 	sta	m_scmr
+	ENDC
 	endm
 
 ;------------------------------------------------------------------------
@@ -5751,8 +5760,8 @@ TESTKEYDOWN2	MACRO
 	bit	#padl_\1
 	ENDM
 ;-------------------------------------------------------------------
-irv	macro ; something to do with IRQ (IRQ Variable?)
-	dw	(\1)&WM ; Direct Write value in arg 1 & $FFFF ?
+irv	macro ; Define IRQ jump table entry
+	dw	(\1)&WM
 	endm
 ;-------------------------------------------------------------------
 

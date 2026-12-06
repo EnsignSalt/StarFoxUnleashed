@@ -6687,7 +6687,19 @@ MYNARG	=	NARG
 	stratmac_end
 	ENDM
 
-
+;-----------------------------------------------------------------------------
+;* short range version for destinations within signed 8-bit range
+s_bra_varAND		MACRO	size,var,value,label	
+	stratmac_start
+MYNARG	=	NARG
+	CHK_NARG	4
+	CHG_MODE	\1
+	lda	\2
+	and	\3
+	CHG_MODEBACK	\1
+	bne	\4
+	stratmac_end
+	ENDM
 ;-----------------------------------------------------------------------------
 s_jmpNOT_varAND		MACRO	size,var,value,label	
 	stratmac_start
@@ -6698,6 +6710,19 @@ MYNARG	=	NARG
 	and	\3
 	CHG_MODEBACK	\1
 	rlbeq	\4
+	stratmac_end
+	ENDM
+;-----------------------------------------------------------------------------
+;* short range version for destinations within signed 8-bit range
+s_braNOT_varAND		MACRO	size,var,value,label	
+	stratmac_start
+MYNARG	=	NARG
+	CHK_NARG	4
+	CHG_MODE	\1
+	lda	\2
+	and	\3
+	CHG_MODEBACK	\1
+	beq	\4
 	stratmac_end
 	ENDM
 
@@ -6861,6 +6886,18 @@ MYNARG	=	NARG
 		stratmac_end
 	ENDM
 ;-----------------------------------------------------------------------------
+;* short range version for destinations within signed 8-bit range
+s_bra_varzero		MACRO		size,var,label
+	stratmac_start
+MYNARG	=	NARG
+	CHK_NARG	3
+	CHG_MODE	\1
+	lda.\0	\2
+	CHG_MODEBACK	\1
+	beq	\3
+		stratmac_end
+	ENDM
+;-----------------------------------------------------------------------------
 s_jmp_varnotzero		MACRO		size,var,label
 	stratmac_start
 MYNARG	=	NARG
@@ -6869,6 +6906,18 @@ MYNARG	=	NARG
 	lda.\0	\2
 	CHG_MODEBACK	\1
 	rlbne	\3
+		stratmac_end
+	ENDM
+;-----------------------------------------------------------------------------
+;* short range version for destinations within signed 8-bit range
+s_bra_varnotzero		MACRO		size,var,label
+	stratmac_start
+MYNARG	=	NARG
+	CHK_NARG	3
+	CHG_MODE	\1
+	lda.\0	\2
+	CHG_MODEBACK	\1
+	bne	\3
 		stratmac_end
 	ENDM
 ;-----------------------------------------------------------------------------
@@ -7723,23 +7772,12 @@ s_playerfly_mode	MACRO	name, [NOMACRO]
 s_setpctrl_off	MACRO
 	stratmac_start
 	s_or_var		B,pshipflags,#psf_noctrl!psf_nofire
-
-	IFNE	mouseon
-	stz	mousemode
-	ENDC
-
 	stratmac_end
 	ENDM
 
 s_setpctrl_on	MACRO
 	stratmac_start
 	s_and_var		B,pshipflags,#~(psf_noctrl!psf_nofire!psf_noYctrl)
-
-	IFNE	mouseon
-	lda	mousemodetemp
-	sta	mousemode
-	ENDC	
-
 	stratmac_end
 	ENDM
 
