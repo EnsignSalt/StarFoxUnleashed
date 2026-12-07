@@ -70,7 +70,7 @@ gamename	equ	0
 ; field for a custom internal ROM name. the internal ROM name must be 21 ASCII CHARACTERS long. No more, no less.
 docustomname	MACRO
 ;		"---------------------"  line name up with these quotes
-	db	"STAR FOX UNLEASHED P2"
+	db	"STAR FOX UNLEASHED P4"
 	ENDM
 
 ; Custom credits name
