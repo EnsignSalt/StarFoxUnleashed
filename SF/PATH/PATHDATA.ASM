@@ -13732,6 +13732,7 @@ eguchi2
 	P_COLLISIONS	OFF
 	P_ZREMOVE		OFF
 
+	IFEQ	SPEED_MODE
 	P_WAIT		38
 	P_SET		rotx,32
 	P_SOUND		1
@@ -13748,6 +13749,26 @@ eguchi2
 	P_WAIT		20
 
 	P_SETVEL		0
+	ELSEIF
+	P_SPEED30	ON
+	P_WAIT		76
+	P_SET		rotx,32
+	P_SOUND		1
+	P_SETVEL		30
+	
+	P_WAIT		20
+
+	P_WAITCHASE		rotx,0
+
+	P_COLLISIONS	ON
+	P_ZREMOVE		ON
+	P_SETVEL		-20
+
+	P_WAIT		40
+
+	P_SETVEL		0
+	P_SPEED30	OFF
+	ENDC
 
 	P_MSG		78
 .frog1_1w
@@ -13761,6 +13782,7 @@ eguchi2
 	P_GOTO		.frog1_10
 
 .frog1_11
+	IFEQ	SPEED_MODE
 	P_DO		10
 	P_ADD		worldx,10
 	P_ADD		rotz,-3
@@ -13772,13 +13794,27 @@ eguchi2
 	P_ADD		worldx,10
 	P_ADD		rotz,3
 	P_NEXT
+	ELSEIF
+	P_DO		20
+	P_ADD		worldx,5
+	P_ADDH		rotz,-3
+	P_NEXT
 
-	P_FINDSHAPE		arch_0
+	P_WAIT		2
+
+	P_DO		20
+	P_ADD		worldx,5
+	P_ADDH		rotz,3
+	P_NEXT
+	ENDC
+
 .frog1_12
+	P_FINDSHAPE		arch_0
 	P_SHAPEDISTLESS	60,.frog1_13
 	P_GOTO		.frog1_12
 
 .frog1_13
+	IFEQ	SPEED_MODE
 	P_DO		14
 	P_ADD		worldx,-15
 	P_ADD		rotz,3
@@ -13790,10 +13826,27 @@ eguchi2
 	P_ADD		worldx,-15
 	P_ADD		rotz,-3
 	P_NEXT
+	ELSEIF
+	P_DO		28
+	P_ADDH		worldx,-15
+	P_ADDH		rotz,3
+	P_NEXT
+
+	P_WAIT		2
+
+	P_DO		28
+	P_ADDH		worldx,-15
+	P_ADDH		rotz,-3
+	P_NEXT
+	ENDC
 
 	P_MSG		64
 
+	IFEQ	SPEED_MODE
 	P_WAIT		25
+	ELSEIF
+	P_WAIT		50
+	ENDC
 
 	P_IGOTO		pe_falcon.gfal_ff
 ;***************************************************************************

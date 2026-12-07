@@ -18,7 +18,7 @@ The framerate cap has been lifted to a solid 30fps, and game speeds have been mo
 ### Improvements made
 1. Removed the three-IRQ render path, reducing it to two, similar to the PAL release. Coupled with tweaks to blanking intervals, this can boost the framerate maximum to 30fps.
 2. Strats (game strategies) are now run 30 times a second, regardless of framerate. Dropped frames do not slow game cadence.
-3. Bumping to 30fps on an overclocked Super FX effectively doubles game speeds. Velocities were halved to match.
+3. Bumping to 30fps on an overclocked Super FX effectively doubles game speeds. Velocities and animation timings were halved to match. Effective gameplay speed in Star Fox Unleashed is within about 10% of the original.
 4. Object animations were "tweened" to provide double the motion
 5. Numerous CPU and SFX optimizations were employed to squeeze out performance wherever possible.
 
@@ -39,7 +39,7 @@ This is a refined preview, approaching a polished release.
 
 1. Patch `Star Fox (USA) (Rev 2).sfc` or `Star Fox (Japan) (Rev 1).sfc` with the appropriate `.bps` file from the Releases area.
 2. Overclock your SNES CPU and Super FX chip in your emulator or flash cart as far as you can.
-3. Refer to the [Emulation Examples](#emulation-examples) section below for settings known to work well.
+3. Refer to the [Emulation and Flash Cart Examples](#emulation-and-flash-cart-examples) section below for settings known to work well.
 
 ---
 
@@ -70,7 +70,11 @@ Did you actually try them? And did you try this one?
 
 ---
 
-## Emulation Examples
+## Emulation and Flash Cart Examples
+
+### FXPAK Pro / sd2snes
+
+- **SuperFX Speed:** `Fast`
 
 ### RetroArch — Mesen-S Core
 

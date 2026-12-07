@@ -51,10 +51,10 @@ scramspeed	equ	65
 	ELSEIF
 ; --- Mode 1: 30fps ---
 paraSWINGSPD	equ	2
-maxPspeed	equ	42
-medPspeed	equ	33
-minPspeed	equ	10
-pexitbasespeed	equ	25
+maxPspeed	equ	39
+medPspeed	equ	30
+minPspeed	equ	9
+pexitbasespeed	equ	24
 scramspeed	equ	25
 
 	ENDC

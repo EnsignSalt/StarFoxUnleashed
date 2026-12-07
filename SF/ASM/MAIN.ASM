@@ -182,6 +182,8 @@ initgame3d_l ; MARIO chip witchcraft
 	lda	#1 ; Load 1 into A
 	sta.l	m_clrbitmaps ; store A at m_clrbitmaps MARIO chip var
 	jsl	initscreen_l ; Initialize Screen
+	jsl	clronehalf_l ; Clear GSU SRAM bitmap1 (first half) before Frame 1 DMA
+	jsl	clrotherhalf_l ; Clear GSU SRAM bitmap1 (second half) before Frame 1 DMA
 	a8 ; Set A to 8 bit
 	lda	#deg180 ; Load 180 degrees const into A
 	sta	roty ; Store A to Y rotation var

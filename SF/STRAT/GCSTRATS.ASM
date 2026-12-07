@@ -2693,9 +2693,6 @@ pshipcolony_strat
 	s_achase_var		B,outvx+1,svar_byte1,3
 	ENDC
 
-	IFNE	SPEED_MODE
-	s_jmp_notANDframe	#1,.nnext
-	ENDC
 	s_decbne_alvar		B,x,al_sbyte1,.nnext
 	s_set_alvar2alvartab	B,B,B,x,al_sbyte1,x,al_sbyte2,pshipcolonyrot_tab
 	s_set_alvar2alvartab	B,B,B,x,al_sbyte3,x,al_sbyte2,pshipcolonyrot_tab+1
