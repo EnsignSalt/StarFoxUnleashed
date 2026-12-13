@@ -2306,7 +2306,7 @@ sa_max	=	200
 	IFEQ	SPEED_MODE
 	P_WAIT		20
 	ELSEIF
-	P_WAIT		45
+	P_WAIT		52
 	ENDC
 
 	P_TRIGGER	.fadeout,ALWAYS
@@ -2526,12 +2526,12 @@ preturn	P_RETURN
 	P_TRAIL	OFF
 
 	IFEQ	PAL
-	P_WAIT	200
+	P_WAIT	175
 	ELSEIF
 	IFEQ	GERMAN
-	P_WAIT	190
+	P_WAIT	166
 	ELSEIF
-	P_WAIT	170
+	P_WAIT	149
 	ENDC
 	ENDC
 
@@ -2578,7 +2578,7 @@ preturn	P_RETURN
 .carryon	P_LOOP		10,.carryon
 	P_SETVEL	0
 	P_TRAIL		OFF
-	P_WAIT		120
+	P_WAIT		105
 	P_TRAIL	3
 .zoomleft
 	P_ADD		worldx,-150
@@ -2616,7 +2616,7 @@ preturn	P_RETURN
 	P_LOOP		10,.carryon2
 	P_SETVEL	0
 	P_TRAIL		OFF
-	P_WAIT		54
+	P_WAIT		48
 	P_TRAIL		11
 .zoomright
 	P_ADD		worldx,150
@@ -2661,7 +2661,7 @@ preturn	P_RETURN
 	P_NEXT
 .prwait
 	P_TRAIL		OFF
-	P_WAIT		120
+	P_WAIT		105
 	P_SET		rotx,deg22+deg11+2
 	P_SETVEL	-60
 	P_TRAIL		7

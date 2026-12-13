@@ -21,14 +21,14 @@ fudge	=	250
 	IFEQ	SPEED_MODE
 	setalvar	sbyte1,60
 	ELSEIF
-	setalvar	sbyte1,156
+	setalvar	sbyte1,168
 	ENDC
 	mapobj	0000,40,0,-200,imyship_4,shipintro_istrat
 	setalvar.w	sword1,-70
 	IFEQ	SPEED_MODE
 	setalvar	sbyte1,50
 	ELSEIF
-	setalvar	sbyte1,130
+	setalvar	sbyte1,142
 	ENDC
 	mapobj	0000,0000,0,-300,imyship_4,shipintro_istrat
 	setalvar.w	sword1,-100

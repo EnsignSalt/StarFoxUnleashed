@@ -373,7 +373,7 @@ pshipIntoLB1_Istrat
 	s_set_speed	x,#medpspeed
 	s_set_alvar	B,x,al_sbyte1,#deg90/2
 	ELSEIF
-	s_set_speed	x,#medpspeed
+	s_set_speed	x,#33
 	s_set_alvar	B,x,al_sbyte1,#deg90
 	ENDC
 pshipIntoLB1_strat
@@ -386,7 +386,7 @@ pshipIntoLB1_strat
 	s_sub_alvar	B,x,al_rotx,#2
 	ELSEIF
 	s_jmp_notdelay	1,.nspd0
-	s_speedto	x,#minpspeed,1
+	s_speedto	x,#10,1
 .nspd0	s_sub_alvar	B,x,al_rotx,#1
 	ENDC
 	s_decbne_alvar	B,x,al_sbyte1,.nsup
@@ -417,11 +417,11 @@ pshipIntoLB1_strat
 	ELSEIF
 	s_add_alvar		B,x,al_rotz,#4
 	s_jmp_notdelay	1,.nspd1
-	s_speedto	x,#minpspeed,1
+	s_speedto	x,#10,1
 .nspd1	s_add_alvar	B,x,al_rotx,#1
 	s_decbne_alvar	B,x,al_sbyte1,.nsdown
 	s_set_state		x,#2
-	s_set_speed	x,#maxpspeed
+	s_set_speed	x,#42
 	s_set_alvar		B,x,al_Sbyte1,#80
 	ENDC
 	s_set_vartobeobj	boostobj,x
@@ -501,7 +501,11 @@ viewIntoLB1_Istrat
 	s_start_strat
 	s_set_strat	x,viewIntoLB1_strat
 	s_set_alsflag	x,colldisable
+	IFEQ	SPEED_MODE
 	s_set_speed	x,#medpspeed
+	ELSEIF
+	s_set_speed	x,#33
+	ENDC
 	s_set_alvar	B,x,al_sbyte1,#deg90/3
 
 	s_set_alvar	W,x,al_sword1,outdist	; Z offset
@@ -693,7 +697,7 @@ shipintro_Istrat
 	IFEQ	SPEED_MODE
 	s_set_lifecnt	x,#40
 	ELSEIF
-	s_set_lifecnt	x,#104
+	s_set_lifecnt	x,#116
 	ENDC
 	s_setnoremove_behind	x
 shipintro_strat
@@ -747,7 +751,7 @@ viewopening_Istrat
 	IFEQ	SPEED_MODE
 	s_set_alvar		B,x,al_sbyte1,#90
 	ELSEIF
-	s_set_alvar		B,x,al_sbyte1,#235
+	s_set_alvar		B,x,al_sbyte1,#250
 	s_set_alvar		B,x,al_sbyte2,#0
 	s_set_alvar		B,x,al_sbyte3,#0
 	s_set_alvar		B,x,al_sbyte4,#0
@@ -787,7 +791,7 @@ viewopening_strat
 	IFEQ	SPEED_MODE
 	s_set_alvar		B,x,al_sbyte1,#80
 	ELSEIF
-	s_set_alvar		B,x,al_sbyte1,#208
+	s_set_alvar		B,x,al_sbyte1,#245
 	ENDC
 	s_or_var		B,gameflags,#gf_stratdone2
 	s_or_var		B,pshipflags3,#psf3_enginesnd
@@ -826,10 +830,15 @@ viewopening_strat
 	s_brl	.ns1
 .zoom
 	longa
+	lda	player_posz
+	sec
+	sbc	al_worldz,x
+	cmp	#40
+	bmi	.nozoom		; never let camera close within 40 Z of player (prevents view flip / Z-removal)
 	lda	al_sbyte4,x
 	and	#$00ff
 	clc
-	adc	#980		; 10 * 98/256 = 3.828/frame (2.6x scaled vanilla +10)
+	adc	#800		; 800/256 = 3.125/tick: matches 182-tick zoom distance over 198-tick pre-boost
 	pha
 	and	#$00ff
 	a8
@@ -841,6 +850,9 @@ viewopening_strat
 	clc
 	adc	al_worldz,x
 	sta	al_worldz,x
+	a8
+	s_brl	.ns1
+.nozoom
 	a8
 	s_brl	.ns1
 	ENDC
@@ -1311,7 +1323,7 @@ boss7intro_Istrat
 	IFEQ	SPEED_MODE
 	s_set_vecs	x,#0,#5,#15
 	ELSEIF
-	s_set_vecs	x,#0,#2,#7
+	s_set_vecs	x,#0,#2,#6
 	s_set_alvar	B,x,al_sbyte1,#5	; 2.5/f initial vy in halves (5 -> 0)
 	s_set_alvar	B,x,al_sbyte2,#0	; free-running 30fps frame counter
 	ENDC
@@ -1485,7 +1497,7 @@ zaco2intro_Istrat
 	IFEQ	SPEED_MODE
 	s_set_speed	x,#45
 	ELSEIF
-	s_set_speed	x,#20
+	s_set_speed	x,#19
 	ENDC
 	IFNE	RUMBLE
 	s_queue_rumble_table	idle2rumbletab
@@ -1495,7 +1507,7 @@ zaco2intro_Istrat
 	s_set_alvar	B,x,al_sbyte1,#30
 	s_set_alvar	B,x,al_sbyte2,#6	; time until end after near player.
 	ELSEIF
-	s_set_alvar	B,x,al_sbyte1,#68
+	s_set_alvar	B,x,al_sbyte1,#74
 	s_set_alvar	B,x,al_sbyte2,#0	; free-running 30fps cadence counter
 	ENDC
 	set_sound2	x,#3

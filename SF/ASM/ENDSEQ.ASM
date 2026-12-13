@@ -2108,7 +2108,11 @@ intro_l
 	IFNE	RUMBLE
 	s_end_rumble_table
 	ENDC
+	IFEQ	SPEED_MODE
 	lda	#-2
+	ELSEIF
+	lda	#-1
+	ENDC
 	sta	fadedir
 	lda	#11
 	sta	fade

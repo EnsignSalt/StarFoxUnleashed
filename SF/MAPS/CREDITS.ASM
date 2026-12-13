@@ -35,6 +35,14 @@
 	ora	#psf_noctrl!psf_nofire
 	sta	pshipflags
 
+	IFNE	SPEED_MODE
+	lda	#35
+	sta	player_medspeed
+	sta	player_tospeed
+	ldx	playpt
+	sta	al_vel,x
+	ENDC
+
 	end_65816
 
 	mapjsr	actualcreds
@@ -71,7 +79,11 @@
 	ENDC
 
 	IFEQ	PAL
+	IFEQ	SPEED_MODE
 credwait	=	5000
+	ELSEIF
+credwait	=	5295
+	ENDC
 	ELSEIF
 	IFEQ	GERMAN
 credwait	=	4700
@@ -146,7 +158,11 @@ actualcreds
 	textpath	1000,2000,200,3500,sunlit,dsideslip,14,32
 	ENDC
 
+	IFEQ	SPEED_MODE
 	mapwait	9000-31*medpspeed
+	ELSEIF
+	mapwait	9000-31*35+250
+	ENDC
 	maprts
 
 cutcreds

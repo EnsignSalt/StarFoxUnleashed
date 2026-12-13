@@ -25,7 +25,7 @@
 	IFEQ	SPEED_MODE
 	mapwait	246	800
 	ELSEIF
-	mapwait	282
+	mapwait	320
 	ENDC
 
 	start_65816
@@ -78,39 +78,39 @@
 	mapobj	400,-400,-800,2000,zaco_5,zacointro_Istrat
 	mapobj	400,400,-800,2000,zaco_5,zacointro_Istrat
 	ELSEIF
-	; Scaled ~2.2x (+10% slower than 2.0x) to match hardware intro pacing at 30fps
-	mapwait	2235
+	; Scaled ~2.5x to match hardware intro pacing at 30fps
+	mapwait	2550
 
-	mapobj	1126,50,-400,-700,old_type,playerdown2intro_Istrat
-	mapobj	1126,50,-400,-700,old_type,playerdown3intro_Istrat
+	mapobj	1285,50,-400,-700,old_type,playerdown2intro_Istrat
+	mapobj	1285,50,-400,-700,old_type,playerdown3intro_Istrat
 
-	mapobj	medpspeed*12,50,-400,-700,old_type,playerdownintro_Istrat
+	mapobj	medpspeed*14,50,-400,-700,old_type,playerdownintro_Istrat
 	setvarobj	mapvar1
 	mapobj	0000,0,-400,-700,nullshape,playerfireintro_Istrat
 	setalvarptr.w	sword1,mapvar1
 	
 
-	mapwait	2235
+	mapwait	2550
 
 	mapobj	0000,0000,-800,-400,deboss_1,boss7intro_Istrat
 
-	mapwait	8965
-	mapobj	704,-400,-800,2000,zaco_a,zacointro_Istrat
-	mapobj	704,400,-800,2000,zaco_a,zacointro_Istrat
+	mapwait	10220
+	mapobj	800,-400,-800,2000,zaco_a,zacointro_Istrat
+	mapobj	800,400,-800,2000,zaco_a,zacointro_Istrat
 
-	mapobj	475,-400,-800,2000,zaco_5,zacointro_Istrat
-	mapobj	475,400,-800,2000,zaco_5,zacointro_Istrat
-	mapobj	475,-400,-800,2000,zaco_5,zacointro_Istrat
-	mapobj	475,400,-800,2000,zaco_5,zacointro_Istrat
-	mapobj	475,-400,-800,2000,zaco_5,zacointro_Istrat
-	mapobj	475,400,-800,2000,zaco_5,zacointro_Istrat
+	mapobj	540,-400,-800,2000,zaco_5,zacointro_Istrat
+	mapobj	540,400,-800,2000,zaco_5,zacointro_Istrat
+	mapobj	540,-400,-800,2000,zaco_5,zacointro_Istrat
+	mapobj	540,400,-800,2000,zaco_5,zacointro_Istrat
+	mapobj	540,-400,-800,2000,zaco_5,zacointro_Istrat
+	mapobj	540,400,-800,2000,zaco_5,zacointro_Istrat
 
-	mapobj	475,000,-800,2000,zaco_5,zaco2intro_Istrat
+	mapobj	540,000,-800,2000,zaco_5,zaco2intro_Istrat
 
-	mapobj	475,-400,-800,2000,zaco_5,zacointro_Istrat
-	mapobj	475,400,-800,2000,zaco_5,zacointro_Istrat
-	mapobj	475,-400,-800,2000,zaco_5,zacointro_Istrat
-	mapobj	475,400,-800,2000,zaco_5,zacointro_Istrat
+	mapobj	540,-400,-800,2000,zaco_5,zacointro_Istrat
+	mapobj	540,400,-800,2000,zaco_5,zacointro_Istrat
+	mapobj	540,-400,-800,2000,zaco_5,zacointro_Istrat
+	mapobj	540,400,-800,2000,zaco_5,zacointro_Istrat
 	ENDC
 
 

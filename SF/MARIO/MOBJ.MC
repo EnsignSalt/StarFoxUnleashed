@@ -4267,13 +4267,16 @@ mtxclppoly2d
 	mtest	r0
 	beq	mfacelabel2_recache
 	nop
+	bra	mfaceon_tex_n
+	nop
 
 mfaceon_tex
+	lms	r0,[m_fnumpnts]
+mfaceon_tex_n
 	sms	[m_clip2drsp],rsp
 	ibt	r1,#0
 	from	r1
 	romb
-	lms	r0,[m_fnumpnts]
 	mlbra	mtscanstart
 
 mfacelabel_recache

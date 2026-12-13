@@ -68,7 +68,7 @@ playeropening_Istrat
 	IFEQ	SPEED_MODE
 	s_set_var		B,psvar_byte3,#70
 	ELSEIF
-	s_set_var		B,psvar_byte3,#182
+	s_set_var		B,psvar_byte3,#198
 	ENDC
 	s_set_alvar		W,x,al_shape,#Imyship_4
 
@@ -907,7 +907,7 @@ playerIntoLB1a_strat
 	IFEQ	SPEED_MODE
 	s_jmp_Zdistless		x,y,#1785,playerintoLB1_Istrat	
 	ELSEIF
-	s_jmp_Zdistless		x,y,#1695,playerintoLB1_Istrat	
+	s_jmp_Zdistless		x,y,#1680,playerintoLB1_Istrat	
 	ENDC
 	s_jmp		playeronplanet_strat
 

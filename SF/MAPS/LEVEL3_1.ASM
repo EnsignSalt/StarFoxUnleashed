@@ -8,12 +8,17 @@ level3_1
 	IFEQ	SPEED_MODE
 	setvar.b	scramble,50
 	ELSEIF
-	setvar.b	scramble,130
+	setvar.b	scramble,142
 	ENDC
 
 	mapjsr	map1_1a ; Jump to SCRAMBLE map
 
+	IFNE	SPEED_MODE
+	setvar.b	fade,15
+	setvar.b	fadedir,-3
+	ELSEIF
 	setfadedown
+	ENDC
 	waitfadefin
 
 	ENDC
