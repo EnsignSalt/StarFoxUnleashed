@@ -65,6 +65,12 @@
 	extern	ELASER2A
 	extern	ELASER2
 	extern	ELASER2_S2
+	IFNE	UNIFIED_BUILD
+	extern	WELASER2_FAST
+	extern	ELASER2A_FAST
+	extern	ELASER2_FAST
+	extern	ELASER2_FAST_S2
+	ENDC
 	extern	SMARK
 	extern	MMARK
 	extern	LMARK

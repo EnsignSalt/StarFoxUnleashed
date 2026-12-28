@@ -186,6 +186,17 @@ set_bg3	macro
 	sta	trans_flag
 	endm
 
+bg5sel	MACRO	id
+	IFNE	HIRES_512X384
+	lda	#BG5_ID_\1
+	sta.l	h5_bg2_id
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda	#BG4_ID_\1
+	sta.l	m4_bg2_id
+	ENDC
+	ENDM
+
 ;------------------------------------------------------------------------
 bg2chr	MACRO	name[,start,len]
 addr	=	vchr_logback

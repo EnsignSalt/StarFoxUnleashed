@@ -542,7 +542,15 @@ init_strats_l
 	s_set_aldata	y,#255,#0
 	s_copy_pos		y,x
 	s_set_alvar		W,y,al_worldx,#-270
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_widescreen
+	beq	.go_y1_43
+	s_add_alvar		W,y,al_worldy,#220
+	bra	.go_y1_ok
+.go_y1_43
+	ENDC
 	s_add_alvar		W,y,al_worldy,#120
+.go_y1_ok
 	s_add_alvar		W,y,al_worldz,#3400	;800
 .nob
 	s_make_obj		#oversh,.nober
@@ -551,7 +559,15 @@ init_strats_l
 	s_set_aldata	y,#255,#0
 	s_copy_pos		y,x
 	s_set_alvar		W,y,al_worldx,#270
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_widescreen
+	beq	.go_y2_43
+	s_add_alvar		W,y,al_worldy,#220
+	bra	.go_y2_ok
+.go_y2_43
+	ENDC
 	s_add_alvar		W,y,al_worldy,#120
+.go_y2_ok
 	s_add_alvar		W,y,al_worldz,#3400	;800
 .nober
 	phx
@@ -2399,7 +2415,9 @@ pelaser2die_Istrat
 	s_start_strat
 	s_setnoremove_behind	x
 	dec			numplasers
-	s_jmp			elaser2die_Istrat
+	s_set_alvar		W,x,al_ptr,#0
+	s_set_expstrat		x,elaser2die_strat
+	s_jmp			elaser2die_strat
 
 
 playerbeamdie_Istrat
@@ -3765,8 +3783,11 @@ calcbgscroll_l
 	clc
 	adc		bg2Yscroll
 	and		#511
+	cmp		bg2scroll
+	beq		.same_bg2scroll
 	sta		bg2scroll
 	stz		lastrot
+.same_bg2scroll
 
 	lda		outvy
 	sec
@@ -3824,7 +3845,15 @@ gameoverinit_l
 	s_set_aldata	y,#255,#0
 	s_copy_pos		y,x
 	s_set_alvar		W,y,al_worldx,#-270
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_widescreen
+	beq	.go_y1_43
+	s_add_alvar		W,y,al_worldy,#220
+	bra	.go_y1_ok
+.go_y1_43
+	ENDC
 	s_add_alvar		W,y,al_worldy,#120
+.go_y1_ok
 	s_add_alvar		W,y,al_worldz,#3400	;800
 .nob
 	s_make_obj		#oversh,.nober
@@ -3833,7 +3862,15 @@ gameoverinit_l
 	s_set_aldata	y,#255,#0
 	s_copy_pos		y,x
 	s_set_alvar		W,y,al_worldx,#270
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_widescreen
+	beq	.go_y2_43
+	s_add_alvar		W,y,al_worldy,#220
+	bra	.go_y2_ok
+.go_y2_43
+	ENDC
 	s_add_alvar		W,y,al_worldy,#120
+.go_y2_ok
 	s_add_alvar		W,y,al_worldz,#3400	;800
 .nober
 

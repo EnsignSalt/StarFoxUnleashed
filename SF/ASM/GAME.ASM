@@ -508,6 +508,9 @@ muls816log2
 ; Signed 16x8->16 fixed-point multiply via PPU Mode 7 multiplier ($211B/$211C -> $2134-$2136):
 ; m4:m5 = trunc((m1:m2 * m3) / 128), exact wrmpy parity. Caller must be A8 with DB=0/$80.
 muls816log16_l
+	IFNE	HALF_RES_30FPS
+	jml	hr_muls816log16_l
+	ELSEIF
 	php
 	sei
 	lda	m1
@@ -534,6 +537,7 @@ muls816log16_l
 	plp			; restores A8 + original I flag
 	shorta
 	rtl
+	ENDC
 muls816log16
 	jsl	muls816log16_l
 	rts

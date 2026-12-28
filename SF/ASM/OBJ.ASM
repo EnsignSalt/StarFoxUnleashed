@@ -21,6 +21,10 @@
 ;*                                                                         *
 ;***************************************************************************
 
+	IFNE	SINGLE_VBLANK_DMA
+	PUBLIC	mshowgrid_l
+	ENDC
+
 init3d2
 	php
 	bra	init3d1
@@ -373,6 +377,11 @@ projectlog_l
 	mov	pr,ys
 	add	vanishy,ys,ys
 	sub	vanishx,ys,ys
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	jsl	projectlog_zoom_l
+	ENDC
+	ENDC
 	rtl
 
 
@@ -742,27 +751,6 @@ mshowgrid_l
 	sec
 	sbc	viewposy
 	sta.l	m_pxy
-
-	lda	viewposx
-	and	#~mgridand
-	ifne	mgridshift+mgrcolshift-1
-	rept	mgridshift+mgrcolshift-1
-	lsr	a
-	endr
-	endc
-	a8
-	sta.l	m_gridx
-
-	a16
-	lda	viewposz
-	and	#~mgridand
-	ifne	mgridshift+mgrcolshift-1
-	rept	mgridshift+mgrcolshift-1
-	lsr	a
-	endr
-	endc
-	a8
-	sta.l	m_gridz
 
 	ai8
 

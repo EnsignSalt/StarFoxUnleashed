@@ -134,6 +134,21 @@ initgame_l ; Initialize game
 	stz	clr_half2_async
 	lda	#0
 	sta.l	m_clrhalf2_done
+	IFNE	UNIFIED_BUILD
+	sta.l	ws_intro_vscale
+	sta.l	ws_title_vscale
+	sta.l	ws_title_pal_dirty
+	sta.l	ws_go_vscale
+	ENDC
+	IFNE	INTERP_60FPS
+	sta.l	interp_valid
+	sta.l	interp_midframe
+	sta.l	interp_cur_idx
+	sta.l	interp_stepacc
+	sta.l	interp_prev_frames
+	lda	#1
+	sta.l	interp_last_fc
+	ENDC
 
 	ldx	#31
 .clrn3dc
@@ -182,8 +197,33 @@ initgame3d_l ; MARIO chip witchcraft
 	lda	#1 ; Load 1 into A
 	sta.l	m_clrbitmaps ; store A at m_clrbitmaps MARIO chip var
 	jsl	initscreen_l ; Initialize Screen
+	IFNE	SRAM_DB
+	IFNE	UNIFIED_BUILD
+	a8
+	lda.l	w_fullres
+	bne	.ig3d_clrdone
+	ENDC
+	a16
+	lda	#bitmap2
+	sta.l	m_drawmap
+	a8
+	lda	#mclrfull_db>>16
+	ldx	#mclrfull_db&WM
+	jsl	runmario_l
+	a16
+	lda	#bitmap1
+	sta.l	m_drawmap
+	a8
+	lda	#mclrfull_db>>16
+	ldx	#mclrfull_db&WM
+	jsl	runmario_l
+	IFNE	UNIFIED_BUILD
+.ig3d_clrdone
+	ENDC
+	ELSEIF
 	jsl	clronehalf_l ; Clear GSU SRAM bitmap1 (first half) before Frame 1 DMA
 	jsl	clrotherhalf_l ; Clear GSU SRAM bitmap1 (second half) before Frame 1 DMA
+	ENDC
 	a8 ; Set A to 8 bit
 	lda	#deg180 ; Load 180 degrees const into A
 	sta	roty ; Store A to Y rotation var
@@ -415,6 +455,13 @@ gameover_l	; Game over screen
 
 	a8 ; set A to 8 bit
 	stz	bg2vofsoverride ; Store 0 at bg2vofsoverride var
+	IFNE	UNIFIED_BUILD
+	lda	#0
+	sta.l	ws_go_vscale
+	lda	hdmaen_gc
+	and	#~hdmaf_bg2vofs
+	sta	hdmaen_gc
+	ENDC
 	lda	#1 ; Load 1 into A
 	sta	defaulttrain ; Store A at defaulttrain var
 	lda	#1 ; Load 1 into a
@@ -428,6 +475,9 @@ end_game_seq ; Stuff to do with Game End Demo?
 	a8i16 ; Set A to 8 bit and X/Y to 16 bit
 	lda	#0 ; Load 0 into A
 	sta.l	m_meters ; Store A at m_meters variable (hide meters)
+	IFNE	HALF_RES_30FPS
+	jsl	hr_switch_to_192_l
+	ENDC
 
 	ifeq	1 ; Start conditional: If 1 = 0 (commented out code)
 	lda	#100 ; Load 100 into A
@@ -559,8 +609,8 @@ stagescore	a16 ; Set A to 16 bit
 	a16 ; Set A to 16 bit
 	pla ; Pull A from stack
 	pha ; Push A from stack
-	cmp	#15 ; Compare A with 15
-	bcs	.nnn ; branch to .nnn sublabel if A > 15
+	cmp	#20 ; Compare A with 20
+	bcs	.nnn ; branch to .nnn sublabel if A >= 20
 	a8 ; Set A to 8 bit
 	lda	#-1 ; Load -1 into A
 	sta	fadedir ; Store at fadedir var
@@ -581,6 +631,16 @@ stagescore	a16 ; Set A to 16 bit
 	sta	mapbank ; Store A at map bank var
 	stx	mapptr ; Store X at map ptr var
 	jsl	initgame_l ; Initialize game
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_mode_active
+	beq	.cred_nohr
+	jsl	setcharmapfox_l
+.cred_nohr
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	jsl	setcharmapfox_l
+	ENDC
+	ENDC
 	stz	levelfinished ; Store 0 to level finished flag
 .lp3	jsl	setblack_l ; Go to set screen to black subroutine
 	jsl	transfer_l ; Go to transfer loop subroutine
@@ -856,7 +916,15 @@ calctotalscore	stz	tpa		;add all special perc and print it *100
 
 ; Position for "TOTAL SCORE" text
 totalxpos	equ	500
+	IFNE	MODE3_256X224_8BPP
+	IFNE	ZOOM_FOCAL_SCALE
+totalypos	equ	540
+	ELSEIF
 totalypos	equ	750
+	ENDC
+	ELSEIF
+totalypos	equ	750
+	ENDC
 totalzpos	equ	3600
 
 maketotalscore2
@@ -1086,11 +1154,35 @@ makeendobj2	sta	kval1
 
 ;----------------------------------------------------------------------------------------------
 nametxt	dw	peppytxt&WM,falcotxt&WM,slippytxt&WM ; Name text for Peppy, Falco, and Slippy
+	IFNE	UNIFIED_BUILD
+namepos	dw	15,96,173 ; Screen positions for names (add +16 when w_fullres != 0)
+deadnamepos	dw	11,91,170 ; Screen positions for "IS DOWN" text
+namegfxpos	db	2,11*8 ; Position for Peppy name gfx (+2 col, +16 y when w_fullres != 0)
+	db	12,11*8 ; Position for Falco name gfx
+	db	22,11*8 ; Position for Slippy name gfx
+	ELSEIF
+	IFNE	FULL_RES_256X224
+namepos	dw	31,112,189
+deadnamepos	dw	27,107,186
+namegfxpos	db	4,13*8
+	db	14,13*8
+	db	24,13*8
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+namepos	dw	31,112,189
+deadnamepos	dw	27,107,186
+namegfxpos	db	4,11*8
+	db	14,11*8
+	db	24,11*8
+	ELSEIF
 namepos	dw	15,96,173 ; Screen positions for names
 deadnamepos	dw	11,91,170 ; Screen positions for "IS DOWN" text if teammate(s) are down
 namegfxpos	db	2,11*8 ; Position for Peppy name gfx
 	db	12,11*8 ; Position for Falco name gfx
 	db	22,11*8 ; Position for Slippy name gfx
+	ENDC
+	ENDC
+	ENDC
 
 calcstageperc	php ; Push processor status to stack
 	; take 7% of total killed for every teammate alive and add to total killed
@@ -1143,6 +1235,17 @@ end_level_seq	ai16 ; Set A/X/Y to 16 bit
 	lda	levelfinished ; Load level finished flag into A
 	cmp	#le_endofgame ; Compare A with end of game var
 	lbeq	finis1 ; Long branch to finis1 if comparison is equal
+	IFNE	HALF_RES_30FPS
+	jsl	hr_switch_to_192_l
+	ENDC
+	IFNE	UNIFIED_BUILD
+	a8
+	lda.l	opt_widescreen
+	beq	.els_nows
+	jsl	ws_eol_vscale_init_l
+.els_nows
+	ai16
+	ENDC
 
 
 ;  what ALCS used are...
@@ -1167,17 +1270,54 @@ printspeclp
 	jsl	transfer_l ; Go to transfer loop subroutine
 
 	ai16 ; Set A/X/Y to 16 bit
+	IFNE	UNIFIED_BUILD
+	lda	#16
+	ldy	#44-4
+	jsr	u_set_mxy_fr
+	lda	#totalscoretxt&WM
+	sta.l	m_txtdata
+	call_mario	mprintstr
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	clrmes	totalscoretxt,32,60-4	;total score
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	clrmes	totalscoretxt,32,44-4	;total score (256x192 centered)
+	ELSEIF
 	clrmes	totalscoretxt,16,44-4	;total score
+	ENDC
+	ENDC
+	ENDC
 
 	a16 ; set A to 16 bit
 	jsr	calctotalscore ; Get total score
 	lda	tpa ; Load tpa var into A
 	sta.l	m_z1 ; Store A at MARIO chip Z var
 
+	IFNE	UNIFIED_BUILD
+	lda	#176
+	ldy	#39
+	jsr	u_set_mxy_fr
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	lda	#192
+	sta.l	m_x1
+	lda	#55
+	sta.l	m_y1
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	lda	#192
+	sta.l	m_x1
+	lda	#39
+	sta.l	m_y1
+	ELSEIF
 	lda	#176 ; Load 176 into A
 	sta.l	m_x1 ; Store A (Long) at MARIO chip X var
 	lda	#39 ; Load 39 into A
 	sta.l	m_y1 ; Store A (Long) at MARIO chip Y var
+	ENDC
+	ENDC
+	ENDC
 	;this subtracts 8 from x1 if >=100 and adds 8 if <10
 	call_mario mprtperc	; Tell MARIO chip to print percentage?
 
@@ -1189,7 +1329,24 @@ printspeclp
 	dec	a ; Decrement A
 	bne	.graph ; branch to .graph if A != 9
 
+	IFNE	UNIFIED_BUILD
+	lda	#16
+	ldy	#24
+	jsr	u_set_mxy_fr
+	lda	#bonustxt&WM
+	sta.l	m_txtdata
+	call_mario	mprintstr
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	clrmes	bonustxt,32,40 ;print 'bonus...'
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	clrmes	bonustxt,32,24 ;print 'bonus...' (256x192 centered)
+	ELSEIF
 	clrmes	bonustxt,16,24 ;print 'bonus...'
+	ENDC
+	ENDC
+	ENDC
 
 	lda	plotx1
 	lbeq	.doneg
@@ -1219,6 +1376,60 @@ printspeclp
 	ENDC
 	sta	plotx1
 .nc
+	IFNE	UNIFIED_BUILD
+	lda	#16
+	ldy	#24
+	jsr	u_set_mxy_fr
+	lda	#scoretxt&WM
+	sta.l	m_txtdata
+	call_mario	mprintstr
+	lda	#60
+	ldy	#24
+	jsr	u_set_mxy_fr
+	lda	cla1
+	sta.l	m_xp2
+	call_mario	mshowpercgraph
+	lda	#176
+	ldy	#24
+	jsr	u_set_mxy_fr
+	lda.l	m_y1
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	clrmes	scoretxt,32,40
+
+	lda	#76
+	sta.l	m_x1
+
+	lda	#40
+
+	sta.l	m_y1
+	lda	cla1
+	sta.l	m_xp2
+	call_mario	mshowpercgraph
+
+	lda	#192
+	sta.l	m_x1
+
+	lda	#40
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	clrmes	scoretxt,32,24
+
+	lda	#76
+	sta.l	m_x1
+
+	lda	#24
+
+	sta.l	m_y1
+	lda	cla1
+	sta.l	m_xp2
+	call_mario	mshowpercgraph
+
+	lda	#192
+	sta.l	m_x1
+
+	lda	#24
+	ELSEIF
 	clrmes	scoretxt,16,24
 
 	lda	#60
@@ -1235,6 +1446,9 @@ printspeclp
 	sta.l	m_x1
 
 	lda	#24
+	ENDC
+	ENDC
+	ENDC
 
 	sta.l	m_y1
 	lda	cla1
@@ -1298,6 +1512,155 @@ printspeclp
 
 ;----------------
 	a16
+	IFNE	UNIFIED_BUILD
+	IFEQ	GERMAN
+	lda	#48
+	ELSEIF
+	lda	#16
+	ENDC
+	ldy	#69
+	jsr	u_set_mxy_fr
+	lda	#teamtxt&WM
+	sta.l	m_txtdata
+	call_mario	mprintstr
+	lda	#11
+	ldy	#136
+	jsr	u_set_mxy_fr
+	lda.l	m_x1
+	sta	ktpx
+	ldx	#0
+	ldy	#0
+.lp
+	longa
+	lda	ktpx
+	phy
+	ldy	#136
+	jsr	u_set_mxy_fr
+	ply
+	lda	ktpx
+	sta.l	m_x1
+	lda.w	friends_hp,y
+	and	#$ff
+	sta.l	m_z1
+	phx
+	a8
+	lda	#mshowteammate>>16
+	ldx	#mshowteammate&WM
+	jsl	runmario_l
+	plx
+
+	phx
+	a16
+	lda.l	m_z1
+	beq	.dead
+	lda.l	namepos,x
+	phy
+	ldy	#150
+	jsr	u_set_mxy_fr
+	ply
+	lda.l	nametxt,x
+	sta.l	m_txtdata
+	a8
+	lda	#mprintstr>>16
+	ldx	#mprintstr&WM
+	jsl	runmario_l
+	bra	.notdead
+.dead
+	longa
+	lda.l	namepos,x
+	phy
+	ldy	#137
+	jsr	u_set_mxy_fr
+	ply
+	lda.l	nametxt,x
+	sta.l	m_txtdata
+	a8
+	lda	#mprintstr>>16
+	ldx	#mprintstr&WM
+	jsl	runmario_l
+	a16
+	plx
+	phx
+	lda.l	deadnamepos,x
+	phy
+	ldy	#151
+	jsr	u_set_mxy_fr
+	ply
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	IFEQ	GERMAN
+	clrmes	teamtxt,64,85
+	ELSEIF ; german = 1
+	clrmes	teamtxt,32,85
+	ENDC
+
+	ldx	#0
+	ldy	#0
+	lda	#27
+	sta.l	m_x1
+	sta	ktpx
+.lp
+	longa
+	lda	#152
+	sta.l	m_y1
+	lda.w	friends_hp,y
+	and	#$ff
+	sta.l	m_z1
+	phx
+	a8
+	lda	#mshowteammate>>16
+	ldx	#mshowteammate&WM
+	jsl	runmario_l
+	plx
+
+	phx
+	a16
+	lda.l	m_z1
+	beq	.dead
+	lda.l	namepos,x
+	sta.l	m_x1
+	lda	#166
+	sta.l	m_y1
+	lda.l	nametxt,x
+	sta.l	m_txtdata
+	a8
+	lda	#mprintstr>>16
+	ldx	#mprintstr&WM
+	jsl	runmario_l
+	bra	.notdead
+.dead
+	longa
+	lda.l	namepos,x
+	sta.l	m_x1
+	lda	#153
+	sta.l	m_y1
+	lda.l	nametxt,x
+	sta.l	m_txtdata
+	a8
+	lda	#mprintstr>>16
+	ldx	#mprintstr&WM
+	jsl	runmario_l
+	a16
+	plx
+	phx
+	lda.l	deadnamepos,x
+	sta.l	m_x1
+	lda	#167
+	sta.l	m_y1
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	IFEQ	GERMAN
+	clrmes	teamtxt,64,69		;print "shield of team mate" (256x192 centered)
+	ELSEIF ; german = 1
+	clrmes	teamtxt,32,69		;print "shield of team mate"
+	ENDC
+
+	ldx	#0
+	ldy	#0
+	lda	#27			;position (256px centered under portraits)
+	sta.l	m_x1
+	sta	ktpx
+	ELSEIF
 	IFEQ	GERMAN
 	clrmes	teamtxt,48,69		;print "shield of team mate"
 	ELSEIF ; german = 1
@@ -1309,6 +1672,7 @@ printspeclp
 	lda	#11			;position
 	sta.l	m_x1
 	sta	ktpx
+	ENDC
 .lp
 	longa
 	lda	#136
@@ -1357,6 +1721,8 @@ printspeclp
 	sta.l	m_x1
 	lda	#151
 	sta.l	m_y1
+	ENDC
+	ENDC
 	lda	#deadtxt&WM
 	sta.l	m_txtdata
 	a8
@@ -1368,9 +1734,30 @@ printspeclp
 	phx
 
 	lda.l	namegfxpos,x
+	IFNE	UNIFIED_BUILD
+	pha
+	lda.l	w_fullres
+	beq	.u_ng_192
+	pla
+	clc
+	adc	#2
+	sta.l	m_bigx
+	lda.l	namegfxpos+1,x
+	clc
+	adc	#16
+	sta.l	m_bigy
+	bra	.u_ng_ok
+.u_ng_192
+	pla
 	sta.l	m_bigx
 	lda.l	namegfxpos+1,x
 	sta.l	m_bigy
+.u_ng_ok
+	ELSEIF
+	sta.l	m_bigx
+	lda.l	namegfxpos+1,x
+	sta.l	m_bigy
+	ENDC
 	lda	#0
 	sta.l	m_bigx+1
 	sta.l	m_bigy+1
@@ -1400,7 +1787,48 @@ printspeclp
 .writeit
 	sta.l	m_faceptr
 
+	IFNE	UNIFIED_BUILD
+	a8
+	lda.l	hr_mode_active
+	beq	.sc_u_chkfr
+	a16
+	call_mario	mcopyface_hr
+	bra	.sc_face_done
+.sc_u_chkfr
+	lda.l	w_fullres
+	beq	.sc_u_192
+	a16
+	call_mario	mcopyface_obj
+	bra	.sc_face_done
+.sc_u_192
+	a16
 	call_mario	mcopyface
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	a8
+	lda.l	hr_mode_active
+	beq	.sc_192_f
+	a16
+	call_mario	mcopyface_hr
+	bra	.sc_face_done
+.sc_192_f
+	a16
+	ENDC
+	IFNE	FULL_RES_256X224
+	call_mario	mcopyface_obj
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	call_mario	mcopyface_m3
+	ELSEIF
+	IFNE	HIRES_512X384
+	call_mario	mcopyface_h5
+	ELSEIF
+	call_mario	mcopyface
+	ENDC
+	ENDC
+	ENDC
+	ENDC
+.sc_face_done
 
 	plx
 	a16
@@ -1428,6 +1856,9 @@ printspeclp
 	jsl	transfer_l
 	bra	.wait
 .exit
+	IFNE	UNIFIED_BUILD
+	jsl	ws_eol_vscale_off_l
+	ENDC
 	stz	onecredspr
 	rts
 
@@ -1468,15 +1899,41 @@ bonertab	dw	2100,1900,1700,1500,1300,1100,900,700,500,300,100,0
 dopause	php
 	a8i16
 	lda	doingwipe
-	bne	.nop
+	lbne	.nop
 	lda	stayblack
 	cmp	#-1
-	bne	.nop
+	lbne	.nop
 	lda	#se_pauseon
 	sta	pausesnd
 	jsl	transfer_l		;transfer bitmap, do strats etc.
 	jsr	printpause
+	IFNE	UNIFIED_BUILD
+	a8
+	lda.l	w_fullres
+	beq	.dp_norm_tr
+	inc	freezestrats
+	jsl	transfer_l
+	a8
+	dec	freezestrats
+	bra	.dp_tr_done
+.dp_norm_tr
+	jsl	transfer_l
+.dp_tr_done
+	ELSEIF
+	IFNE	INTERP_60FPS
+	IFEQ	HALF_RES_30FPS
+	a8
+	inc	freezestrats
+	jsl	transfer_l		;DMA "PAUSED" frame without Frame A overwrite or extra strat tick
+	a8
+	dec	freezestrats
+	ELSEIF
 	jsl	transfer_l		;transfer bitmap, do strats etc.
+	ENDC
+	ELSEIF
+	jsl	transfer_l		;transfer bitmap, do strats etc.
+	ENDC
+	ENDC
 	IFNE	msu1!msuvoice
 	LDA	#audiostate_none
 	STA	msu_control
@@ -1506,6 +1963,9 @@ dopause	php
 	stz	contl0
 	stz	cont0l
 	stz	contl0l
+	IFNE	HALF_RES_30FPS
+	jsl	hr_clearpause_l
+	ENDC
 	lda	#se_pauseoff
 	sta	pausesnd
 .nop	plp
@@ -1513,7 +1973,47 @@ dopause	php
 
 
 printpause	ai16
+	IFNE	HALF_RES_30FPS
+	a8
+	lda.l	hr_mode_active
+	beq	.pp_192
+	jsl	hr_printpause_l
+	ai16
+	rts
+.pp_192
+	a16
+	ENDC
 
+	IFNE	UNIFIED_BUILD
+	IFEQ	GERMAN
+	lda	#90
+	ELSEIF
+	lda	#90+4
+	ENDC
+	ldy	#90
+	jsr	u_set_mxy_fr
+	lda.l	m_y1
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	IFEQ	GERMAN ; german = 0
+	lda	#90+16
+	ELSEIF ; german = 1
+	lda	#90+4+16
+	ENDC
+
+	sta.l	m_x1
+	lda	#90+16
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	IFEQ	GERMAN ; german = 0
+	lda	#90+16
+	ELSEIF ; german = 1
+	lda	#90+4+16
+	ENDC
+
+	sta.l	m_x1
+	lda	#90
+	ELSEIF
 	IFEQ	GERMAN ; german = 0
 	lda	#90 ; x value (in pixels)
 	ELSEIF ; german = 1
@@ -1522,6 +2022,9 @@ printpause	ai16
 
 	sta.l	m_x1
 	lda	#90 ; y value (in pixels)
+	ENDC
+	ENDC
+	ENDC
 	sta.l	m_y1
 	lda	#pausetxt&WM ; loads predefined pausetxt 
 	sta.l	m_txtdata
@@ -1530,6 +2033,30 @@ printpause	ai16
 	ldx	#mprintstr&WM	; } all this prints the text to the screen
 	jsl	runmario_l		; }
 	rts
+
+	IFNE	UNIFIED_BUILD
+; Compact helper: store A -> m_x1, Y -> m_y1 (adding +16 to both when w_fullres != 0).
+; Entry/Exit: a16i16, X preserved, Y clobbered.
+	longa
+	longi
+u_set_mxy_fr
+	sta.l	m_x1
+	tya
+	sta.l	m_y1
+	lda.l	w_fullres
+	and	#$00ff
+	beq	.usmf_done
+	lda.l	m_x1
+	clc
+	adc	#16
+	sta.l	m_x1
+	lda.l	m_y1
+	clc
+	adc	#16
+	sta.l	m_y1
+.usmf_done
+	rts
+	ENDC
 
 halfbg23	php
 	a8i16
@@ -1641,6 +2168,9 @@ dogameframe	php
 
 
 initscreen_l
+	IFNE	UNIFIED_BUILD
+	jml	initscreen_unified_l
+	ELSEIF
 	ai8
 
 	disable
@@ -1654,11 +2184,76 @@ initscreen_l
 	lda	timeupr		;clear IRQ's
 	a16
 	lda.l	m_sfr
+	a8
 
 
-;Set Mario Chip for 16 colours 192 pixel high
+;Set Mario Chip for 16 colours 192 pixel high (or 128px half-res when HALF_RES_30FPS=1)
+	IFNE	UNIFIED_BUILD
+	jsl	initscreen_mode_pre_l
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	lda	#gamemdm_full
+	sta	mario_draw_mode
+	lda	#1
+	sta.l	m_fullres
+	sta.l	w_fullres
+	lda	#0
+	sta.l	m_fullres+1
+	sta.l	w_fullres+1
+	IFNE	ZOOM_FOCAL_SCALE
+	sta.l	m_ztabbank+1
+	lda	#ztab_zoom_bank
+	sta.l	m_ztabbank
+	ENDC
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	lda	#gamemdm_m3
+	sta	mario_draw_mode
+	lda	#1
+	sta.l	m_mode3
+	sta.l	w_mode3
+	lda	#0
+	sta.l	m_mode3+1
+	sta.l	w_mode3+1
+	IFNE	ZOOM_FOCAL_SCALE
+	sta.l	m_ztabbank+1
+	lda	#ztab_zoom_bank
+	sta.l	m_ztabbank
+	ENDC
+	ELSEIF
+	IFNE	HIRES_512X384
+	lda	#gamemdm_h5
+	sta	mario_draw_mode
+	lda	#1
+	sta.l	m_hires
+	sta.l	w_hires
+	lda	#0
+	sta.l	m_hires+1
+	sta.l	w_hires+1
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	lda	#gamemdm_half
+	sta	mario_draw_mode
+	lda	#0
+	sta.l	m_halfres+1
+	IFNE	HALF_RES_WIDE
+	IFNE	ZOOM_FOCAL_SCALE
+	sta.l	m_ztabbank+1
+	lda	#ztab_zoom_bank
+	sta.l	m_ztabbank
+	ENDC
+	ENDC
+	lda	#1
+	sta.l	m_halfres
+	sta.l	hr_mode_active
+	ELSEIF
 	lda	#gamemdm
 	sta	mario_draw_mode
+	ENDC
+	ENDC
+	ENDC
+	ENDC
+	ENDC
 
 ;clear video RAM
 	screen_off
@@ -1681,7 +2276,30 @@ initscreen_l
 ;Set screen to blank chars
 	lda	#vsc_base1
 	sta	vmaddl
+	IFNE	UNIFIED_BUILD
+	a8
+	lda.l	hr_wide_active
+	bne	.is_blk_hrw
+	lda.l	hr_mode_active
+	bne	.is_blk_hr96
+	a16
 	lda	#gamenum_col*gamenum_row+1
+	bra	.is_blk_go
+.is_blk_hrw
+	a16
+	lda	#hrNum_col_100*marioNum_row_100+1
+	bra	.is_blk_go
+.is_blk_hr96
+	a16
+	lda	#hrNum_col_96*marioNum_row_96+1
+.is_blk_go
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	lda	#hrNum_col*marioNum_row+1
+	ELSEIF
+	lda	#gamenum_col*gamenum_row+1
+	ENDC
+	ENDC
 	ldx	#1024
 .cl	sta	vmdatal
 	dex
@@ -1699,7 +2317,15 @@ initscreen_l
 	stx	vmap2
 	ldx	#bitmap1
 	stx	drawmap
+	IFNE	SRAM_DB
+	a16
+	lda	#bitmap1
+	sta.l	m_drawmap
+	a8
+	ldx	#bitmap2
+	ELSEIF
 	ldx	#bitmap1
+	ENDC
 	stx	showmap
 	lda	drawmap+1		;set mario draw base
 	lsr	a
@@ -1715,7 +2341,21 @@ initscreen_l
 	ora	#(vchr_physback>>12)<<4
 	sta	bg12nba
 
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_mode_active
+	beq	.is_obj_std
+	lda	#$1b
+	bra	.is_obj_set
+.is_obj_std
 	lda	#3
+.is_obj_set
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	lda	#$1b
+	ELSEIF
+	lda	#3
+	ENDC
+	ENDC
 	sta	objsel
 
 ;Set bg screen base address'
@@ -1734,6 +2374,16 @@ initscreen_l
 	jsl	setpal_l
 	jsl	init_sprites_l
 	dmacgram	0,128,spritepal,256
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_mode_active
+	beq	.is_nocomm
+	jsl	hr_comm_init_l
+.is_nocomm
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	jsl	hr_comm_init_l
+	ENDC
+	ENDC
 
 ;Set window logic, position, size.
 	stz	w12sel
@@ -1796,7 +2446,39 @@ initscreen_l
 	sta	ch4atbank
 	stz	ch4databank
 
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_mode_active
+	beq	.is_nohdma6
+	lda	#%010		;bg1vofs 2:1 HDMA stretch
+	sta	ch6params
+	lda	#bg1vofs&$ff
+	sta	ch6addrb
+	ldx	#hr_hdma_bg1vofs&WM
+	stx	ch6addra1tl
+	lda	#hr_hdma_bg1vofs>>16
+	sta	ch6atbank
+	stz	ch6databank
+	lda	#%01011110
+	bra	.is_sethdma
+.is_nohdma6
 	lda	#%11110
+.is_sethdma
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	lda	#%010		;bg1vofs 2:1 HDMA stretch
+	sta	ch6params
+	lda	#bg1vofs&$ff
+	sta	ch6addrb
+	ldx	#hr_hdma_bg1vofs&WM
+	stx	ch6addra1tl
+	lda	#hr_hdma_bg1vofs>>16
+	sta	ch6atbank
+	stz	ch6databank
+	lda	#%01011110
+	ELSEIF
+	lda	#%11110
+	ENDC
+	ENDC
 	sta	hdmaen_gc
 
 	ldx	#xhdma_bg2hofs1&WM
@@ -1820,8 +2502,34 @@ initscreen_l
 
 ;Enable key pad reading + hdma tables (includes inidisp)
 	a8
+	IFNE	UNIFIED_BUILD
+	lda.l	w_fullres
+	beq	.is_vt_notfr
+	jsl	initgame_fullres_l
+	bra	.is_vt_done
+.is_vt_notfr
+	lda.l	hr_wide_active
+	beq	.is_vt_192
+	ldx	#gameVW_Pos_hrw
+	stx	vtimel
+	bra	.is_vt_done
+.is_vt_192
+	ldx	#gameVW_Pos_192
+	stx	vtimel
+.is_vt_done
+	ELSEIF
 	ldx	#gamevw_pos
 	stx	vtimel
+	IFNE	FULL_RES_256X224
+	jsl	initgame_fullres_l
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	jsl	initgame_m3_l
+	ENDC
+	IFNE	HIRES_512X384
+	jsl	initgame_h5_l
+	ENDC
+	ENDC
 	ldx	#0
 	stx	htimel
 
@@ -1859,19 +2567,97 @@ initscreen_l
 
 	enable
 	rtl
+	ENDC
 
 
 
 setcharmapfrommap_l
 	php
 	disable
+	IFNE	UNIFIED_BUILD
+	a8
+	lda.l	opt_hr
+	beq	.scfm_u_chkfr
+	lda.l	hr_mode_active
+	bne	.scfm_u_game
+	jsl	setcharmapfox_l
+	bra	.scfm_done
+.scfm_u_chkfr
+	lda.l	opt_fr256
+	beq	.scfm_u_game
+	lda.l	w_fullres
+	bne	.scfm_u_game
+	jsl	setcharmapfox_l
+	bra	.scfm_done
+.scfm_u_game
 	jsl	setcharmapgame_l
+.scfm_done
 	enable
 	plp
 	rtl
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	a8
+	lda.l	hr_mode_active
+	bne	.scfm_hr
+	jsl	setcharmapfox_l
+	bra	.scfm_done
+.scfm_hr
+	ENDC
+	IFNE	FULL_RES_256X224
+	a8
+	lda.l	w_fullres
+	bne	.scfm_fr
+	jsl	setcharmapfox_l
+	bra	.scfm_done
+.scfm_fr
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	a8
+	lda.l	w_mode3
+	bne	.scfm_m3
+	jsl	setcharmapfox_l
+	bra	.scfm_done
+.scfm_m3
+	ENDC
+	IFNE	HIRES_512X384
+	a8
+	lda.l	w_hires
+	bne	.scfm_h5
+	jsl	setcharmapfox_l
+	bra	.scfm_done
+.scfm_h5
+	ENDC
+	jsl	setcharmapgame_l
+.scfm_done
+	enable
+	plp
+	rtl
+	ENDC
 
 SetCharMapgame_l
+	IFNE	UNIFIED_BUILD
+	jml	setcharmap_unified_l
+	ELSEIF
 	a8
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.scmg_192
+	jml	setcharmap_fullres_l
+.scmg_192
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.scmg_m3_192
+	jml	setcharmap_m3_l
+.scmg_m3_192
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.scmg_h5_192
+	jml	setcharmap_h5_l
+.scmg_h5_192
+	ENDC
 	phb
 	IFNE	FASTROM
 	lda	#$80
@@ -1885,8 +2671,73 @@ SetCharMapgame_l
 	lda	#128
 	sta	vmainc
 	ai16
+	IFNE	HALF_RES_WIDE
+	lda	#vsc_base1
+	sta	vmaddl
+	lda	#1024*pal3d
+	ldy	#0
+.lolv_w
+	ldx	#0
+.lolh_w	sta	vmdatal
+	clc
+	adc	#marioNum_row
+	inx
+	cpx	#hrNum_col
+	bne	.lolh_w
+	sec
+	sbc	#hrNum_col*marioNum_row-1
+	iny
+	cpy	#marioNum_row
+	bne	.lolv_w
+	; Clear rows 13..27 (leaving rows 28..31 / bg2offsets untouched)
+	lda	#hrNum_col*marioNum_row+1
+	ldx	#(28-marioNum_row)*32
+.clrlwr_w
+	sta	vmdatal
+	dex
+	bne	.clrlwr_w
+	ELSEIF
 	lda	#vsc_base1+32*gameStRow		;128
 	sta	vmaddl
+	IFNE	HALF_RES_30FPS
+	lda	#1024*pal3d
+	ldy	#0
+.lolv
+	pha
+	lda	#gamenum_col*marioNum_row+(6<<10)+(1<<13)
+	rept	(32-gamenum_col)/2		;clear out borders
+	sta	vmdatal
+	endr
+	pla
+
+	ldx	#0
+.lolh	sta	vmdatal
+	clc
+	adc	#marioNum_row
+	inx
+	cpx	#gamenum_col
+	bne	.lolh
+
+	pha
+	lda	#gamenum_col*marioNum_row+(6<<10)+(1<<13)
+	rept	(32-gamenum_col)/2
+	sta	vmdatal
+	endr
+	pla
+
+	sec
+	sbc	#gamenum_col*marioNum_row-1
+	iny
+	cpy	#marioNum_row
+	bne	.lolv
+
+	; Clear unused lower tilemap rows (12..23) to blank tile
+	lda	#gamenum_col*marioNum_row+(6<<10)+(1<<13)
+	ldx	#(gamenum_row-marioNum_row)*32
+.clrlwr	sta	vmdatal
+	dex
+	bne	.clrlwr
+	ELSEIF
 	lda	#1024*pal3d
 	ldy	#0
 .lolv
@@ -1917,6 +2768,8 @@ SetCharMapgame_l
 	iny
 	cpy	#gamenum_row
 	bne	.lolv
+	ENDC
+	ENDC
 
 	IFNE	shieldboostcolorbox
 	; why was this done in the first place? added a flag for vanilla game purposes
@@ -1969,7 +2822,11 @@ SetCharMapgame_l
 .nometers
 	ENDC
 
+	IFNE	HALF_RES_30FPS
+	ldx	#((hrNum_col*marioNum_row)*16)+vchr_base1
+	ELSEIF
 	ldx	#((gamenum_col*gamenum_row)*16)+vchr_base1
+	ENDC
 	stx	vmaddl
 	ldx	#-1
 	ldy	#16
@@ -1977,7 +2834,11 @@ SetCharMapgame_l
 	dey
 	bne	.lp
 
+	IFNE	HALF_RES_30FPS
+	ldx	#((hrNum_col*marioNum_row)*16)+vchr_base2
+	ELSEIF
 	ldx	#((gamenum_col*gamenum_row)*16)+vchr_base2
+	ENDC
 	stx	vmaddl
 	ldx	#-1
 	ldy	#16
@@ -1987,6 +2848,7 @@ SetCharMapgame_l
 	plb
 	a8
 	rtl
+	ENDC
 
 	shorta
 	shorti
@@ -1994,13 +2856,47 @@ gameclipwindow_l
 	jsr gameclipwindow
 	rtl
 gameclipwindow
+	IFNE	UNIFIED_BUILD
+	jsl	gameclipwindow_unified_l
+	rts
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	jsl	gameclipwindow_fullres_l
+	rts
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	jsl	gameclipwindow_m3_l
+	rts
+	ELSEIF
+	IFNE	HIRES_512X384
+	jsl	gameclipwindow_h5_l
+	rts
+	ELSEIF
 	movi 0,clx1
+	IFNE	HALF_RES_WIDE
+	movi hrNum_col*8-1,clx2
+	movi 0,cly1
+	movi marioVis_rows-1,cly2
+	movi hrNum_col*4,vanishx
+	movi marioVis_rows/2,vanishy
+	ELSEIF
 	movi gamenum_col*8-1,clx2
 	movi 0,cly1
+	IFNE	HALF_RES_30FPS
+	movi marioVis_rows-1,cly2
+	movi gamenum_col*4,vanishx
+	movi marioNum_row*4,vanishy
+	ELSEIF
 	movi gamenum_row*8-1,cly2
 	movi gamenum_col*4,vanishx
 	movi gamenum_row*4,vanishy
+	ENDC
+	ENDC
 	rts
+	ENDC
+	ENDC
+	ENDC
+	ENDC
 
 clearhvofs_l
 	php
@@ -2130,6 +3026,9 @@ alienflags_l
 	bit	#asf_invisible
 	bne	.nextal
 
+	lda.l	dl_z,x
+	bpl	.dontkill		; >=0 + sh_zmax(>=0) is always >=0 -> skip ROM sh_zmax lookup!
+
 	lda.w	al_shape,y
 	stx	tpa
 	tax
@@ -2219,17 +3118,35 @@ marioshowview
 	sta.l	m_shadowheight
 	lda	viewposy
 	sta.l	m_viewposy
+	IFNE	INTERP_60FPS
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_i60
+	and	#$00ff
+	sta	tpy
+	beq	.itag_preok
+	ENDC
+	lda.l	interp_cur_idx
+	bit	#1
+	bne	.itag_pre1
+	lda	#0
+	bra	.itag_preok
+.itag_pre1
+	lda	#interp_tag1-interp_tag0
+.itag_preok
+	sta	tpx
+	ENDC
 
 	ldx	#m_Drawlist&WM
 	ldy	allst
 	lbeq	.out
 .next	a8
 
-; clear view flags
+; clear view flags (keep updated al_flags in B via xba to avoid 2nd WRAM read for afexp!)
 	lda.w	al_flags,y
 	and	#~(afinrngpl+affrontpl+afinviewpl+afleftpl)
 	ora	#affrontpl
 	sta.w	al_flags,y
+	xba
 
 	s_jmp_alsflag	y,invisible,.nextal_invis
 
@@ -2244,19 +3161,17 @@ marioshowview
 	lda.w	al_rotz,y
 	sta.l	dl_rotz,x
 
-	lda.w	al_flags,y
+	xba				; recover al_flags without re-reading WRAM!
 	and	#afexp
 	bne	.isexp
+	sta.l	dl_expcnt,x		; A is already 0 (avoids a16/a8 mode switch!)
 
 	lda.w	al_animframe,y
 	bmi	.standardframe
 	lda	gameframe
 .standardframe
-	xba
-	a16
-	and	#$7f00			; low byte dl_expcnt=0, high byte dl_animframe=anim&127
-	sta.l	dl_expcnt,x
-	a8
+	and	#127
+	sta.l	dl_animframe,x
 	bra	.do_coldepth
 
 .isexp
@@ -2292,6 +3207,9 @@ marioshowview
 	lda.w	al_colframe,y
 	bmi	.standardframe2
 	lda	gameframe
+	IFNE	SPEED_MODE
+	lsr	a
+	ENDC
 .standardframe2
 	and	#127
 	a16
@@ -2311,18 +3229,37 @@ marioshowview
 	sbc	viewposz
 	sta.l	dl_z,x
 
+	lda.w	al_shape,y
+	IFNE	UNIFIED_BUILD
+	; Fast render-time laser shape swap (opt_fastlaser != 0 in Half-Res modes).
+	cmp	#elaser2&WM
+	beq	.fl_hit
+	cmp	#elaser2a&WM
+	beq	.fl_hit
+	cmp	#Welaser2&WM
+	bne	.fl_done
+.fl_hit
+	jsl	swap_fastlaser_l
+.fl_done
+	sta.l	dl_shape,x
+	stx	tpa
+	tax
 	lda.w	al_type,y
-	lsr	a		; C = atgnd (bit 0); preserved across lda/sta/phx/tax/plx
+	lsr	a		; C = atgnd (bit 0)
+	ELSEIF
+	lda.w	al_type,y
+	lsr	a		; C = atgnd (bit 0); preserved across lda/sta/stx/tax/ldx
 	lda.w	al_shape,y
 	sta.l	dl_shape,x
-	phx
+	stx	tpa
 	tax
+	ENDC
 	IFNE	FASTROM
 	lda.l	$800000+sh_sortz,x
 	ELSEIF
 	lda.l	sh_sortz,x
 	ENDC
-	plx
+	ldx	tpa
 	bcc	.notgndobj
 	adc	#14999		; C=1 -> adds 15000 without extra dl_sortz write/read
 .notgndobj
@@ -2335,6 +3272,7 @@ marioshowview
 	lda.w	al_tx,y
 	sta.l	dl_tscrollx,x
 
+	IFNE	debuginfo
 ; check for debug mode (y = alientemp)
 	cpy	alientemp
 	bne	.normcoltab
@@ -2352,7 +3290,29 @@ marioshowview
 .normcoltab
 	lda.w	al_coltab,y
 .connn
+	ELSEIF
+	lda.w	al_coltab,y
+	ENDC
 	sta.l	dl_coltab,x
+
+	IFNE	INTERP_60FPS
+	IFNE	UNIFIED_BUILD
+	lda	tpy
+	beq	.skip_itag
+	ENDC
+	lda	numshapes
+	cmp	#number_al
+	bcs	.skip_itag
+	stx	tpa
+	ldx	tpx
+	tya
+	sta.l	interp_tag0,x
+	inx
+	inx
+	stx	tpx
+	ldx	tpa
+.skip_itag
+	ENDC
 
 ; increment number of shapes
 	inc	numshapes
@@ -3059,8 +4019,37 @@ setinidisp1_l
 ;---------------------------------------------------------------------------
 
 setnoclash_l
+	IFNE	UNIFIED_BUILD
+	jml	setnoclash_unified_l
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	jml	setnoclash_fullres_l
+	ELSEIF
 	php
 	a8
+	IFNE	HALF_RES_WIDE
+	lda.l	hr_mode_active
+	beq	.snc_hr192
+	lda	#hrStart_V
+	sta.l	xhdma_inidisp
+	lda	#100
+	sta.l	xinidisp1-1
+	lda	#50
+	sta.l	xinidisp2-1
+	lda	#50
+	sta.l	xinidisp1a-1
+	lda	#hrStart_V-1
+	sta.l	xhdma_wh0wh1_1
+	sta.l	xhdma_wh0wh1_2
+	plp
+	rtl
+.snc_hr192
+	lda	#15+safeinidisptop
+	sta.l	xhdma_inidisp
+	lda	#15
+	sta.l	xhdma_wh0wh1_1
+	sta.l	xhdma_wh0wh1_2
+	ENDC
 	IFNE	EXTENDED_BLANK_188
 	lda	#93
 	sta.l	xinidisp1-1
@@ -3078,6 +4067,8 @@ setnoclash_l
 	ENDC
 	plp
 	rtl
+	ENDC
+	ENDC
 ;---------------------------------------------------------------------------
 screenoff_l
 	php

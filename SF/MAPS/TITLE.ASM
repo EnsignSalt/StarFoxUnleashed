@@ -34,6 +34,9 @@ timeovercont
 	ora	#psf_noctrl!psf_nofire
 	sta	pshipflags
 
+	lda	#1+8
+	sta	bgmode
+
 	end_65816
 
 .ll	mapwait	4000

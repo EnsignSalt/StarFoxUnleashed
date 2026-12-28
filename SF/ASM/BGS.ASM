@@ -49,6 +49,7 @@ bg_hole_1	init_bg	mode2
 	bg2chr	bhole
 	bg2scr	bhole
 	palette	2d
+	bg5sel	BHOLE_2D
 	set_bg
 	info	hon,voff,zon,space
 	pstrat	playerspaceflyin,a,abc
@@ -74,6 +75,7 @@ bg_1_1i_1	init_bg	mode2
 	bg2chr	b
 	bg2scr	b
 	palette	2b
+	bg5sel	B_2B
 	set_bg
 	info	hon,voff,zoff,nodots
 	pstrat	playeropening,a,ab
@@ -97,6 +99,7 @@ bg_1_1c_1	init_bg	mode2		;what I see from the tunnel
 	bg2scr	stp
 	palette	2d
 	gamepal	blue
+	bg5sel	STP_2D
 	set_bg
 	set_zdepthtable	stage1
 	info	hon,von,zon,ground	;what I see from the ground
@@ -118,6 +121,7 @@ bg_3_1c_1	init_bg	mode2		;what I see from the tunnel
 	bg2scr	stp
 	palette	2g
 	gamepal	red
+	bg5sel	STP_2G
 	set_bg
 	set_zdepthtable	stage1
 	info	hon,von,zon,ground	;what I see from the ground
@@ -139,6 +143,7 @@ bg_training_1	init_bg	mode2
 	bg2scr	stp
 	palette	2d
 	gamepal	blue
+	bg5sel	STP_2D
 	set_bg
 	pstrat	playeronplanet,a,ab
 	set_zdepthtable	stage1
@@ -158,6 +163,7 @@ bg_1_2_1	init_bg	mode2
 	bg2chr	stars
 	bg2scr	stars
 	palette	stars
+	bg5sel	STARS
 	set_bg
 	info	von,hon,zon,space
 	pstrat	playerinsidespaceflyin,b,abc
@@ -175,6 +181,7 @@ bg_special_1	init_bg	mode2
 	bg2chr	m
 	bg2scr	m
 	palette	space
+	bg5sel	M_SPC
 	set_bg
 	info	von,hon,zon,space
 	pstrat	playerinsidespaceflyin,b,abc
@@ -201,6 +208,7 @@ bg_1_3i_1	init_bg	mode2
 	bg2chr	34
 	bg2scr	34
 	palette	space
+	bg5sel	S34_SPC
 	set_bg
 	info	von,hon,zon,space
 	pstrat	playerwarpout,a,ab
@@ -218,6 +226,7 @@ bg_1_3a_1	init_bg	mode2
 	bg2chr	34
 	bg2scr	34
 	palette	space
+	bg5sel	S34_SPC
 	set_bg
 	info	von,hon,zon,space
 	pstrat	playerinspace,a,abc
@@ -233,6 +242,7 @@ bg_1_3b_1	init_bg	mode1
 	bg2chr	tsp
 	bg2scr	tsp
 	palette	tm3
+	bg5sel	TSP_TM3
 	set_bg
 	info	hon,voff,zoff,nodots
 	pstrat	playerinmtunnel,a,ab
@@ -248,6 +258,7 @@ bg_1_3c_1	init_bg	mode2
 	bg2chr	34
 	bg2scr	34
 	palette	space
+	bg5sel	S34_SPC
 	set_bg
 	info	von,hon,zon,space
 	pstrat	playerinspace,a,abc
@@ -263,6 +274,7 @@ bg_1_3d_1	init_bg	mode2
 	bg2chr	13b
 	bg2scr	13b,vsc_base2+2*k,4*k
 	palette	2b
+	bg5sel	S13B_2B
 	set_bg
 	info	voff,hon,zoff,nodots
 	pstrat	playerinnucleus
@@ -275,7 +287,20 @@ bg_1_3da_1	init_bg	mode2
 	bg2chr	13b
 	bg2scr	13b,vsc_base2+2*k,4*k
 	palette	2b
+	bg5sel	S13B_2B
 	set_bg
+	IFNE	WIDE_256
+	IFEQ	MODE3_256X224_8BPP!HIRES_512X384
+	waittrans
+	a16
+	lda	#vsc_base2
+	sta	vram2addr
+	a8
+	lda	#18		; newbg2scr: mirror 4KB 13b tilemap into top half of BG2
+	sta	trans_flag
+	waittrans
+	ENDC
+	ENDC
 	info	von,hon,zon,nodots
 	pstrat	playerwashent
 	hofmode	nograd
@@ -287,6 +312,7 @@ bg_1_3e_1	init_bg	mode2
 	bg2chr	space
 	bg2scr	13
 	palette	space
+	bg5sel	SPC_13
 	set_bg
 	info	von,hon,zon,space
 	pstrat	playerclearship2
@@ -298,6 +324,7 @@ bg_1_4_1	init_bg	mode2
 	bg2chr	14
 	bg2scr	14
 	palette	light
+	bg5sel	S14_LGT
 	set_bg
 	info	von,hon,zon,ground
 	pstrat	playerplanetflyin,b,ab
@@ -324,6 +351,7 @@ bg_1_5_1	init_bg	mode2
 	bg2chr	lsb
 	bg2scr	lsb
 	palette	2c
+	bg5sel	LSB_2C
 	set_bg
 	info	hon,von,zon,space
 	pstrat	playerinsidespaceflyin,b,abc
@@ -342,6 +370,7 @@ bg_1_6a_1	init_bg	mode2
 	bg2scr	f1
 	palette	2a
 	gamepal	red
+	bg5sel	F1_2A
 	set_bg
 	info	hon,von,zon,ground
 	pstrat	playerdivegnd,a,ab
@@ -368,6 +397,7 @@ bg16b26c	init_bg	mode1
 	bg2scr	tst
 	palette	tm3
 	gamepal	red
+	bg5sel	TST_TM3
 	set_bg
 	info	hon,voff,zoff,nodots
 	shadowheight 0
@@ -379,6 +409,7 @@ bg_1_6c_1	init_bg	mode2
 	bg2scr	last
 	palette	2f
 	gamepal	red
+	bg5sel	BHOLE_2F
 	set_bg
 	info	hon,voff,zon,nodots
 	pstrat	playerinLTexit,a,ab
@@ -400,6 +431,7 @@ bg_1_7a_1	init_bg	mode1
 	bg2scr	tst
 	palette	tm3
 	gamepal	red
+	bg5sel	TST_TM3
 	set_bg
 	info	hon,voff,zoff,nodots
 	pstrat	playerOutofLB1,a,ab
@@ -413,6 +445,7 @@ bg_1_7b_1	init_bg	mode2
 	bg2scr	f1
 	palette	2a
 	gamepal	red
+	bg5sel	F1_2A
 	set_bg
 	info	hon,von,zon,ground
 	pstrat	playerOutofLB2,a,ab
@@ -425,6 +458,7 @@ bg_1_7c_1	init_bg	mode2
 	bg2chr	lsb
 	bg2scr	lsb
 	palette	2c
+	bg5sel	LSB_2C
 	set_bg
 	info	hon,von,zon,space
 	pstrat	playerOutofLB3,a,ab
@@ -442,6 +476,7 @@ bg_2_2_1	init_bg	mode2
 	bg2chr	22
 	bg2scr	22
 	palette	space
+	bg5sel	S22_SPC
 	set_bg
 	info	von,hon,zon,space
 	pstrat	playerinsidespaceflyin,b,abc
@@ -459,6 +494,7 @@ bg_2_3a_1	init_bg	mode2
 	bg2chr	23
 	bg2scr	23
 	palette	2a
+	bg5sel	S23_2A
 	set_bg
 	gamepal	blue
 	info	von,hon,zon,snow
@@ -490,12 +526,18 @@ bg_2_3b_1	init_bg	mode1
 	bg2chr	bm,vchr_logback,$40*32
 	bg2scr	23b
 	palette	bm
+	bg5sel	BM_23B
 	set_bg
 
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	bne	.b23b_nobg3
+	ENDC
 	lda	#(25*k)>>8
 	sta	bg3sc
 	lda	#(24*k)>>12
 	sta	bg34nba
+.b23b_nobg3
 
 	setbg3vofs	24
 	info	hon,voff,zoff,nodots
@@ -508,6 +550,7 @@ bg_2_3c_1	init_bg	mode2
 	bg2chr	tsp
 	bg2scr	tfs
 	palette	tm3
+	bg5sel	TSP_TFS
 	set_bg
 	info	hon,voff,zoff,nodots
 	pstrat	playerinstunnel,a,ab
@@ -520,6 +563,7 @@ bg_2_4_1	init_bg	mode2
 	bg2chr	24
 	bg2scr	24
 	palette	2f
+	bg5sel	S24_2F
 	set_bg
 	info	von,zon,hon,space
 	pstrat	playerspaceflyin,a,abc
@@ -537,6 +581,7 @@ bg_2_5_1	init_bg	mode2
 	bg2chr	lsb
 	bg2scr	lsb
 	palette	2c
+	bg5sel	LSB_2C
 	set_bg
 	pstrat	playerspaceflyin,a,abc
 	info	hon,von,zoff,space
@@ -555,13 +600,19 @@ bg_2_6a_1
 	bg2chr	cm
 	bg2scr	tss
 	palette	tm2
+	bg5sel	CM_TSS
 	set_bg
 	waittrans
 
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	bne	.b23b_nobg3
+	ENDC
 	lda	#(25*k)>>8
 	sta	bg3sc
 	lda	#(24*k)>>12
 	sta	bg34nba
+.b23b_nobg3
 
 	bg3chr	fsbg3,24*k,2*k
 	bg3scr	fsni,25*k,2*k
@@ -588,6 +639,7 @@ bg_2_6b_1
 	bg2chr	tst
 	bg2scr	tst
 	palette	tm3
+	bg5sel	TST_TM3
 	set_bg
 	gamepal	red
 	info	hon,voff,zon,nodots
@@ -601,6 +653,7 @@ bg_2_6c_1
 	bg2chr	tst
 	bg2scr	tst
 	palette	tm3
+	bg5sel	TST_TM3
 	set_bg
 	gamepal	red
 	info	hon,voff,zoff,nodots
@@ -620,6 +673,7 @@ bg_3_2_1	init_bg	mode2
 	bg2chr	32
 	bg2scr	32
 	palette	2b
+	bg5sel	S32_2B
 	set_bg
 	info	von,hon,zon,space
 	pstrat	playerinsidespaceflyin,b,abc
@@ -637,6 +691,7 @@ bg_3_3a_1	init_bg	mode2
 	bg2chr	33
 	bg2scr	33
 	palette	2c
+	bg5sel	S33_2C
 	set_bg
 	gamepal	blue
 	info	von,hon,zon,pollen
@@ -658,6 +713,7 @@ bg_3_4b_1	init_bg	mode2
 	bg2chr	34
 	bg2scr	34
 	palette	space
+	bg5sel	S34_SPC
 	set_bg
 	info	von,hon,zon,space
 	pstrat	playerinsidespaceflyin,b,abc
@@ -675,6 +731,7 @@ bg_3_4c_1	init_bg	mode2
 	bg2chr	tsp
 	bg2scr	tsp
 	palette	tm3
+	bg5sel	TSP_TM3
 	set_bg
 	info	hon,voff,zoff,nodots
 	pstrat	playerinLtunnel,a,ab
@@ -686,6 +743,7 @@ bg_3_4d_1	init_bg	mode2
 	bg2chr	34
 	bg2scr	34
 	palette	space
+	bg5sel	S34_SPC
 	set_bg
 	info	von,hon,zon,space
 	pstrat	playerclearship2
@@ -698,7 +756,20 @@ bg_3_5_1	init_bg	mode2
 	bg2scr	holea,vsc_base2+2*k,4*k
 	palette	hole
 	gamepal	red
+	bg5sel	HOLEA
 	set_bg
+	IFNE	WIDE_256
+	IFEQ	MODE3_256X224_8BPP!HIRES_512X384
+	waittrans
+	a16
+	lda	#vsc_base2
+	sta	vram2addr
+	a8
+	lda	#18		; newbg2scr: mirror 4KB holea tilemap into top half of BG2
+	sta	trans_flag
+	waittrans
+	ENDC
+	ENDC
 	bg2Yscroll	256+16
 	pstrat	playerundergnd,b,ab		playerundergnd
 	info	hon,von,zon,ground
@@ -718,6 +789,7 @@ bg_3_6_1	init_bg	mode2
 	bg2chr	lsb
 	bg2scr	lsb
 	palette	2c
+	bg5sel	LSB_2C
 	set_bg
 	info	hon,von,zon,space
 	pstrat	playerinsidespaceflyin,b,abc
@@ -736,6 +808,7 @@ bg_3_7a_1	init_bg	mode2
 	bg2scr	f1
 	palette	2a
 	gamepal	red
+	bg5sel	F1_2A
 	set_bg
 	info	hon,von,zon,ground
 	pstrat	playerdivegnd,a,ab
@@ -756,6 +829,7 @@ bg_cred_1	init_bg	mode2
 	bg2chr	24
 	bg2scr	24
 	palette	2f
+	bg5sel	S24_2F
 	set_bg
 	info	von,zon,hon,space
 	pstrat	playercred,b,abc
@@ -774,15 +848,45 @@ bg_cont_1	init_bg	mode1
 	bg2Yscroll	0
 	space	night
 
-bg_intro_1	init_bg	mode2
+bg_intro_1
+	IFNE	UNIFIED_BUILD
+	a8
+	lda.l	opt_widescreen
+	beq	.bgi_m2
+	init_bg	mode1
+	bra	.bgi_cmn
+.bgi_m2
+	ENDC
+	init_bg	mode2
+.bgi_cmn
 	bg2chr	demo
 	bg2scr	demo
 	palette	2b
+	bg5sel	DEMO_2B
 	set_bg
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_widescreen
+	beq	.bgi_inf43
+	info	voff,zoff,hoff,space
+	bra	.bgi_infok
+.bgi_inf43
+	ENDC
 	info	von,zon,hon,space
+.bgi_infok
 	pstrat	playercred,b,abc
 	hofmode	rotate
 	bg2Yscroll	24
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_widescreen
+	beq	.bgi_nows
+	lda	#1
+	sta.l	ws_intro_vscale
+	lda	hdmaen_gc
+	ora	#hdmaf_bg2vofs
+	sta	hdmaen_gc
+	jsl	ws_intro_vscale_init_l
+.bgi_nows
+	ENDC
 	space	night
 
 bg_gameover_1	init_bg	mode1
@@ -795,6 +899,17 @@ bg_gameover_1	init_bg	mode1
 	hofmode	nograd
 	bg2Xscroll	-128
 	bg2Yscroll	0
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_widescreen
+	beq	.bggo_43
+	lda	#1
+	sta.l	ws_go_vscale
+	jsl	ws_go_vscale_init_l
+	lda	hdmaen_gc
+	ora	#hdmaf_bg2vofs
+	sta	hdmaen_gc
+.bggo_43
+	ENDC
 	space	night
 
 bg_title_1
@@ -842,13 +957,37 @@ bg_title_1
 	IFNE	MSU1
 	msuplay	title,repeat
 	ENDC
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_widescreen
+	beq	.bgt_43
+	lda	#1
+	sta.l	ws_title_vscale
+	sta.l	ws_title_pal_dirty
+	jsl	ws_title_vscale_init_l
+	lda	hdmaen_gc
+	ora	#(hdmaf_bg2vofs!$20)	; enable Ch 4 (BG2VOFS) + Ch 5 (BG3VOFS)
+	sta	hdmaen_gc
+	lda	#1+2+4+16		; enable OBJ for repositioned TM & PUSH START
+	bra	.bgt_tm
+.bgt_43
+	ENDC
 	lda	#1+2+4
+.bgt_tm
 	sta	tm
+	lda	#1+8
+	sta	bgmode
 	space	night
 
 ;----------------------------------------------------------
 initmode1
 	a8i16
+	IFNE	UNIFIED_BUILD
+	lda	#0
+	sta.l	ws_intro_vscale
+	sta.l	ws_title_vscale
+	sta.l	ws_title_pal_dirty
+	sta.l	ws_go_vscale
+	ENDC
 	waittrans
 	lda	#36
 	sta	trans_flag
@@ -856,6 +995,13 @@ initmode1
 	rts
 	
 initmode2	a8i16
+	IFNE	UNIFIED_BUILD
+	lda	#0
+	sta.l	ws_intro_vscale
+	sta.l	ws_title_vscale
+	sta.l	ws_title_pal_dirty
+	sta.l	ws_go_vscale
+	ENDC
 	waittrans
 	lda	#38
 	sta	trans_flag
@@ -937,8 +1083,23 @@ bg2chr	SHORTA
 	sta	vram1addr
 	lda.l	bgbase+5,x
 	sta	vram1len
-
+	IFNE	MODE3_256X224_8BPP
 	a8
+	lda.l	w_mode3
+	beq	.bg2c_nom3
+	rts				; Mode 4 DMAs pre-converted 2bpp CHR directly in m4_dma_bg2_l
+.bg2c_nom3
+	ELSEIF
+	IFNE	HIRES_512X384
+	a8
+	lda.l	w_hires
+	beq	.bg2c_noh5
+	rts				; Mode 5 DMAs pre-converted 2bpp CHR directly in h5_dma_bg2_l
+.bg2c_noh5
+	ELSEIF
+	a8
+	ENDC
+	ENDC
 	jsl	dec_chr_l
 
 	rts
@@ -964,6 +1125,18 @@ bg2scr	SHORTA
 	lda.l	bgbase+5,x
 	sta	vram2len
 	a8
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.bg2s_nom3
+	rts				; Mode 4 DMAs pre-converted 2bpp SCR directly in m4_dma_bg2_l
+.bg2s_nom3
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.bg2s_noh5
+	rts				; Mode 5 DMAs pre-converted 2bpp SCR directly in h5_dma_bg2_l
+.bg2s_noh5
+	ENDC
 
 	jsl	dec_bg_l
 

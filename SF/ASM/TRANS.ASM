@@ -35,6 +35,75 @@
 
 transfer_l
 	a8i16
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.tr_h5_orig
+	jml	transfer_h5_l
+.tr_h5_orig
+	ENDC
+	IFNE	INTERP_60FPS
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.tr_orig
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.tr_orig
+	ENDC
+	jml	transfer_interp_l
+.tr_orig
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.tr_orig
+	jml	transfer_halfres_l
+.tr_orig
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.tr_orig
+	jml	transfer_halfres_l
+.tr_orig
+	ENDC
+	ENDC
+	IFNE	SRAM_DB
+.notfinished
+	lda	trans_flag
+	bne	.notfinished
+	lda	framec
+	sta	framer
+	stz	framec
+	a16
+	lda	drawmap
+	sta	showmap
+	a8
+	lda.l	m_clrbitmaps
+	beq	.tr_samebuf
+	a16
+	lda	showmap
+	cmp	#bitmap1
+	beq	.tr_use_b2
+	lda	#bitmap1
+	bra	.tr_setdm
+.tr_use_b2
+	lda	#bitmap2
+	bra	.tr_setdm
+.tr_samebuf
+	a16
+	lda	showmap
+.tr_setdm
+	sta	drawmap
+	sta.l	m_drawmap
+	a8
+	lda	drawmap+1
+	lsr	a
+	lsr	a
+	sta	m_scbr
+	stz	transbmp1
+	stz	noirqbit3
+	lda	#2		;start screen transferring showmap (completed previous frame)
+	sta	trans_flag
+	ELSEIF
 	lda	framec
 	sta	framer
 	stz	framec
@@ -44,6 +113,7 @@ transfer_l
 	stz	noirqbit3
 	lda	#2		;start screen transferring
 	sta	trans_flag
+	ENDC
 
 	jsr	do_circle_explosion
 	IFNE	SPEED_MODE
@@ -51,7 +121,9 @@ transfer_l
 	ENDC
 	jsl	calcbgscroll_l
 
+	IFEQ	SRAM_DB
 	jsr	calcbg2voffsets
+	ENDC
 
 	ai16
 	lda	bgsscrollZ
@@ -153,6 +225,12 @@ normstrats
 	IFNE	SPEED_MODE
 	IFNE	SLOWDOWN_COMP
 	a8i16
+	lda	dogyirq
+	bne	.sub_one		; Controls menu: never multi-step or wipe trig0
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_scomp
+	beq	.sub_one
+	ENDC
 	lda	framer
 	cmp	#2
 	beq	.sub_one		; HOT PATH (30 FPS): 1 pass, zero accumulator math
@@ -193,6 +271,11 @@ normstrats
 	a8
 	bne	.sub_done
 	jsl	calcmeters_l		; keep boost/brake meter drain & recharge synced to 30 Hz
+	; Rebuild collist before sub-step 2 so objects killed/removed in sub-step 1 (e.g. plasma balls)
+	; cannot collide a second time on sub-step 2!
+	jsl	generate_collist_scan_l
+	jsl	generate_collist_fin_l
+	a8i16
 	inc	dp_substep_idx
 	; Clear button edge triggers before sub-step 2 while keeping held cont0/contl0!
 	lda	cont0
@@ -222,13 +305,52 @@ stratsfrozen
 
 	jsl	getview_l
 
+	IFEQ	SRAM_DB
 	jsl	dosounds_l
+	ENDC
 	ai16
 	jsl	showview_prep_l
 	a8i16
 	jsl	calcmeters_l
 
 	jsl	mallrotzsort_start_l
+	IFNE	SRAM_DB
+	; Overlap pure-65816 dosounds_l (~10.3K mc) with mallrotzsort (~11.0K mc) for 94% utilization!
+	a8
+	jsl	dosounds_l
+	jsl	mallrotzsort_wait_l
+
+	a8
+	lda	bgflags
+	beq	.normal
+	jsr	transswap
+.normal
+	jsl	clronehalf_start_l	; async full clear of drawmap (back SRAM buffer)
+
+	; Overlap pure-WRAM/ROM BG2 vofs, palette, sprite, and BOTH collist phases with mclrfull_db!
+	a8
+	jsl	calcbg2voffsets_fast_l
+	a8
+	jsl	palgoto_l
+	jsl	fadepalto_l
+	jsl	do_sprites_l
+
+	; All HDMA / BG2 / palette / OAM back-buffers ready -> arm irqbit2/3 flip
+	inc	noirqbit3
+
+	; Run both collist scan + fin while GSU finishes clearing drawmap (still leaves ~35K mc spare on 224x192!).
+	jsl	generate_collist_scan_l
+	jsl	generate_collist_fin_l
+
+	jsl	clronehalf_wait_l
+	a8
+	lda.l	m_clrbitmaps
+	bne	.tr_no_sbuf_wait
+.tr_sbuf_wait
+	lda	trans_flag
+	bne	.tr_sbuf_wait
+.tr_no_sbuf_wait
+	ELSEIF
 	; Phase 1: Scan allst while GSU z-sorts display list.
 	jsl	generate_collist_scan_l
 	jsl	mallrotzsort_wait_l
@@ -279,6 +401,7 @@ stratsfrozen
 	IFNE	SPEED_MODE
 	stz	allow_async_h2
 	jsl	clrhalf2_wait_l
+	ENDC
 	ENDC
 
 	ai16
@@ -372,9 +495,21 @@ stratsfrozen
 transswap_l	jsr	transswap
 	rtl
 transswap
+	IFNE	SINGLE_VBLANK_DMA!SRAM_DB
+	lda	trans_flag
+	beq	.ts_svb_ready
+	ENDC
+	IFNE	SRAM_DB
+	lda	#1
+	sta	noirqbit3
+.ts_db_wait
+	lda	trans_flag
+	bne	.ts_db_wait
+	ELSEIF
+.ts_wait_lp
 	lda	transbmp1		;...but this isn't!
 	cmp	#2
-	bne	transswap
+	bne	.ts_wait_lp
 	IFNE	SPEED_MODE
 	stz	allow_async_h2
 	lda	#1
@@ -383,6 +518,8 @@ transswap
 	lda	trans_flag
 	bne	.ts_wait3
 	ENDC
+	ENDC
+.ts_svb_ready
 
 	disable
 	lda	trans_flag
@@ -452,80 +589,9 @@ find_window_pri
 
 ;-----------------------------------------------------------------------
 calcbg2voffsets_l
-	jsr	calcbg2voffsets
-	rtl
+	jml	calcbg2voffsets_fast_l
 calcbg2voffsets
-	ai16
-	stz	dobg2
-	lda	dovofs
-	and	#$ff
-	bne	.do
-	rts
-.do	longa
- 
-	lda	dozrot
-	and	#$ff
-	bne	.dorotz
-	lda	#0
-	bra	.gotzrot
-.dorotz
-	lda	plrotz		;max is $d00
-	bmi	.neg
-.gotzrot
-	swa
-	and	#7
-	asl	a
-	tax
-	lda.l	bg2ptrs,x
-	cmp	lastrot
-	bne	.set
-	rts
-.set	sta	lastrot
-	tax
-	ldy	#0
-.lp	lda	0,x
-	clc
-	adc	bg2scroll
-	sta.w	bg2voffsbak,y
-	iny
-	iny
-	inx
-	inx
-	cpy	#64
-	bne	.lp
-	lda	#1
-	sta	dobg2
-	rts
-
-	longa
-	longi
-.neg
-	nega
-	swa
-	and	#7
-	asl	a
-	tax
-	lda.l	bg2ptrs,x
-	cmp	lastrot
-	bne	.set2
-	rts
-.set2	sta	lastrot
-	clc
-	adc	#62
-	tax
-	ldy	#0
-.lp2	lda	0,x
-	clc
-	adc	bg2scroll
-	sta.w	bg2voffsbak,y
-	dex
-	dex
-	iny
-	iny
-	cpy	#64
-	bne	.lp2
-	lda	#1
-	sta	dobg2
+	jsl	calcbg2voffsets_fast_l
 	rts
 
 
@@ -538,6 +604,37 @@ dmabg2voffsets_l
 	plp
 	rtl
 dmabg2voffsets
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.db2_nom3
+	jsl	dmabg2voffsets_m4_l
+	rts
+.db2_nom3
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.db2_noh5
+	rts
+.db2_noh5
+	ENDC
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.db2_192
+	jsl	dmabg2voffsets_fullres_l
+	rts
+.db2_192
+	ENDC
+	IFNE	HALF_RES_WIDE
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_wide_active
+	ELSEIF
+	lda.l	hr_mode_active
+	ENDC
+	beq	.db2_hw192
+	jsl	dmabg2voffsets_hrwide_l
+	rts
+.db2_hw192
+	ENDC
 	lda	#$80
 	sta	vmainc
 	lda	#(vmdatal&$ff)
@@ -558,25 +655,55 @@ dmabg2voffsets
 
 ;------------------------------------------------------------------------------
 clronehalf_l
-; clears one half of the 3d screen
+; clears one half of the 3d screen (or full drawmap via mclrfull_db when SRAM_DB=1)
 	php
 	a8i16
+	IFNE	SRAM_DB
+	IFNE	UNIFIED_BUILD
+	lda.l	w_fullres
+	beq	.coh_db
+	lda	#mclrfull>>16
+	ldx	#mclrfull&WM
+	jsl	runmario_l
+	plp
+	rtl
+.coh_db
+	ENDC
+	lda	#mclrfull_db>>16
+	ldx	#mclrfull_db&WM
+	jsl	runmario_l
+	plp
+	rtl
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.coh_192
+	lda	#mclrfull>>16
+	ldx	#mclrfull&WM
+	jsl	runmario_l
+	plp
+	rtl
+.coh_192
+	ENDC
 	lda	#mclrbitmaps2>>16
 	ldx	#mclrbitmaps2&WM
 	jsl	runmario_l
 	plp
 	rtl
+	ENDC
 
 
 ;------------------------------------------------------------------------------
 clrotherhalf_l
-; clears one half of the 3d screen
+; clears one half of the 3d screen (no-op when SRAM_DB=1 since clronehalf_l cleared full drawmap)
+	IFEQ	SRAM_DB
 	php
 	a8i16
 	lda	#mclrbitmaps3>>16
 	ldx	#mclrbitmaps3&WM
 	jsl	runmario_l
 	plp
+	ENDC
 	rtl
 
 
@@ -657,7 +784,14 @@ tunnelgrad	lda	viewposx
 ;------------------------------------------------------------------------------
 dmahpos_l	jsr	dmahpos
 	rtl
-dmahpos	ai8
+dmahpos
+	a8i16
+	lda	dohofs
+	bne	.dh_go
+	enable
+	rts
+.dh_go
+	ai8
 	lda	stat78r
 .vw	lda	slhvr		;wait for screen off
 	ldx	ophctr
@@ -668,19 +802,73 @@ dmahpos	ai8
 	bcc	.vw
 	cpx	#116
 	bcs	.vw
-	ldx	opvctr
-	lda	opvctr
+	lda	opvctr		; V low byte
+	xba
+	lda	opvctr		; V high byte (bit 0 = V[8])
 	and	#1
-	bne	.vok
-	cpx	#gameVW_Pos-5
+	bne	.vw		; NEVER run GP-DMA at V = 256..261 (V=0 HDMA init!)
+	xba			; A = V[7:0]
+	cmp	#2
+	bcc	.vw		; Wait past V = 0..1 HDMA init!
+	cmp	#252
+	bcs	.vw		; Avoid colliding with V = 0 HDMA init!
+	IFNE	FULL_RES_256X224
+	pha
+	lda.l	w_fullres
+	beq	.dh_v192
+	pla
+	cmp	#gameVW_Pos_full-5
 	bcc	.vok
-	cpx	#gameVW_Pos+1
+	cmp	#gameVW_Pos_full+1
+	bcc	.vw
+	bra	.vok
+.dh_v192
+	pla
+	ENDC
+	IFNE	HALF_RES_WIDE
+	IFNE	UNIFIED_BUILD
+	pha
+	lda.l	hr_wide_active
+	beq	.dh_hw_192
+	pla
+	cmp	#gameVW_Pos_hrw-5
+	bcc	.vok
+	cmp	#gameVW_Pos_hrw+1
+	bcc	.vw
+	bra	.vok
+.dh_hw_192
+	pla
+	ELSEIF
+	pha
+	lda.l	hr_mode_active
+	bne	.dh_hw_act
+	pla
+	cmp	#gameVW_Pos_192-5
+	bcc	.vok
+	cmp	#gameVW_Pos_192+1
+	bcc	.vw
+	bra	.vok
+.dh_hw_act
+	pla
+	ENDC
+	ENDC
+	cmp	#gameVW_Pos-5
+	bcc	.vok
+	cmp	#gameVW_Pos+1
 	bcc	.vw
 .vok
 
 	i16
 	disable
 	ldx	hdmabg2hofs2
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.dh_dst_ok
+	inx			; Keep Entry 0 (dummy V=0) untouched so Entries 1..224 map to V=1..224
+	inx
+	inx
+.dh_dst_ok
+	ENDC
 	stx	wmaddl
 	stz	wmaddh
 	lda	#wmdata&$ff
@@ -1116,6 +1304,38 @@ circlecomend
 	beq	.default
 	lda	#0		; LEAVE THIS FOR MERGE (giles)
 	jsl	rotproj_l
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	and	#$00ff
+	beq	.fr_c192
+	lda	xs
+	sta.l	m_bigx
+	lda	ys
+	sta.l	m_bigy
+	bra	.continue
+.fr_c192
+	ENDC
+	IFNE	HALF_RES_WIDE
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_wide_active
+	ELSEIF
+	lda.l	hr_mode_active
+	ENDC
+	and	#$00ff
+	beq	.hrw_c192
+	lda	xs
+	sta.l	m_bigx
+	lda	ys
+	clc
+	IFNE	UNIFIED_BUILD
+	adc	#hrStart_V_100+(marioVis_rows_100/2)
+	ELSEIF
+	adc	#hrStart_V+(marioVis_rows/2)
+	ENDC
+	sta.l	m_bigy
+	bra	.continue
+.hrw_c192
+	ENDC
 	lda	xs
 	clc
 	adc	#((32-gameNum_col)/2)*8	; centre of real screen
@@ -1124,6 +1344,22 @@ circlecomend
 	lda	ys
 	clc
 	adc	#gameStRow*8	; centre of real screen
+	IFNE	HALF_RES_30FPS
+	tay
+	lda.l	hr_mode_active
+	and	#$00ff
+	beq	.hr_cy_ok
+	tya
+	clc
+	IFNE	UNIFIED_BUILD
+	adc	#(gamenum_row-marioNum_row_96)*4
+	ELSEIF
+	adc	#(gamenum_row-marioNum_row)*4
+	ENDC
+	tay
+.hr_cy_ok
+	tya
+	ENDC
 	sta.l	m_bigy
 	bra	.continue
 .default	lda	#128
@@ -1154,13 +1390,33 @@ circlecomend
 
 
 copywh0wh1	a8
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.cww_192
+	jsl	copywh0wh1_fullres_l
+	rts
+.cww_192
+	ENDC
 	phb
 	lda	#$7e
 	pha
 	plb
 
+	IFNE	HALF_RES_WIDE
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_wide_active
+	ELSEIF
+	lda.l	hr_mode_active
+	ENDC
+	beq	.cww_hw192
+	ldx	#199*2
+	ldy	#199*3+3
+	bra	.cww_go
+.cww_hw192
+	ENDC
 	ldx	#191*2
 	ldy	#191*3+3
+.cww_go
 	lda	whichcircle
 	beq	.lp2
 .lp	lda.l	m_circlebuf,x

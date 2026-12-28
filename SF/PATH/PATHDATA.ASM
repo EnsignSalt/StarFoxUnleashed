@@ -63,23 +63,17 @@
 	P_ADD		worldz,3000
 	P_SET		rotz,0
 
-	P_TRIGGER		.read_eword,always
-	P_TRIGGER		display_pword1,always
+	P_WAIT		1
+	P_IMPORT		pword1,eword1
+	P_GOSUB		display_pword1
 
 	IFEQ	SPEED_MODE
-	P_WAIT		7
+	P_WAIT		6
 	ELSEIF
-	P_WAIT		14
+	P_WAIT		13
 	ENDC
 
-	P_TRIGGER		display_pword1,OFF
-	P_WAIT		1
-
 	P_REMOVE
-
-.read_eword
-	P_IMPORT		pword1,eword1
-	P_RETURN
 
 ;---------------------------------------------------------------------------
 
@@ -119,9 +113,13 @@
 	P_SET		pword1,0
 	P_EXPORT		eword1,pword1
 	IFEQ	SPEED_MODE
-	P_WAIT		5
+	P_WAIT		1
+	P_INVISIBLE	ON
+	P_WAIT		4
 	ELSEIF
-	P_WAIT		10
+	P_WAIT		3
+	P_INVISIBLE	ON
+	P_WAIT		5
 	ENDC
 	P_REMOVE
 .trngate_ok
@@ -134,9 +132,17 @@
 	P_IMPORT		pbyte2,ebyte2
 	P_SOUNDEFFECT	$10
 	IFEQ	SPEED_MODE
-	P_WAIT		5
+	P_WAIT		1
+	P_INVISIBLE	ON
+	P_WAIT		4
 	ELSEIF
-	P_WAIT		10
+.trngate_pass
+	P_BEHINDPLAYER	.trngate_passed
+	P_GOTO		.trngate_pass
+.trngate_passed
+	P_WAIT		3
+	P_INVISIBLE	ON
+	P_WAIT		2
 	ENDC
 	P_IFSAME		pbyte2,2,.trngate_yes
 	P_IFSAME		pword1,5,.trngate_mes1
@@ -810,7 +816,11 @@
 	P_TRIGGER		.pyonta_j,whenhitbyplayer
 	P_TRIGGER		.pyonta_e,whendead
 	P_TRIGGER		.pyonta_h,always
+	IFEQ	SPEED_MODE
 	P_SET		pbyte2,20
+	ELSEIF
+	P_SET		pbyte2,10
+	ENDC
 	P_SET		pword1,0
 	P_SET		hp,4
 
@@ -821,6 +831,7 @@
 .pyonta_s
 	P_GOSUB		.pyonlr
 
+	IFEQ	SPEED_MODE
 	P_SET		pbyte1,-47
 
 	P_DO		5
@@ -830,6 +841,23 @@
 	P_GOSUB		.pyon_up
 	P_ADD		pbyte1,6
 	P_NEXT
+	ELSEIF
+	P_SET		pbyte1,-24
+
+	P_DO		5
+	P_GOSUB		.pyon_up
+	P_WAIT		1
+	P_ADD		pbyte1,1
+	P_GOSUB		.pyon_up
+	P_WAIT		1
+	P_ADD		pbyte1,1
+	P_GOSUB		.pyon_up
+	P_WAIT		1
+	P_ADD		pbyte1,1
+	P_GOSUB		.pyon_up
+	P_ADD		pbyte1,2
+	P_NEXT
+	ENDC
 	
 
 	P_DISTLESS		1000,.pyon_pass
@@ -848,6 +876,7 @@
 	P_SET		rotx,0
 	P_ADD		worldy,50
 .pyon_pass
+	IFEQ	SPEED_MODE
 	P_SET		pbyte1,3
 	P_DO		5
 	P_GOSUB		.pyon_up
@@ -858,6 +887,24 @@
 	P_NEXT
 
 	P_WAIT		10
+	ELSEIF
+	P_SET		pbyte1,1
+	P_DO		5
+	P_GOSUB		.pyon_up
+	P_WAIT		1
+	P_ADD		pbyte1,1
+	P_GOSUB		.pyon_up
+	P_WAIT		1
+	P_ADD		pbyte1,1
+	P_GOSUB		.pyon_up
+	P_WAIT		1
+	P_ADD		pbyte1,2
+	P_GOSUB		.pyon_up
+	P_ADD		pbyte1,1
+	P_NEXT
+
+	P_WAIT		20
+	ENDC
 	P_IGOTO		.pyonta_s
 .pyon_rem
 	P_REMOVE
@@ -868,22 +915,43 @@
 	P_IFNOTSAME		pword1,0,.pyon_ru
 	P_RETURN
 .pyon_ru
+	IFEQ	SPEED_MODE
 	P_ADD		roty,32
+	ELSEIF
+	P_ADD		roty,16
+	ENDC
 	P_RETURN
 .pyonlr
+	IFEQ	SPEED_MODE
 	P_IFSAME		pbyte2,20,.pyon_l
 	P_SET		pbyte2,20
 	P_RETURN
 .pyon_l
 	P_SET		pbyte2,-20
 	P_RETURN
+	ELSEIF
+	P_IFSAME		pbyte2,10,.pyon_l
+	P_SET		pbyte2,10
+	P_RETURN
+.pyon_l
+	P_SET		pbyte2,-10
+	P_RETURN
+	ENDC
 .pyonta_j
 	P_FORCE		.pyonta_bye
+	IFEQ	SPEED_MODE
 	P_SETRANDOM		pbyte1,31
+	ELSEIF
+	P_SETRANDOM		pbyte1,15
+	ENDC
 	P_RANDOMGOTO	.pyon_ne1
 	P_NEG		pbyte1
 .pyon_ne1
+	IFEQ	SPEED_MODE
 	P_SETRANDOM		pbyte2,31
+	ELSEIF
+	P_SETRANDOM		pbyte2,15
+	ENDC
 	P_RANDOMGOTO	.pyon_ne2
 	P_NEG		pbyte2
 .pyon_ne2
@@ -937,13 +1005,20 @@
 	P_GOTO		.koro_0
 .koro_jump
 	P_FORCE		.koro_1
+	IFEQ	SPEED_MODE
 	P_SET		pbyte2,15
 	P_RANDOMGOTO	.koro_r
 	P_SET		pbyte2,-15
+	ELSEIF
+	P_SET		pbyte2,8
+	P_RANDOMGOTO	.koro_r
+	P_SET		pbyte2,-8
+	ENDC
 .koro_r
 	P_RETURN
 .koro_1
 	P_RELTOPLAYER	ON
+	IFEQ	SPEED_MODE
 	P_SET		pbyte1,-47
 	P_DO		5
 	P_GOSUB		.koro_up
@@ -954,8 +1029,27 @@
 	P_NEXT
 
 	P_WAIT		2
+	ELSEIF
+	P_SET		pbyte1,-24
+	P_DO		5
+	P_GOSUB		.koro_up
+	P_WAIT		1
+	P_ADD		pbyte1,1
+	P_GOSUB		.koro_up
+	P_WAIT		1
+	P_ADD		pbyte1,1
+	P_GOSUB		.koro_up
+	P_WAIT		1
+	P_ADD		pbyte1,1
+	P_GOSUB		.koro_up
+	P_ADD		pbyte1,2
+	P_NEXT
+
+	P_WAIT		4
+	ENDC
 
 .koro_star
+	IFEQ	SPEED_MODE
 	P_SET		pbyte1,3
 	P_GOSUB		.koro_up
 	P_WAIT		1
@@ -976,6 +1070,39 @@
 
 	P_WAIT		1
 	P_SET		pbyte1,47
+	ELSEIF
+	P_SET		pbyte1,1
+	P_GOSUB		.koro_up
+	P_WAIT		1
+	P_ADD		pbyte1,1
+	P_GOSUB		.koro_up
+	P_WAIT		1
+
+	P_DO		4
+	P_ADD		pbyte1,1
+	P_GOSUB		.koro_up
+	P_HITGROUND		0,.koro_bre
+	P_WAIT		1
+	P_ADD		pbyte1,1
+	P_GOSUB		.koro_up
+	P_HITGROUND		0,.koro_bre
+	P_WAIT		1
+	P_ADD		pbyte1,2
+	P_GOSUB		.koro_up
+	P_HITGROUND		0,.koro_bre
+	P_WAIT		1
+	P_ADD		pbyte1,1
+	P_GOSUB		.koro_up
+	P_HITGROUND		0,.koro_bre
+	P_IGOTO		.koro_lp1
+.koro_bre
+	P_BREAK		.koro_stnd
+.koro_lp1
+	P_NEXT
+
+	P_WAIT		2
+	P_SET		pbyte1,24
+	ENDC
 .koro_w
 	P_GOSUB		.koro_up
 	P_HITGROUND		0,.koro_stnd
@@ -4575,11 +4702,9 @@ dummyparent
 	P_WAITCHASE		roty,128
 	ELSEIF
 	P_SETVEL		8
-
-.e_wa_turn_sm
-	P_WAIT		1
-	P_CHASE		roty,128
-	P_IFNOTSAME	roty,128,.e_wa_turn_sm
+	P_SPEED30		ON
+	P_WAITCHASE		roty,128
+	P_SPEED30		OFF
 	ENDC
 
 	P_SETVEL		0
@@ -5411,38 +5536,38 @@ dummyparent
 	P_REMOVE
 .weal_2
 	IFNE	SPEED_MODE
-	P_WAIT		200
+	P_WAIT		140
 	P_INVISIBLE		OFF
 	P_ALWAYSGENVECS	ON
 
-	P_SETVEL		10
+	P_SETVEL		14
 	P_SOUNDEFFECT	$92
 	P_SET		pbyte2,0
 
-	P_WAIT		100
+	P_WAIT		72
 	P_ZREMOVE		ON
-	P_DO		50
+	P_DO		36
 	P_CHASE		worldx,100
 	P_CHASE		worldy,-100
 	P_WAIT		1
 	P_NEXT
 
 	P_QSPAWN		gate_0,e_sup_1,10,10
-	P_WAIT		16
+	P_WAIT		12
 	P_QSPAWN		item_5,e_sup_2,10,10
-	P_WAIT		16
+	P_WAIT		12
 	P_QSPAWN		item_5,e_sup_2,10,10
-	P_WAIT		16
+	P_WAIT		12
 	P_QSPAWN		item_6,e_sup_3,10,10
-	P_WAIT		16
+	P_WAIT		12
 	P_QSPAWN		item_7,e_sup_4,10,10
-	P_WAIT		16
+	P_WAIT		12
 	P_QSPAWN		item_5,e_sup_2,10,10
-	P_WAIT		16
+	P_WAIT		12
 	P_QSPAWN		item_5,e_sup_2,10,10
-	P_WAIT		16
+	P_WAIT		12
 	P_QSPAWN		gate_0,e_sup_1,10,10
-	P_WAIT		16
+	P_WAIT		12
 
 	P_DO		64
 	P_ADD		roty,1
@@ -5468,9 +5593,9 @@ dummyparent
 .weal_d
 	P_NEXT
 
-	P_ACCEL		40,1
+	P_ACCEL		56,1
 
-	P_WAIT		80
+	P_WAIT		56
 	ELSEIF
 	P_WAIT		100
 	P_INVISIBLE		OFF
@@ -5586,23 +5711,22 @@ eguchi1
 
 	START_PATH	e_ray_1
 
+	IFNE	SPEED_MODE
+	P_SPEED30	ON
+	ENDC
 	P_RELTOPLAYER	ON
 	P_ALWAYSGENVECS	ON
 
 	P_SET		pbyte1,0
 	P_TRIGGER		.ray_1_hit,whenhitbyplayer
 
-	IFNE	SPEED_MODE
-	P_SETVEL		4
-	P_SET		hp,20
-	P_SET		ap,10
-
-	P_WAIT		100
-	ELSEIF
 	P_SETVEL		8
 	P_SET		hp,20
 	P_SET		ap,10
 
+	IFNE	SPEED_MODE
+	P_WAIT		100
+	ELSEIF
 	P_WAIT		50
 	ENDC
 
@@ -5639,9 +5763,10 @@ eguchi1
 .e_rb_lb2
 	IFNE	SPEED_MODE
 	P_ADD		rotx,1
+	P_ADD		roty,-1
 	P_WAIT		1
 	P_ADD		rotx,1
-	P_ADD		roty,-3
+	P_ADD		roty,-2
 	P_ADD		rotz,1
 	ELSEIF
 	P_ADD		roty,-3
@@ -5674,9 +5799,10 @@ eguchi1
 .e_rb_la2
 	IFNE	SPEED_MODE
 	P_ADD		rotx,-1
+	P_ADD		roty,-1
 	P_WAIT		1
 	P_ADD		rotx,-1
-	P_ADD		roty,-3
+	P_ADD		roty,-2
 	P_ADD		rotz,1
 	ELSEIF
 	P_ADD		roty,-3
@@ -5710,9 +5836,10 @@ eguchi1
 .e_rb_rb2
 	IFNE	SPEED_MODE
 	P_ADD		rotx,1
+	P_ADD		roty,1
 	P_WAIT		1
 	P_ADD		rotx,1
-	P_ADD		roty,3
+	P_ADD		roty,2
 	P_ADD		rotz,-1
 	ELSEIF
 	P_ADD		roty,3
@@ -5745,9 +5872,10 @@ eguchi1
 .e_rb_ra2
 	IFNE	SPEED_MODE
 	P_ADD		rotx,-1
+	P_ADD		roty,1
 	P_WAIT		1
 	P_ADD		rotx,-1
-	P_ADD		roty,3
+	P_ADD		roty,2
 	P_ADD		rotz,-1
 	ELSEIF
 	P_ADD		roty,3
@@ -5758,11 +5886,10 @@ eguchi1
 	P_GOTO		.e_rb_ra2
 ;------------------------------
 .e_rb_z
+	P_ACCEL		40,1
 	IFNE	SPEED_MODE
-	P_ACCEL		20,1
 	P_WAIT		80
 	ELSEIF
-	P_ACCEL		40,1
 	P_WAIT		40
 	ENDC
 
@@ -5775,33 +5902,18 @@ eguchi1
 	P_INVINCIBLE	ON
 
 	P_SET		ap,16
-	IFNE	SPEED_MODE
-	P_ACCEL		15,1
-	ELSEIF
 	P_ACCEL		30,2
-	ENDC
 .e_rc_0
 	P_CHASE		rotz,0
 	P_FACEPLAYER
 	P_DISTLESS		20,.e_rc_1
-	IFNE	SPEED_MODE
-	P_WAIT		1
-	ENDC
 	P_GOTO		.e_rc_0
 
 .e_rc_1
+	P_WAITCHASE		roty,128
 	IFNE	SPEED_MODE
-.e_rc_w1
-	P_CHASE		roty,128
-	P_IFSAME	roty,128,.e_rc_w1d
-	P_WAIT		1
-	P_GOTO		.e_rc_w1
-.e_rc_w1d
-
 	P_WAIT		80
 	ELSEIF
-	P_WAITCHASE		roty,128
-
 	P_WAIT		40
 	ENDC
 
@@ -7250,40 +7362,48 @@ eguchi1
 
 
 	IFNE	SPEED_MODE
-	P_SET		pbyte2,10
+	P_SET		pbyte2,14
 
 	P_LEFTOFPLAYER	.e_k0_l
 
 	P_SET		roty,64
-	P_SET		pbyte1,-14
+	P_SET		pbyte1,-19
 	P_IGOTO		.e_k0_r
 .e_k0_l
 	P_SET		roty,192
-	P_SET		pbyte1,14
+	P_SET		pbyte1,19
 
 .e_k0_r
-	P_DISTLESS		2000,.e_k0_r1
+	P_DISTLESS		2000,.e_k0_r1_clamp
 	P_ADD		worldx,pbyte1
 	P_ADD		worldz,pbyte2
-	P_IFNOTSAME		pbyte1,-14,.e_k0_l2
+	P_IFNOTSAME		pbyte1,-19,.e_k0_l2
 	P_LEFTOFPLAYER	.e_k0_r0
 	P_GOTO		.e_k0_r
 .e_k0_l2
 	P_RIGHTOFPLAYER	.e_k0_r0
 	P_GOTO		.e_k0_r
 .e_k0_r0
-	P_IFNOTSAME		pbyte1,-14,.e_k0_r01
-	P_SET		pbyte1,-5
+	P_IFNOTSAME		pbyte1,-19,.e_k0_r01
+	P_SET		pbyte1,-7
 	P_IGOTO		.e_k0_r02
 .e_k0_r01
-	P_SET		pbyte1,5
+	P_SET		pbyte1,7
 .e_k0_r02
 	P_QSPAWN		nullshape,kani_shot,10,10
 	P_TRIGGER		.kani_fire,32
+	P_IGOTO		.e_k0_r1
+.e_k0_r1_clamp
+	P_IFNOTSAME		pbyte1,-19,.e_k0_rc1
+	P_SET		pbyte1,-7
+	P_IGOTO		.e_k0_r1
+.e_k0_rc1
+	P_IFNOTSAME		pbyte1,19,.e_k0_r1
+	P_SET		pbyte1,7
 .e_k0_r1
 	P_ADD		worldx,pbyte1
 	P_ADD		worldz,pbyte2
-	P_IFNOTSAME		pbyte1,-5,.e_k0_r10
+	P_IFNOTSAME		pbyte1,-7,.e_k0_r10
 	P_ADD		roty,2
 	P_IGOTO		.e_k0_r11
 .e_k0_r10
@@ -14986,7 +15106,11 @@ display_pword1
 
 	START_PATH	edigit
 	P_SHADOW		OFF
-	P_WAIT	1
+	IFEQ	SPEED_MODE
+	P_WAIT	7
+	ELSEIF
+	P_WAIT	14
+	ENDC
 	P_REMOVE
 
 

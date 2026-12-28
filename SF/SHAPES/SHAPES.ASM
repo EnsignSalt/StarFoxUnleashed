@@ -6319,9 +6319,9 @@ air_1_EBSP
 	ifne	DO_HDR
 
 Lmissile
-	shapehdr	MISSILE_P,0,MISSILE_F,0,0,0,0,2,0,12,15,30,36,id_0_c,missile_shad,missile_s,missile_s,missile_s,<MISSILE>
+	shapehdr	MISSILE_P,0,MISSILE_F,0,0,0,0,2,0,12,15,30,36,id_0_c,missile_shad,0,0,missile_s,<MISSILE>
 missile
-	shapehdr	MISSILE_P,0,MISSILE_F,0,0,0,0,1,0,12,15,30,36,id_0_c,missile_shad,missile_s,missile_s,missile_s,<MISSILE>
+	shapehdr	MISSILE_P,0,MISSILE_F,0,0,0,0,1,0,12,15,30,36,id_0_c,missile_shad,0,missile_s,missile_s,<MISSILE>
 missile_s
 	shapehdr_s	missile_s_P,0,missile_s_F,0,0,0,0,1,0,12,15,30,36,id_0_c,0,0,0,0,<missile_s>
 missile_shad
@@ -6344,10 +6344,10 @@ missile_s_F
 	Viz	0,3,2,0,0,-127		;3
 
 missile_s_f1	Faces
-	Face3	0,0,117,47,12,1,0,2
-	Face3	0,1,-117,47,12,0,1,3
-	Face3	0,2,0,-123,31,1,2,3
-	Face3	1,3,0,0,-127,0,3,2
+	Face3	18-2,0,117,47,12,1,0,2
+	Face3	20-2,1,-117,47,12,0,1,3
+	Face3	16-2,2,0,-123,31,1,2,3
+	Face3	23-2,3,0,0,-127,0,3,2
 	Fend
 	EndShape
 

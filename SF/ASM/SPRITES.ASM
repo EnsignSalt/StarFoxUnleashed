@@ -26,6 +26,9 @@
 ;***************************************************************************
 
 	PUBLIC	init_sprites_l
+	IFNE	SINGLE_VBLANK_DMA
+	PUBLIC	do_sprites_l
+	ENDC
 
 
 
@@ -37,11 +40,36 @@ init_sprites_l
 	stz	stagecnt
 	stz	scramble
 
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.ispr_nom3
+	decvramnotrans	0,vobj_m3_base,sprites,4*k
+	bra	.ispr_done
+.ispr_nom3
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.ispr_noh5
+	decvramnotrans	0,vobj_h5_base,sprites,4*k
+	bra	.ispr_done
+.ispr_noh5
+	ENDC
 	decvramnotrans	0,vobj_base,sprites,4*k
+.ispr_done
 	ldx	#(128*4+128/4)-1		; clear the buffer
 .lp2	stz	spriteblk,x
 	dex
 	bpl	.lp2
+	; Move all 128 unused OAM sprites off-screen (Y=$E0) so tile $00 never renders at (0,0)
+	lda	#$e0
+	ldx	#0
+.lp2y	sta	spriteblk+1,x
+	inx
+	inx
+	inx
+	inx
+	cpx	#128*4
+	bne	.lp2y
 	dmaoaram	0,0,spriteblk,(128*4)+(128/4)	; clear all oram
 	plp
 	rtl
@@ -85,6 +113,14 @@ do_sprites_l
 .skipsc
 	jsr	do_stage
 
+	IFNE	UNIFIED_BUILD
+	a8
+	lda.l	ws_title_vscale
+	beq	.ds_nowst
+	jsl	ws_title_sprites_l
+.ds_nowst
+	ENDC
+
 	jsr	reset_sprites
 .skipsprites	rtl
 
@@ -108,13 +144,14 @@ reset_sprites
 	and	#$00ff
 	beq	.dma		; Non-HDMA frames use Ch 5 fixed ROM->WMDATA DMA
 .slide
-	; Computed-jump unrolled stz slide for active-HDMA frames or <40B tails (preserves Y)
+	; Computed-jump unrolled sta #$e0e0 slide for active-HDMA frames or <40B tails (preserves Y)
 	lda	spritespos
 	lsr	a
 	clc
 	adc	spritespos
 	adc	#(.stz_slide-1)&WM	; C=0 guaranteed since 3*(spritespos>>1) <= 489
 	pha
+	lda	#$e0e0			; move unused sprites off-screen (Y=$E0)
 	rts
 .done	rts
 .end	a8
@@ -135,8 +172,51 @@ reset_sprites
 	lda	opvctr
 	xba
 	and	#1
-	bne	.vok_spr
+	bne	.vw_spr
 	xba
+	cmp	#2
+	bcc	.vw_spr
+	cmp	#252
+	bcs	.vw_spr
+	IFNE	FULL_RES_256X224
+	pha
+	lda.l	w_fullres
+	beq	.spr_v192
+	pla
+	cmp	#gameVW_Pos_full-3
+	bcc	.vok_spr
+	cmp	#gameVW_Pos_full+1
+	bcc	.vw_spr
+	bra	.vok_spr
+.spr_v192
+	pla
+	ENDC
+	IFNE	HALF_RES_WIDE
+	pha
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_wide_active
+	beq	.spr_hw_192
+	pla
+	cmp	#gameVW_Pos_hrw-3
+	bcc	.vok_spr
+	cmp	#gameVW_Pos_hrw+1
+	bcc	.vw_spr
+	bra	.vok_spr
+.spr_hw_192
+	pla
+	ELSEIF
+	lda.l	hr_mode_active
+	bne	.spr_hw_act
+	pla
+	cmp	#gameVW_Pos_192-3
+	bcc	.vok_spr
+	cmp	#gameVW_Pos_192+1
+	bcc	.vw_spr
+	bra	.vok_spr
+.spr_hw_act
+	pla
+	ENDC
+	ENDC
 	cmp	#gameVW_Pos-3
 	bcc	.vok_spr
 	cmp	#gameVW_Pos+1
@@ -152,11 +232,11 @@ reset_sprites
 	sta	wmaddl		; $2181-$2182 = WRAM low/mid address
 	lda	#$8008		; DMAP5 = $08 (fixed A->B, 1-reg), BBAD5 = $80 (WMDATA $2180)
 	sta	ch5params
-	lda	#.dma_zero&WM
-	sta	ch5addra1tl	; $4352-$4353 = ROM zero byte source
+	lda	#.dma_offscreen&WM
+	sta	ch5addra1tl	; $4352-$4353 = ROM $E0 byte source
 	a8
 	stz	wmaddh		; $2183 = bank $7E mirror
-	lda	#.dma_zero>>16
+	lda	#.dma_offscreen>>16
 	sta	ch5atbank	; $4354 = ROM source bank (A-bus MUST be ROM, never WRAM->WMDATA)
 	lda	#$20
 	sta	mdmaen		; $420B = trigger Channel 5 DMA
@@ -165,11 +245,11 @@ reset_sprites
 	longa
 	rts
 
-.dma_zero	db	0
+.dma_offscreen	db	$e0
 _rs_off	=	0
 .stz_slide
 	REPT	164
-	stz	spriteblk+_rs_off
+	sta	spriteblk+_rs_off
 _rs_off	=	_rs_off+2
 	ENDR
 	rts
@@ -179,6 +259,61 @@ do_lives	ai16
 	ldx	spritespos
 	ldaspr	03dh,pri2
 	sta	spriteblk+2,x
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.lv_192
+	lda	#$0a0c
+	sta	spriteblk,x
+	ldaspr	062h,pri2
+	sta	spriteblk+6,x
+	lda	#$0a14
+	sta	spriteblk+4,x
+	bra	.lv_cnt
+.lv_192
+	ENDC
+	IFNE	HALF_RES_WIDE
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_wide_active
+	ELSEIF
+	lda.l	hr_mode_active
+	ENDC
+	and	#$00ff
+	beq	.lv_hw192
+	lda	#$110c
+	sta	spriteblk,x
+	ldaspr	062h,pri2
+	sta	spriteblk+6,x
+	lda	#$1114
+	sta	spriteblk+4,x
+	bra	.lv_cnt
+.lv_hw192
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	and	#$00ff
+	beq	.lv_m3_192
+	lda	#$110c
+	sta	spriteblk,x
+	ldaspr	062h,pri2
+	sta	spriteblk+6,x
+	lda	#$1114
+	sta	spriteblk+4,x
+	bra	.lv_cnt
+.lv_m3_192
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	and	#$00ff
+	beq	.lv_h5_192
+	lda	#$110c
+	sta	spriteblk,x
+	ldaspr	062h,pri2
+	sta	spriteblk+6,x
+	lda	#$1114
+	sta	spriteblk+4,x
+	bra	.lv_cnt
+.lv_h5_192
+	ENDC
 	lda	#livesPos1
 	sta	spriteblk,x
 
@@ -186,6 +321,7 @@ do_lives	ai16
 	sta	spriteblk+6,x
 	lda	#livesPos2
 	sta	spriteblk+4,x
+.lv_cnt
 
 	lda	lives
 	and	#$ff
@@ -198,8 +334,43 @@ do_lives	ai16
 	clc
 	adc	x1
 	sta	spriteblk+10,x
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.lv3_192
+	lda	#$0a1c
+	bra	.lv3_st
+.lv3_192
+	ENDC
+	IFNE	HALF_RES_WIDE
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_wide_active
+	ELSEIF
+	lda.l	hr_mode_active
+	ENDC
+	and	#$00ff
+	beq	.lv3_hw192
+	lda	#$111c
+	bra	.lv3_st
+.lv3_hw192
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	and	#$00ff
+	beq	.lv3_m3_192
+	lda	#$111c
+	bra	.lv3_st
+.lv3_m3_192
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	and	#$00ff
+	beq	.lv3_h5_192
+	lda	#$111c
+	bra	.lv3_st
+.lv3_h5_192
+	ENDC
 	lda	#livesPos3
-	sta	spriteblk+8,x
+.lv3_st	sta	spriteblk+8,x
 
 	txa
 	clc
@@ -213,6 +384,69 @@ do_shield	ai16
 ; the actual meter go to mdamagemeter in MARIO\MDRAWLIS.MC.
 ; The boost meter is also in there under mboostmeter.
 	ldx	spritespos
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.sh_192
+	lda	#$c60c
+	sta	spriteblk,x
+	lda	#$c614
+	sta	spriteblk+4,x
+	lda	#$c61c
+	sta	spriteblk+8,x
+	lda	#$c624
+	sta	spriteblk+12,x
+	bra	.sh_tiles
+.sh_192
+	ENDC
+	IFNE	HALF_RES_WIDE
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_wide_active
+	ELSEIF
+	lda.l	hr_mode_active
+	ENDC
+	and	#$00ff
+	beq	.sh_hw192
+	lda	#$bc0c
+	sta	spriteblk,x
+	lda	#$bc14
+	sta	spriteblk+4,x
+	lda	#$bc1c
+	sta	spriteblk+8,x
+	lda	#$bc24
+	sta	spriteblk+12,x
+	bra	.sh_tiles
+.sh_hw192
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	and	#$00ff
+	beq	.sh_m3_192
+	lda	#$b70c
+	sta	spriteblk,x
+	lda	#$b714
+	sta	spriteblk+4,x
+	lda	#$b71c
+	sta	spriteblk+8,x
+	lda	#$b724
+	sta	spriteblk+12,x
+	bra	.sh_tiles
+.sh_m3_192
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	and	#$00ff
+	beq	.sh_h5_192
+	lda	#$b70c
+	sta	spriteblk,x
+	lda	#$b714
+	sta	spriteblk+4,x
+	lda	#$b71c
+	sta	spriteblk+8,x
+	lda	#$b724
+	sta	spriteblk+12,x
+	bra	.sh_tiles
+.sh_h5_192
+	ENDC
 	lda	#ShieldTextPos1
 	sta	spriteblk,x
 	lda	#ShieldTextPos2
@@ -221,6 +455,7 @@ do_shield	ai16
 	sta	spriteblk+8,x
 	lda	#ShieldTextPos4
 	sta	spriteblk+12,x
+.sh_tiles
 	ldaspr	04bh,pri2
 	sta	spriteblk+2,x
 	ldaspr	04ch,pri2
@@ -730,8 +965,43 @@ dspr	dw	$38+3<<12+spradd,$48+3<<12+spradd
 
 ;set specflash with 50 to flash 1 smartbomb
 do_spec_weap	a16
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.sw_192
+	lda	#$c5ec
+	bra	.sw_st
+.sw_192
+	ENDC
+	IFNE	HALF_RES_WIDE
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_wide_active
+	ELSEIF
+	lda.l	hr_mode_active
+	ENDC
+	and	#$00ff
+	beq	.sw_hw192
+	lda	#$bbec
+	bra	.sw_st
+.sw_hw192
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	and	#$00ff
+	beq	.sw_m3_192
+	lda	#$b6ec
+	bra	.sw_st
+.sw_m3_192
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	and	#$00ff
+	beq	.sw_h5_192
+	lda	#$b6ec
+	bra	.sw_st
+.sw_h5_192
+	ENDC
 	lda	#bombIconPos
-	sta	tpx
+.sw_st	sta	tpx
 	ldx	spritespos
 	ldy	specwepcnt
 	beq	.skip
@@ -888,12 +1158,65 @@ do_enemy	a8
 	bpl	.noshift
 	lsr	a
 .noshift	sta	x1
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.de_192
+	lda	#246-38
+	sec
+	sbc	x1
+	a16
+	and	#255
+	ora	#$0900
+	bra	.de_go
+.de_192
+	ENDC
+	IFNE	HALF_RES_WIDE
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_wide_active
+	ELSEIF
+	lda.l	hr_mode_active
+	ENDC
+	beq	.de_hw192
+	lda	#246-38
+	sec
+	sbc	x1
+	a16
+	and	#255
+	ora	#$1100
+	bra	.de_go
+.de_hw192
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.de_m3_192
+	lda	#246-38
+	sec
+	sbc	x1
+	a16
+	and	#255
+	ora	#$1000
+	bra	.de_go
+.de_m3_192
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.de_h5_192
+	lda	#246-38
+	sec
+	sbc	x1
+	a16
+	and	#255
+	ora	#$1000
+	bra	.de_go
+.de_h5_192
+	ENDC
 	lda	#224-24
 	sec
 	sbc	x1
 	a16
 	and	#255
 	ora	#$1000
+.de_go
 	ldy	#$71+spradd+(2<<12)
 	ldx	#4
 	stx	tpx
@@ -1011,87 +1334,87 @@ artab
 uptab
 	dw	$1877,($3e+spradd)+(2<<12)
 	dw	$187f,($3e+spradd)+(2<<12)+(1<<14)
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
 
 	dw	$1877,($3e+spradd)+(2<<12)
 	dw	$187f,($3e+spradd)+(2<<12)+(1<<14)
 	dw	$2177,($3e+spradd)+(2<<12)
 	dw	$217f,($3e+spradd)+(2<<12)+(1<<14)
 
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
 	dw	$2177,($3e+spradd)+(2<<12)
 	dw	$217f,($3e+spradd)+(2<<12)+(1<<14)
 
-	dw	0,0
-	dw	0,0
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
+	dw	$e000,0
+	dw	$e000,0
 
 
 downtab
 	dw	$c177,($3e+spradd)+(2<<12)+(1<<15)
 	dw	$c17f,($3e+spradd)+(2<<12)+(1<<15)+(1<<14)
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
 
 	dw	$c177,($3e+spradd)+(2<<12)+(1<<15)
 	dw	$c17f,($3e+spradd)+(2<<12)+(1<<15)+(1<<14)
 	dw	$b877,($3e+spradd)+(2<<12)+(1<<15)
 	dw	$b87f,($3e+spradd)+(2<<12)+(1<<15)+(1<<14)
 
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
 	dw	$b877,($3e+spradd)+(2<<12)+(1<<15)
 	dw	$b87f,($3e+spradd)+(2<<12)+(1<<15)+(1<<14)
 
-	dw	0,0
-	dw	0,0
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
+	dw	$e000,0
+	dw	$e000,0
 
 righttab
 	dw	$68e1,($70+spradd)+(2<<12)
 	dw	$70e1,($70+spradd)+(2<<12)+(1<<15)
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
 
 	dw	$68e1,($70+spradd)+(2<<12)
 	dw	$70e1,($70+spradd)+(2<<12)+(1<<15)
 	dw	$68d8,($70+spradd)+(2<<12)
 	dw	$70d8,($70+spradd)+(2<<12)+(1<<15)
 
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
 	dw	$68d8,($70+spradd)+(2<<12)
 	dw	$70d8,($70+spradd)+(2<<12)+(1<<15)
 
-	dw	0,0
-	dw	0,0
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
+	dw	$e000,0
+	dw	$e000,0
 
 lefttab
 	dw	$6818,($70+spradd)+(2<<12)+(1<<14)
 	dw	$7018,($70+spradd)+(2<<12)+(1<<14)+(1<<15)
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
 
 	dw	$6818,($70+spradd)+(2<<12)+(1<<14)
 	dw	$7018,($70+spradd)+(2<<12)+(1<<14)+(1<<15)
 	dw	$6821,($70+spradd)+(2<<12)+(1<<14)
 	dw	$7021,($70+spradd)+(2<<12)+(1<<14)+(1<<15)
 
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
 	dw	$6821,($70+spradd)+(2<<12)+(1<<14)
 	dw	$7021,($70+spradd)+(2<<12)+(1<<14)+(1<<15)
 
-	dw	0,0
-	dw	0,0
-	dw	0,0
-	dw	0,0
+	dw	$e000,0
+	dw	$e000,0
+	dw	$e000,0
+	dw	$e000,0
 
 
 

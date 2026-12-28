@@ -2337,9 +2337,18 @@ sa_max	=	200
 	P_START65816
 
 	a16
-	lda	viewposz
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_widescreen
+	and	#$00ff
+	beq	.k4_43
+	lda	#((4200*WS_SCALE_NUM)/16)
+	bra	.k4_add
+.k4_43
+	ENDC
+	lda	#4000
+.k4_add
 	clc
-	adc	#4000
+	adc	viewposz
 	sta	al_worldz,x
 
 	P_END65816
@@ -2526,7 +2535,11 @@ preturn	P_RETURN
 	P_TRAIL	OFF
 
 	IFEQ	PAL
+	IFNE	SUPERFX3
+	P_WAIT	145
+	ELSEIF
 	P_WAIT	175
+	ENDC
 	ELSEIF
 	IFEQ	GERMAN
 	P_WAIT	166

@@ -7,7 +7,7 @@
 ;!! Only ONE may be on at a time.
 
 ; Japanese/English [0 = English, 1 = Japanese]
-JAPANESE	equ	0
+JAPANESE	equ	1
 
 ; German language version [0 = off, 1 = on]
 german		equ	0

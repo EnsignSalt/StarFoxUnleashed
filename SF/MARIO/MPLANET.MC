@@ -700,6 +700,67 @@ mdrawuvlistx
 	lsr
 	or	rt
 	colour
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_widescreen]
+	lob
+	beq	.mp_b_plot
+	nop
+	IFEQ	WS_SCALE_NUM-12
+	ibt	r0,#2
+	and	r12
+	bne	.xp2
+	nop
+	ENDC
+	IFEQ	WS_SCALE_NUM-15
+	ibt	r0,#14
+	and	r12
+	sub	#2
+	beq	.xp2
+	nop
+	ENDC
+	IFEQ	WS_SCALE_NUM-14
+	ibt	r0,#6
+	and	r12
+	sub	#2
+	beq	.xp2
+	nop
+	ENDC
+	IFEQ	WS_SCALE_NUM-13
+	ibt	r0,#6
+	and	r12
+	sub	#2
+	beq	.xp2
+	nop
+	ibt	r0,#14
+	and	r12
+	sub	#12
+	beq	.xp2
+	nop
+	ENDC
+	IFEQ	WS_SCALE_NUM-11
+	ibt	r0,#2
+	and	r12
+	bne	.xp2
+	nop
+	ibt	r0,#14
+	and	r12
+	sub	#4
+	beq	.xp2
+	nop
+	ENDC
+	IFEQ	WS_SCALE_NUM-10
+	ibt	r0,#2
+	and	r12
+	bne	.xp2
+	nop
+	ibt	r0,#6
+	and	r12
+	sub	#4
+	beq	.xp2
+	nop
+	ENDC
+.mp_b_plot
+	ENDC
 	plot			
 	mtest	r1
 	bpl	.xp2

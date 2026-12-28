@@ -706,11 +706,16 @@ vel3vecs_l
 	sta	x1
 	mulslogmac2	tmpz,cosy
 	sta	z1
+	lda	sinx
+	beq	.y1zero
 	mulslogmac2	tmpz,sinx
 	sta	y1
 	cmp	#0
 	bpl	.y1pos
 	dec	y1+1
+	bra	.y1pos
+.y1zero
+	stz	y1
 .y1pos
 
 	mulslogmac	cosx,x1
@@ -834,11 +839,16 @@ n3dvecs_l
 	sta	x1
 	mulslogmac2	tmpz,cosy
 	sta	z1
+	lda	sinx
+	beq	.y1zero
 	mulslogmac2	tmpz,sinx
 	sta	y1
 	cmp	#0
 	bpl	.y1pos
 	dec	y1+1
+	bra	.y1pos
+.y1zero
+	stz	y1
 .y1pos
 
 	mulslogmac	cosx,x1
@@ -1485,6 +1495,11 @@ count_shapes_l
 ;*
 	
 _mulslog_nosei	MACRO	[val,trig]
+	IFNE	HALF_RES_30FPS
+	ldx	{trig}
+	lda	{val}
+	jsr	hr_mulslog_b31
+	ELSEIF
 	lda	{val}
 	asl	a
 	ldx	#0
@@ -1502,6 +1517,7 @@ _mulslog_nosei	MACRO	[val,trig]
 	inc	a
 .\@end
 	tax
+	ENDC
 	ENDM
 
 _rot8_body	MACRO	[v1,v2,out1,out2,negang]
@@ -1657,6 +1673,44 @@ rotate_8yz_l
 rotate_8yx_l
 	_rot8_body	x1,y1,x2,y2,0
 
+	IFNE	HALF_RES_30FPS
+	shorta
+	shorti
+; Signed 8x8->8 fixed-point multiply via CPU WRMPY ($4202/$4203 -> $4216/$4217).
+; Avoids PPU $211B/$210E m7_latch conflict with Ch6 BG1VOFS HDMA.
+; Entry: a8i8, DB = $00/$80, A = s8 op1, X = s8 op2.
+; Exit:  a8i8, A = X = trunc((op1 * op2) / 128), N/Z from result. Clobbers Y.
+hr_mulslog_b31
+	sta	hr_muls_s1
+	bpl	.hmb_ap
+	eor	#$ff
+	inc	a
+.hmb_ap
+	sta	wrmpya
+hr_mulslog_b31_2
+	txa
+	bpl	.hmb_bp
+	eor	#$ff
+	inc	a
+.hmb_bp
+	sta	wrmpyb
+	txa
+	eor	hr_muls_s1
+	tay
+	nop
+	lda	rdmpylr
+	asl	a
+	lda	rdmpyhr
+	rol	a
+	cpy	#0
+	bpl	.hmb_pos
+	eor	#$ff
+	inc	a
+.hmb_pos
+	tax
+	rts
+	ENDC
+
 ;*****************************************************************************
 ;* rotate_16xz
 ;*
@@ -1699,6 +1753,10 @@ rotate_16xz_l
 	lda costab,x
 	sta cosvy
 
+	IFNE	HALF_RES_30FPS
+	ldx	x1
+	ldy	x1+1
+	ELSEIF
 	php
 	sei
 	lda	x1
@@ -1706,6 +1764,7 @@ rotate_16xz_l
 	lda	x1+1
 	sta	m7a
 	plp
+	ENDC
 	lda	sinvy
 	jsr	ppu_m7b_mul168
 	sta	z2
@@ -1715,6 +1774,10 @@ rotate_16xz_l
 	sta	x2
 	a8
 
+	IFNE	HALF_RES_30FPS
+	ldx	z1
+	ldy	z1+1
+	ELSEIF
 	php
 	sei
 	lda	z1
@@ -1722,6 +1785,7 @@ rotate_16xz_l
 	lda	z1+1
 	sta	m7a
 	plp
+	ENDC
 	lda	cosvy
 	jsr	ppu_m7b_mul168
 	clc
@@ -1743,9 +1807,66 @@ rotate_16xz_l
 	rtl
 
 ; Shared 16x8->16 PPU M7B multiply helper for rotate_16xz_l / rotate_16yz_l.
-; Entry: A (8-bit) = s8 multiplier, M7A already loaded, DB=0/$80.
-; Exit:  A (16-bit) = trunc((M7A * A) / 128).
+; Entry: A (8-bit) = s8 multiplier, M7A already loaded (or X:Y in HALF_RES_30FPS), DB=0/$80.
+; Exit:  A (16-bit) = trunc((A16 * A) / 128).
+	shorta
+	shorti
 ppu_m7b_mul168
+	IFNE	HALF_RES_30FPS
+	pha
+	bpl	.hbpos
+	eor	#$ff
+	inc	a
+.hbpos
+	sta	wrmpya
+	tya
+	eor	1,s
+	sta	1,s
+	stx	m4
+	sty	m5
+	a16
+	lda	m4
+	bpl	.hapos
+	eor	#$ffff
+	inc	a
+.hapos
+	a8
+	sta	wrmpyb
+	xba
+	pha
+	nop
+	nop
+	lda	rdmpylr
+	asl	a
+	lda	rdmpyhr
+	rol	a
+	sta	m4
+	pla
+	sta	wrmpyb
+	stz	m5
+	nop
+	nop
+	nop
+	a16
+	lda	rdmpylr
+	asl	a
+	clc
+	adc	m4
+	sta	m4
+	a8
+	pla
+	bpl	.hdone
+	a16
+	lda	#0
+	sec
+	sbc	m4
+	rts
+.hdone
+	a16
+	lda	m4
+	rts
+	shorta
+	ELSEIF
 	sta	m7b
 	lda	mpylr
 	asl	a
@@ -1763,6 +1884,7 @@ ppu_m7b_mul168
 	rol	a
 	rts
 	shorta
+	ENDC
 
 
 
@@ -1809,6 +1931,10 @@ rotate_16yz_l
 	lda costab,x
 	sta cosvy
 
+	IFNE	HALF_RES_30FPS
+	ldx	y1
+	ldy	y1+1
+	ELSEIF
 	php
 	sei
 	lda	y1
@@ -1816,6 +1942,7 @@ rotate_16yz_l
 	lda	y1+1
 	sta	m7a
 	plp
+	ENDC
 	lda	sinvy
 	jsr	ppu_m7b_mul168
 	sta	z2
@@ -1825,6 +1952,10 @@ rotate_16yz_l
 	sta	y2
 	a8
 
+	IFNE	HALF_RES_30FPS
+	ldx	z1
+	ldy	z1+1
+	ELSEIF
 	php
 	sei
 	lda	z1
@@ -1832,6 +1963,7 @@ rotate_16yz_l
 	lda	z1+1
 	sta	m7a
 	plp
+	ENDC
 	lda	cosvy
 	jsr	ppu_m7b_mul168
 	clc
@@ -2693,9 +2825,7 @@ Do_strat_l
 	php
 	ai16
 	cpx	dummyobj
-	lbeq	.estrat
-
-	s_clr_alcollflag	x,firstframe
+	lbeq	.strad
 
 	lda	al_worldx,x
 	sta	stratobj_posx
@@ -2703,91 +2833,96 @@ Do_strat_l
 	sta	stratobj_posy
 	lda	al_worldz,x
 	sta	stratobj_posz
-	
-	a8
-	
-
 	stx	al1pt
 
+	a8
+	lda	al_collflags,x
+	bit	#acf_firstframe
+	beq	.noff
+	and	#~acf_firstframe
+	sta	al_collflags,x
+.noff
 	lda	al_HP,x
 	bne	.nes
 
-	s_jmp_altype	x,nuked,.nes
+	lda	al_type,x
+	bit	#atnuked
+	bne	.nes_clrnuke
 
 	a16
-	lda.l	alx_endcollstratptr,x  
+	lda.l	alx_endcollstratptr,x
 	beq	.nolct
 	a8
 	test_alsflag	x,Lcollide
 	bne	.dlc
 .nolct	a8
 
-
-	lda.l	alx_expstratptr+2,x 
+	lda.l	alx_expstratptr+2,x
 	sta	tjmp+2
 	a16
-	lda.l	alx_expstratptr,x 
+	lda.l	alx_expstratptr,x
 	bne	.dostr
 	a8
-.nes	
-	s_clr_altype	x,nuked
-	test_alsflag	x,collide
-	beq	.ncs
-	lda.l	alx_collstratptr+2,x 
+.nes
+	lda	al_type,x
+	bit	#atnuked
+	beq	.nuke_ok
+.nes_clrnuke
+	and	#~atnuked
+	sta	al_type,x
+.nuke_ok
+	a16
+	lda	al_sflags,x
+	bit	#(asf_collide)!(asf_Lcollide<<8)
+	beq	.ns_16
+	a8
+	bit	#asf_collide
+	beq	.dlc
+	lda.l	alx_collstratptr+2,x
 	sta	tjmp+2
 	a16
-	lda.l	alx_collstratptr,x  
+	lda.l	alx_collstratptr,x
 	bne	.dostr
 	a8
-	s_clr_alsflag	x,collide
-	bra	.ns
-.ncs	test_alsflag	x,Lcollide
+	lda	al_sflags,x
+	and	#~asf_collide
+	sta	al_sflags,x
+	test_alsflag	x,Lcollide
 	beq	.ns
 .dlc	s_clr_alsflag	x,Lcollide
-	lda.l	alx_endcollstratptr+2,x 
+	lda.l	alx_endcollstratptr+2,x
 	sta	tjmp+2
 	a16
-	lda.l	alx_endcollstratptr,x  
+	lda.l	alx_endcollstratptr,x
 	bne	.dostr
 	a8
 .ns
-	lda	al_stratptr+2,x 
+	lda	al_stratptr+2,x
 	sta	tjmp+2
 	a16
 	lda	al_stratptr,x
 	beq	.strad
-		
+	bra	.dostr
+
+.ns_16
+	lda	al_stratptr,x
+	beq	.strad
+	a8
+	lda	al_stratptr+2,x
+	sta	tjmp+2
+	a16
+	lda	al_stratptr,x
+
 .dostr
-
 	sta	tjmp
-	a8
-	lda	#(.estrat>>16)&255
-	pha
-	a16
-	lda	#(.estrat-1)&WM
-	pha
-
-	a8
-	lda	tjmp+2
-	
-	pha
-	a16
 	stz	svar_dist
-	lda	tjmp
-	dec	a
-	pha
+	phk
+	pea	(.estrat-1)&WM
 	a8
-	rtl
+	db	$dc			; jml [tjmp] (24-bit indirect jump via Bank 0 WRAM)
+	dw	tjmp&WM
 
 .estrat
-
-;---------------------------------------------------------
-; strategy valid ?
-	a8
-	lda	strat_valid
-;---------------------------------------------------------
-	   
-
 .strad	plp
 	rtl
 

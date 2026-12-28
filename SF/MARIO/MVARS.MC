@@ -261,6 +261,41 @@ m_clipright	equ	m_sprxmax
 	zmalc	testk4,2
 	zmalc	m_sineoffset,2
 	zmalc	m_scrollxoff,2
+	IFNE	HALF_RES_30FPS
+	zmalc	m_halfres,2
+	IFNE	UNIFIED_BUILD
+	zmalc	m_hrwide,2
+	zmalc	m_widescreen,2		; 1 = Anamorphic 16:9 horizontal 3/4 scaling
+	ENDC
+	ENDC
+	IFNE	FULL_RES_256X224
+	zmalc	m_fullres,2
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	zmalc	m_mode3,2
+	zmalc	m_depth_tz,2
+	IFNE	GOURAUD_8BPP_SHADING
+	zmalc	m_gn_gen,2
+	zmalc	m_gn_active,2
+	zmalc	m_gn_ramp,2
+	zmalc	m_gn_lut,2
+	zmalc	m_gn_fog,2
+	zmalc	m_gn_fshade,2
+	zmalc	m_gn_faceptr,2
+	ENDC
+	ENDC
+	IFNE	HIRES_512X384
+	zmalc	m_hires,2
+	zmalc	m_hires_pass,2
+	zmalc	m_hires_yadd,2
+	zmalc	m_h5_oc,2
+	ENDC
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	zmalc	m_ztabbank,2
+	ENDC
+	ENDC
+	zmalc	m_std_vp,2		; 0 = standard gameplay viewport for projectpnts fast loop, 1 = custom
 ;
 
 
@@ -331,6 +366,12 @@ mmaxvistab	=	250
 	malc	m_planetstars,2
 	malc	m_particlesON,2
 	malc	m_defaultID,2
+	IFNE	MODE3_256X224_8BPP
+	IFNE	GOURAUD_8BPP_SHADING
+	malc	m_gn_verts,16
+	malc	m_gn_buf,mmaxpnts*4
+	ENDC
+	ENDC
 
 
 

@@ -77,6 +77,99 @@ mdrawsprite32
 
 
 
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_widescreen]
+	lob
+	beq	.ds32_43
+	nop
+
+	; Sample corner pixel (0,0) as horizontal margin fill color (respects POR bit 2
+	; hi-nibble & bit 3 freeze-hi on COLOUR: fills framed space boxes with black,
+	; while transparent-corner sprites like Black Hole / OOTD stay transparent).
+	getb
+	move	r6,r0
+
+	ibt	r0,#-16
+	lms	rsprx,[mspr_x]
+	to	rsprx
+	add	rsprx
+	lms	rspry,[mspr_y]
+	to	rspry
+	add	rspry
+
+	move	rtempx,rsprx
+
+	iwt	ryloopcount,#32
+	iwt	rsprinc,#256-32
+
+	mcache
+.yloop_ws
+	from	r6
+	colour
+	REPT	16-WS_SCALE_NUM
+	plot
+	ENDR
+	IFEQ	WS_SCALE_NUM-12
+	ibt	rloopcount,#8
+	move	rloopaddr,r15
+.xloop_ws
+	getc
+	inc	rsprite
+	plot
+	getc
+	inc	rsprite
+	plot
+	getc
+	inc	rsprite
+	inc	rsprite
+	loop
+	plot
+	ELSEIF
+	ibt	rtemploopc,#0
+	ibt	rloopcount,#32
+	move	rloopaddr,r15
+.xloop_ws
+	with	rtemploopc
+	add	#WS_SCALE_NUM
+	ibt	r0,#16
+	from	rtemploopc
+	cmp	r0
+	bcc	.ds32_skip
+	nop
+	with	rtemploopc
+	sub	r0
+	getc
+	plot
+.ds32_skip
+	loop
+	inc	rsprite
+	ENDC
+
+	nop			; cache bug
+
+	from	r6
+	colour
+	REPT	16-WS_SCALE_NUM
+	plot
+	ENDR
+
+	with	rsprite
+	add	rsprinc
+
+	move	rsprx,rtempx
+
+	dec	ryloopcount
+	bne	.yloop_ws
+	inc	rspry
+
+	mrpix
+
+	stop
+	nop
+
+.ds32_43
+	ENDC
+
 	ibt	r0,#-16
 	lms	rsprx,[mspr_x]
 	to	rsprx
@@ -338,7 +431,22 @@ mssprite
 	inc	r0
 	sms	[m_sprsize],r0
 
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	beq	.mspr_nom3
+	nop
+	sub	r0
+	cmode			; clear FH so COLOR writes Bank 7 ($70) before setting CMODE=$08/$0C
 	lms	r0,[m_tcmodecol]
+	iwt	r3,#$0870
+	or	r3
+	bra	.mspr_setcol
+	nop
+.mspr_nom3
+	ENDC
+	lms	r0,[m_tcmodecol]
+.mspr_setcol
 	colour
 	swap
 	cmode
@@ -358,13 +466,33 @@ musprite_entry
 ; set clipping boundaries
 
 musprite_entry_nopush
+	IFNE	UNIFIED_BUILD
+	sms	[m_sprwidth],r1
+	lms	r3,[m_widescreen]
+	with	r3
+	lob
+	beq	.mue_nows
+	nop
+	mws_scale_reg	r1
+	mtest	r1
+	bne	.mue_w_ok
+	nop
+	ibt	r1,#1
+.mue_w_ok
+	sms	[m_sprwidth],r1
+.mue_nows
+	ENDC
 	from	r1
 	to	r3
 	not
 	inc	r3
 	sms	[m_clipleft],r3	; left clip = -size of char
 
+	IFNE	WIDE_256
+	lms	r3,[m_xright]
+	ELSEIF
 	iwt	r3,#28*8-1
+	ENDC
 	with	r3
 	sub	r1
 	sms	[m_clipright],r3 ; right clip = 28*8-size of char
@@ -396,7 +524,11 @@ musprite_entry_nopush
 .noabsleftclip
 
 ; right clip
+	IFNE	WIDE_256
+	lms	r3,[m_xright]
+	ELSEIF
 	iwt	r3,#28*8-1
+	ENDC
 	cmp	r3
 ;	bmi	.noabsrightclip
 	bpl	.exit3
@@ -408,6 +540,45 @@ musprite_entry_nopush
 .noabsrightclip
 
 ; y position
+	IFNE	HALF_RES_30FPS
+	IFNE	UNIFIED_BUILD
+	lms	r4,[m_sprxscale]
+	ELSEIF
+	move	r4,r1
+	ENDC
+	lms	r3,[m_halfres]
+	with	r3
+	lob
+	beq	.nohr_yc
+	nop
+	inc	r4
+	with	r4
+	lsr
+.nohr_yc
+	ibt	r3,#-1
+	from	r4
+	lsr
+	sbc	r3
+
+	lms	r3,[m_spry]
+	from	r3
+	sub	r0
+	sbk
+
+	move	r6,r0		; preserve top_y while rejecting offscreen Y
+	lms	r3,[m_ybot]
+	from	r3
+	sub	r6
+	bmi	.exit3
+	nop
+	from	r6
+	add	r4
+	lms	r3,[m_ytop]
+	sub	r3
+	bmi	.exit3
+	nop
+	move	r0,r6
+	ELSEIF
 	ibt	r3,#-1
 	from	r1
 	lsr
@@ -431,6 +602,7 @@ musprite_entry_nopush
 	bmi	.exit3
 	nop
 	move	r0,r6
+	ENDC
 
 ; now check the scale
 
@@ -466,6 +638,30 @@ musprite_entry_nopush
 	to	rxyscale
 	rol
 
+	IFNE	UNIFIED_BUILD
+	sms	[m_spryscale],rxyscale
+	lms	r0,[m_widescreen]
+	lob
+	beq	.mue_sy_ok
+	nop
+	lms	r1,[m_sprxscale]
+	miwt	r0,reciptab16s
+	add	r1
+	to	r14
+	add	r1
+	to	r6
+	getb
+	inc	r14
+	with	r6
+	getbh
+	from	r4
+	swap
+	fmult
+	rol
+	sms	[m_spryscale],r0
+.mue_sy_ok
+	ENDC
+
 
 	ifne	0
 	from	r6
@@ -490,7 +686,21 @@ musprite_entry_nopush
 	ibt	ryinc,#0
 	move	rxinc,ryinc
 	lms	rycount,[m_sprxscale]	; fontheight pixels high
-	move	rtemp2,rycount
+	IFNE	UNIFIED_BUILD
+	lms	rtemp2,[m_sprwidth]	; horizontal width (0.75x in widescreen)
+	ELSEIF
+	move	rtemp2,rycount		; keep horizontal width full-scale!
+	ENDC
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.nohr_scnt
+	nop
+	inc	rycount
+	with	rycount
+	lsr
+.nohr_scnt
+	ENDC
 
 	lms	r0,[m_sprbank]
 	romb
@@ -539,7 +749,11 @@ musprite_entry_nopush
 
 ; inner loop for right clipping
 
+	IFNE	WIDE_256
+	lms	r0,[m_xright]
+	ELSEIF
 	iwt	r0,#28*8-1
+	ENDC
 	move	r12,rtemp2
 	move	r13,r15
 
@@ -577,8 +791,29 @@ musprite_entry_nopush
 	move	rycount,r0
 	move	r2,r1		; y = m_ytop
 	move	r13,r15
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_spryscale]
+	with	ryinc
+	add	r0
+	ELSEIF
 	with	ryinc
 	add	rxyscale
+	ENDC
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.yskip_s_nohr
+	nop
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_spryscale]
+	with	ryinc
+	add	r0
+	ELSEIF
+	with	ryinc
+	add	rxyscale
+	ENDC
+.yskip_s_nohr
+	ENDC
 	loop
 	nop
 .ytop_ok
@@ -619,8 +854,29 @@ musprite_entry_nopush
 	plot
 
 .outofplot
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_spryscale]
+	with	ryinc
+	add	r0
+	ELSEIF
 	with	ryinc
 	add	rxyscale
+	ENDC
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.yloop_s_nohr
+	nop
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_spryscale]
+	with	ryinc
+	add	r0
+	ELSEIF
+	with	ryinc
+	add	rxyscale
+	ENDC
+.yloop_s_nohr
+	ENDC
 	dec	rycount
 	bne	.yloop
 	inc	r2		;p
@@ -645,7 +901,15 @@ rz	equr	r3
 
 
 mfast_projectpnt
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	lms	r0,[m_ztabbank]
+	ELSEIF
 	ibt	r0,#ztab>>16
+	ENDC
+	ELSEIF
+	ibt	r0,#ztab>>16
+	ENDC
 	romb			      	; ztab rom bank
 
 	miwt	r0,maxztab
@@ -655,7 +919,50 @@ mfast_projectpnt
 	miwt	rz,maxztab-1
 
 .outproj1
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_fullres]
+	lob
+	bne	.mfp_u_z294
+	nop
+	lms	r0,[m_hrwide]
+	lob
+	beq	.mfp_u_z256
+	nop
+.mfp_u_z294
+	miwt	r0,ZOOM_FOCAL
+	bra	.mfp_u_zchk
+	nop
+.mfp_u_z256
+	miwt	r0,256
+.mfp_u_zchk
+	ELSEIF
+	IFNE	HALF_RES_WIDE
+	miwt	r0,ZOOM_FOCAL
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	ELSEIF
+	lms	r0,[m_fullres]
+	ENDC
+	lob
+	beq	.mfp_z256
+	nop
+	miwt	r0,ZOOM_FOCAL
+	bra	.mfp_zchk
+	nop
+.mfp_z256
+	miwt	r0,256
+.mfp_zchk
+	ENDC
+	ENDC
+	ELSEIF
 	miwt	r0,256		; if z < 256 then outprojznear
+	ENDC
+	ELSEIF
+	miwt	r0,256		; if z < 256 then outprojznear
+	ENDC
 	sub	rz
 	bmi	.outprojznearok
 	nop
@@ -693,6 +1000,24 @@ mfast_projectpnt
 	from	rx		; x = (x * 32767/z) >> 15
 	fmult
 	rol
+	IFNE	UNIFIED_BUILD
+	lms	rx,[m_widescreen]
+	with	rx
+	lob
+	beq	.mf_x_nows
+	nop
+	mws_scale_r0	rx
+.mf_x_nows
+	ENDC
+	IFNE	HIRES_512X384
+	lms	rx,[m_hires]
+	with	rx
+	lob
+	beq	.mf_x_noh5
+	nop
+	add	r0
+.mf_x_noh5
+	ENDC
 ;	ibt	rx,#mvanishx	; add vanishx
 	lms	rx,[m_vanishx]
 
@@ -704,6 +1029,15 @@ mfast_projectpnt
 	from	ry		; y = (y * 32767/z) >> 15
 	fmult
 	rol
+	IFNE	HALF_RES_30FPS
+	lms	ry,[m_halfres]
+	with	ry
+	lob
+	beq	.mf_nohr
+	nop
+	asr
+.mf_nohr
+	ENDC
 ;	ibt	ry,#mvanishy	; add vanishy
 	lms	ry,[m_vanishy]
 
@@ -745,6 +1079,28 @@ mlargesspr
 
 .setscale
 	move	rxyscale,r4
+	IFNE	UNIFIED_BUILD
+	sms	[m_spryscale],rxyscale
+	lms	r0,[m_widescreen]
+	lob
+	beq	.mls_sy_ok
+	nop
+	lms	r0,[m_sprsize]
+	lms	r6,[m_sprxscale]
+	cmp	r6
+	bne	.mls_ydiv
+	nop
+	iwt	r4,#65535
+	bra	.mls_yst
+	nop
+.mls_ydiv
+	ibt	r4,#0
+	mcall	mdivu3216
+	nop
+.mls_yst
+	sms	[m_spryscale],r4
+.mls_sy_ok
+	ENDC
 	
 
 
@@ -779,7 +1135,11 @@ rxinctmp	equr	11
 
 	move	r13,rtemp2
 
+	IFNE	WIDE_256
+	lms	r0,[m_xright]
+	ELSEIF
 	miwt	r0,28*8-1
+	ENDC
 	to	r6
 	sub	rtemp
 	
@@ -818,8 +1178,12 @@ rxinctmp	equr	11
 	add	r4
 	rol
 
+	IFNE	HALF_RES_30FPS
+	mlbmi	.finished
+	ELSEIF
 	bmi	.finished
 	nop
+	ENDC
 
 	with	rspritedata
 	add	r0
@@ -828,8 +1192,12 @@ rxinctmp	equr	11
 	to	rtemp2
 	sub	r0
 
+	IFNE	HALF_RES_30FPS
+	mlbmi	.finished
+	ELSEIF
 	bmi	.finished
 	nop
+	ENDC
 
 	ibt	rtemp,#0	
 
@@ -837,8 +1205,12 @@ rxinctmp	equr	11
 
 .noleftclip
 	mtest	rtemp2
+	IFNE	HALF_RES_30FPS
+	mlbeq	.finished
+	ELSEIF
 	beq	.finished
 	nop
+	ENDC
 
 	ibt	rycount,#0	; fontheight pixels high
 
@@ -855,6 +1227,45 @@ rxinctmp	equr	11
 	lms	r1,[m_sprsize]
 	move	r13,r15
 .yskip_loop
+	IFNE	HALF_RES_30FPS
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_spryscale]
+	with	ryinc
+	sub	r0
+	ELSEIF
+	with	ryinc
+	sub	rxyscale
+	ENDC
+	bcs	.yskip_h2
+	nop
+	inc	rycount
+	from	rycount
+	cmp	r1
+	bne	.yskip_h2
+	nop
+	mlbra	.finished
+.yskip_h2
+	lms	r0,[m_halfres]
+	lob
+	beq	.yskip_next
+	nop
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_spryscale]
+	with	ryinc
+	sub	r0
+	ELSEIF
+	with	ryinc
+	sub	rxyscale
+	ENDC
+	bcs	.yskip_next
+	nop
+	inc	rycount
+	from	rycount
+	cmp	r1
+	bne	.yskip_next
+	nop
+	mlbra	.finished
+	ELSEIF
 	with	ryinc
 	sub	rxyscale
 	bcs	.yskip_next
@@ -865,6 +1276,7 @@ rxinctmp	equr	11
 	bne	.yskip_next
 	nop
 	mlbra	.finished
+	ENDC
 .yskip_next
 	loop
 	nop
@@ -917,7 +1329,11 @@ rxinctmp	equr	11
 ; inner loop for last pixel
 
 	move	rxinc,r0
+	IFNE	WIDE_256
+	lms	r0,[m_xright]
+	ELSEIF
 	iwt	r0,#28*8-1
+	ENDC
 
 .rightcliploop
 .reptplot2
@@ -932,27 +1348,59 @@ rxinctmp	equr	11
 	nop
 
 .andagain
+	IFNE	HALF_RES_30FPS
+	inc	r2
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_spryscale]
+	with	ryinc
+	sub	r0
+	ELSEIF
+	with	ryinc
+	sub	rxyscale
+	ENDC
+	bcs	.chk_hr_step2
+	nop
+	inc	rycount
+	lms	r0,[m_sprsize]
+	sub	rycount
+	beq	.finished
+	nop
+.chk_hr_step2
+	lms	r0,[m_halfres]
+	lob
+	beq	.go_yloop
+	nop
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_spryscale]
+	with	ryinc
+	sub	r0
+	ELSEIF
+	with	ryinc
+	sub	rxyscale
+	ENDC
+	bcs	.go_yloop
+	nop
+	inc	rycount
+	lms	r0,[m_sprsize]
+	sub	rycount
+	beq	.finished
+	nop
+.go_yloop
+	mlbra	.yloop
+	ELSEIF
 	with	ryinc
 	sub	rxyscale
 	bcs	.yloop
 	inc	r2
-
-;	bcc	.nextsprline
-;	inc	r2
-;	mlbra	.yloop
 
 .nextsprline
 	inc	rycount
 	lms	r0,[m_sprsize]
  	sub	rycount
 
-;	inc	rycount
-;	from	rycount
-;	sub	rtemp2
-;	mlbne	.yloop
-
 	bne	.yloop
 	nop
+	ENDC
 
 .finished
 	mpop	pc
@@ -994,7 +1442,11 @@ rxinctmp	equr	11
 	moves	r2,r2
 	mlbmi	.outofplot
 
+	IFNE	FULL_RES_256X224
+	lms	r0,[m_ybot]
+	ELSEIF
 	iwt	r0,#191
+	ENDC
 	sub	r2
 ;	mlbmi	.outofplot
 	mlbmi	.finished
@@ -1041,7 +1493,11 @@ rxinctmp	equr	11
 	nop
 
 .leftrightclip
+	IFNE	FULL_RES_256X224
+	lms	r0,[m_xright]
+	ELSEIF
 	iwt	r0,#28*8-1
+	ENDC
 	iwt	r13,#.rightcliploop&WM
 	loop
 	nop
@@ -1084,7 +1540,11 @@ rxinctmp	equr	11
 
 ; inner loop for right clipping
 
+	IFNE	WIDE_256
+	lms	r0,[m_xright]
+	ELSEIF
 	iwt	r0,#28*8-1
+	ENDC
 
 	move	r12,rtemp2
 	move	r13,r15
@@ -1150,10 +1610,29 @@ mfontwidth	equ	mfontheight
 
 msprint
 	mpush	r11
+	IFNE	MODE3_256X224_8BPP
+	move	r1,r0		; save 4-bit color before clearing CMODE
+	sub	r0
+	ramb
+	cmode
+	lms	r0,[m_mode3]
+	lob
+	beq	.msp_4bpp
+	nop
+	ibt	r0,#$70		; Bank 7 pal3d ($7E = crisp pure white for titles/counters!)
+	or	r1
+	bra	.msp_col
+	nop
+.msp_4bpp
+	move	r0,r1
+.msp_col
+	colour
+	ELSEIF
 	colour		; r0 = colour
 	sub	r0
 	ramb
 	cmode
+	ENDC
 
 ; do projection:
 
@@ -1206,18 +1685,51 @@ msprint
 	mcall	mprojectpnt
 	nop
 
+	IFNE	WIDE_256
+	lms	r0,[m_vanishx]
+	ELSEIF
 	iwt	r0,#mvanishx
+	ENDC
 	with	r1
 	sub	r0
 
+	IFNE	HALF_RES_30FPS!FULL_RES_256X224
+	lms	r0,[m_vanishy]
+	ELSEIF
 	iwt	r0,#mvanishy
+	ENDC
 	with	r2
 	sub	r0
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.mspr_w192
+	nop
+	with	r2
+	add	r2
+.mspr_w192
+	ENDC
 
 	with	r1
 	lob
 	sms	[m_sprsize],r1	; set scaled char size
 
+	IFNE	UNIFIED_BUILD
+	sms	[m_sprheight],r2	; preserve 1.0x vertical scale length (r2_y)
+	lms	r0,[m_widescreen]
+	lob
+	beq	.mspr_r2_ok
+	nop
+	mtest	r2
+	beq	.mspr_r2_ok
+	nop
+	mws_scale_reg	r2
+	mtest	r2
+	bne	.mspr_r2_ok
+	nop
+	ibt	r2,#1
+.mspr_r2_ok
+	ENDC
 
 ; now adjust position of string (r1=scaled size of char, r2= scaled size of string
 
@@ -1234,11 +1746,35 @@ msprint
 	sbk		; sub (length of string)*charwidth/2
 
 ; y position
+	IFNE	UNIFIED_BUILD
+	move	r0,r1
+	lms	r3,[m_widescreen]
+	with	r3
+	lob
+	beq	.mspr_yh_ok
+	nop
+	mws_inv_scale	r1,r3
+.mspr_yh_ok
+	ibt	r3,#-1
+	add	#0
+	ror
+	sbc	r3
+	ELSEIF
 	ibt	r3,#-1
 	add	#0	; clear carry
 	from	r1
 	ror
 	sbc	r3
+	ENDC
+	IFNE	HALF_RES_30FPS
+	lms	r3,[m_halfres]
+	with	r3
+	lob
+	beq	.mspr_y192
+	nop
+	lsr
+.mspr_y192
+	ENDC
 
 	lms	r3,[m_bigy]
 	from	r3
@@ -1255,12 +1791,20 @@ msprint
 	inc	r3
 	sms	[m_clipleft],r3	; left clip = -size of char
 
+	IFNE	WIDE_256
+	lms	r3,[m_xright]
+	inc	r3
+	ELSEIF
 	iwt	r3,#28*8
+	ENDC
 	with	r3
 	sub	r1
 	sms	[m_clipright],r3 ; right clip = 28*8-size of char
 
 	mpop	r6	; retrieve unscaled length of string
+	IFNE	UNIFIED_BUILD
+	sms	[m_sprwidth],r6		; save unscaled string length for Y scale
+	ENDC
 
 	from	r2
 	sub	r6	; is new size>normal size?
@@ -1276,6 +1820,56 @@ msprint
 
 	move	rxscale,r4	; set the scale
 	move	ryscale,r4
+	IFNE	UNIFIED_BUILD
+	sub	r0
+	sms	[m_spr0],r0		; 0 = small-Y stepper, 1 = large-Y stepper
+	lms	r0,[m_widescreen]
+	lob
+	beq	.mspr_sy_done
+	nop
+	lms	r2,[m_sprheight]	; r2_y (1.0x vertical size)
+	lms	r6,[m_sprwidth]		; unscaled size
+	from	r2
+	sub	r6
+	bcs	.mspr_y_large
+	nop
+	move	r0,r2
+	ibt	r4,#0
+	mcall	mdivu3216
+	nop
+	move	ryscale,r4
+	bra	.mspr_sy_done
+	nop
+.mspr_y_large
+	ibt	r0,#1
+	sms	[m_spr0],r0		; crossover zone: X < 1.0x, Y >= 1.0x!
+	move	r0,r6
+	move	r6,r2
+	cmp	r6
+	bne	.mspr_yl_div
+	nop
+	iwt	r4,#65535
+	bra	.mspr_yl_st
+	nop
+.mspr_yl_div
+	ibt	r4,#0
+	mcall	mdivu3216
+	nop
+.mspr_yl_st
+	move	ryscale,r4
+	bra	.mspr_nohr1		; large-Y stepper handles m_halfres via double-step
+	nop
+.mspr_sy_done
+	ENDC
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.mspr_nohr1
+	nop
+	with	ryscale
+	lsr
+.mspr_nohr1
+	ENDC
 	
 	ibt	r3,#0
 	sms	[m_clipleft],r3
@@ -1292,7 +1886,11 @@ msprint
 ; y clip
 	moves	r2,r2
 	mlbmi	.outofplot
+	IFNE	HALF_RES_30FPS!FULL_RES_256X224
+	lms	r0,[m_ybot]
+	ELSEIF
 	iwt	r0,#191
+	ENDC
 	cmp	r2
 	mlbmi	.outofplot
 ; y loop set up
@@ -1375,6 +1973,12 @@ msprint
 .outofplot
 
 .andagain
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_spr0]
+	lob
+	bne	.mspr_ly_step
+	nop
+	ENDC
 	with	ryinc
 	sub	ryscale
 	bcc	.oknxtline
@@ -1396,6 +2000,40 @@ msprint
 	sub	rtemp
 	mlbne	.yloop
 	nop
+	bra	.finished
+	nop
+
+	IFNE	UNIFIED_BUILD
+.mspr_ly_step
+	inc	r2
+	with	ryinc
+	sub	ryscale
+	bcs	.msly_hr
+	nop
+	inc	rycount
+	ibt	rtemp,#mfontheight
+	from	rycount
+	sub	rtemp
+	beq	.finished
+	nop
+.msly_hr
+	lms	r0,[m_halfres]
+	lob
+	beq	.msly_go
+	nop
+	with	ryinc
+	sub	ryscale
+	bcs	.msly_go
+	nop
+	inc	rycount
+	ibt	rtemp,#mfontheight
+	from	rycount
+	sub	rtemp
+	beq	.finished
+	nop
+.msly_go
+	mlbra	.yloop
+	ENDC
 .finished
 
 	mpop	pc
@@ -1428,6 +2066,27 @@ mlargescale
 .setscale
 	move	rxscale,r4
 	move	ryscale,r4
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_widescreen]
+	lob
+	beq	.mlsc_sy_ok
+	nop
+	lms	r0,[m_sprwidth]		; unscaled length
+	lms	r6,[m_sprheight]	; 1.0x vertical scaled length (r2_y >= r2_x >= unscaled)
+	cmp	r6
+	bne	.mlsc_ydiv
+	nop
+	iwt	r4,#65535
+	bra	.mlsc_yst
+	nop
+.mlsc_ydiv
+	ibt	r4,#0
+	mcall	mdivu3216
+	nop
+.mlsc_yst
+	move	ryscale,r4
+.mlsc_sy_ok
+	ENDC
 	
 	mcache
 .cache
@@ -1441,7 +2100,11 @@ mlargescale
 ; y clip
 	moves	r2,r2
 	mlbmi	.outofplot
+	IFNE	HALF_RES_30FPS!FULL_RES_256X224
+	lms	r0,[m_ybot]
+	ELSEIF
 	iwt	r0,#191
+	ENDC
 	cmp	r2
 	mlbmi	.outofplot
 	
@@ -1563,7 +2226,11 @@ mlargescale
 ; inner loop for right clipping
 	getbh
 
+	IFNE	WIDE_256
+	lms	rtemp,[m_xright]
+	ELSEIF
 	iwt	rtemp,#28*8-1
+	ENDC
 
 	ibt	r12,#mfontwidth	; width of char
 	move	r13,r15
@@ -1632,6 +2299,33 @@ mlargescale
 	inc	r2
 	with	ryinc
 	sub	ryscale
+	IFNE	HALF_RES_30FPS
+	bcs	.ml_hr_chk
+	nop
+	inc	rycount
+	ibt	rtemp,#mfontheight
+	from	rycount
+	sub	rtemp
+	beq	.finished
+	nop
+.ml_hr_chk
+	lms	r0,[m_halfres]
+	lob
+	beq	.ml_go_yloop
+	nop
+	with	ryinc
+	sub	ryscale
+	bcs	.ml_go_yloop
+	nop
+	inc	rycount
+	ibt	rtemp,#mfontheight
+	from	rycount
+	sub	rtemp
+	beq	.finished
+	nop
+.ml_go_yloop
+	mlbra	.yloop
+	ELSEIF
 	mlbcs	.yloop
 
 	inc	rycount
@@ -1639,6 +2333,7 @@ mlargescale
 	from	rycount
 	sub	rtemp
 	mlbne	.yloop
+	ENDC
 .finished
 
 
@@ -1675,7 +2370,11 @@ mcopyface
 	umult	#4			; facey*4
 	add	r4			; +facex*col_size
 
+	IFNE	SRAM_DB
+	lms	r4,[m_drawmap]		; current drawmap base
+	ELSEIF
 	iwt	r4,#bitmap1&WM		; bitmap1 equ 16384
+	ENDC
 	to	r4
 	add	r4			; +bitmap1 = r4
 
@@ -1684,6 +2383,46 @@ mcopyface
 	
 
 	lms	r14,[m_faceptr]		; begin ROM buffering first byte of portrait
+	IFNE	UNIFIED_BUILD
+	iwt	r0,#facedata_ws&WM
+	from	r14
+	cmp	r0
+	bcc	.cf_full4		; < facedata_ws -> standard 32x40 (4 full cols)
+	nop
+
+	; Widescreen 22x40 (x=10..31): skip col 0 (x=0..7) so 3D pixels remain intact!
+	iwt	r0,#160			; 5 tiles * 32 B = 160 B
+	with	r14
+	add	r0			; advance ROM ptr to col 1 (reloads ROM buffer)
+	with	r4
+	add	r5			; advance bitmap ptr to col 1
+
+	; Col 1 (x=8..15): preserve existing 3D pixels in x=8..9 (bits 7..6 = $C0C0)
+	move	r1,r4
+	iwt	r6,#$c0c0
+	ibt	r12,#40*4/2		; copy 80 words (1 column of 5 tiles)
+	move	r13,r15
+.cf_ws_col1
+	getb
+	inc	r14
+	getbh
+	inc	r14
+	move	r2,r0			; portrait word (bits 7..6 are 0 in FACEWS.CGX)
+	ldw	[r1]			; existing 3D bitmap word
+	and	r6			; keep x=8..9
+	or	r2			; composite x=10..15
+	stw	[r1]
+	inc	r1
+	loop
+	inc	r1
+
+	with	r4
+	add	r5			; advance bitmap ptr to col 2
+	ibt	r3,#2			; draw remaining 2 opaque columns (x=16..31)
+	bra	.looptohere
+	nop
+.cf_full4
+	ENDC
 	ibt	r3,#4			; draw 4 columns
 .looptohere
 

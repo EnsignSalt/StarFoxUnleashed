@@ -3259,7 +3259,27 @@ trail_istrat
 	s_set_aldata	x,#10,#hardAP
 	s_set_strat		x,.strat
 	s_set_alvar		B,x,al_sbyte1,#5
+	IFNE	INTERP_60FPS
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_i60
+	beq	.strat_body
+	ENDC
+	; Unique birth-tick signature (dl_colframe=$7F, dl_animframe=$7D -> 16-bit $7F7D).
+	; Normal text objects use gameframe&127 and (gameframe>>1)&127 which can NEVER produce $7F7D!
+	s_init_colanim		x,#$7f
+	s_init_anim		x,#$7d
+	bra			.strat_body
+	ENDC
 .strat	s_start_strat
+	IFNE	INTERP_60FPS
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_i60
+	beq	.strat_body
+	ENDC
+	s_init_colanim		x,#0
+	s_init_anim		x,#0
+.strat_body
+	ENDC
 	lda	al_sbyte1,x
 	and	#1
 	bne	.nodo

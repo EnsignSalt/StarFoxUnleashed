@@ -109,6 +109,8 @@ le_enterspec	equ	16
 	alc	kcvposz,2
 
 	alc	contsmart,1
+	alc	cont_prev_joy,2
+	alc	cont_trig_latch,2
 	alc	nmitemp2,2
 	alc	bg2vofsoverride,1
 	xalc	maintempalc,2
@@ -169,3 +171,129 @@ bgcontpac	equ	bg2epac ; ntsc
 bgcontpac	equ	bg2eppac ; pal
 	ENDC
 obj2pac	equ	bg2epac+8*32
+
+	IFNE	INTERP_60FPS
+; 60 FPS midpoint interpolation state & dual-slot snapshots in bank $7F WRAM
+	xxalc	interp_valid,1
+	xxalc	interp_midframe,1
+	xxalc	interp_cur_idx,1
+	xxalc	interp_can_mid,1
+	xxalc	interp_last_fc,1
+	xxalc	interp_tick_fc,1
+	xxalc	interp_prev_frames,1
+	xxalc	interp_stepacc,1
+	xxalc	interp_tickcnt,1
+	xxalc	interp_subidx,1
+	xxalc	interp_pad,1
+	xxalc	interp_num0,2
+	xxalc	interp_num1,2
+	xxalc	interp_c_cam,2
+	xxalc	interp_p_cam,2
+	xxalc	interp_c_dl,2
+	xxalc	interp_p_dl,2
+	xxalc	interp_c_tag,2
+	xxalc	interp_p_tag,2
+	xxalc	interp_c_num,2
+	xxalc	interp_p_num,2
+	xxalc	interp_dl_len,2
+	xxalc	interp_i,2
+	xxalc	interp_cur_dlend,2
+
+; Camera / BG2 / player-roll state for slot 0 and slot 1 (24 bytes each)
+	xxalc	interp_cam0,24
+	xxalc	interp_cam1,24
+; Saved exact Frame B m_wmat11..33 (18 bytes) and midpoint m_wmat11..33
+	xxalc	interp_cur_wmat,18
+	xxalc	interp_cur_bosshp,2
+
+; Saved unrotated m_drawlist and alien pointer tags for slot 0 and slot 1
+	xxalc	interp_dl0,number_al*dl_sizeof
+	xxalc	interp_dl1,number_al*dl_sizeof
+	xxalc	interp_tag0,number_al*2
+	xxalc	interp_tag1,number_al*2
+	ENDC
+
+	IFNE	HALF_RES_30FPS
+; Half-res 1:1 hardware OAM overlay state & $7F VRAM staging buffers
+	xxalc	hr_mode_active,1
+	xxalc	hr_wide_active,1
+	xxalc	hr_scbr_lock,1
+	xxalc	hr_comm_face_active,1
+	xxalc	hr_comm_text_active,1
+	xxalc	hr_comm_pause_active,1
+	xxalc	hr_comm_face_slot,1
+	xxalc	hr_comm_face_dma,1
+	xxalc	hr_comm_text_dma,2
+	xxalc	hr_comm_pause_dma,1
+	xxalc	hr_comm_oam_dirty,1
+	xxalc	hr_comm_last_face,1
+	xxalc	hr_comm_last_which,1
+	xxalc	hr_comm_last_hp,1
+	xxalc	hr_comm_last_msg,2
+	xxalc	hr_comm_text_y,2
+	xxalc	hr_face_buf,640
+	xxalc	hr_text_buf,2304
+	xxalc	hr_text_rbuf,384
+	xxalc	hr_pause_buf,512
+	xxalc	hr_hdma_bg1vofs,320
+	ENDC
+	IFNE	UNIFIED_BUILD
+; Unified boot-menu runtime configuration flags ($7F WRAM)
+	xxalc	opt_boot_mode,2		; 0=Standard, 1=Half Res (Fast), 2=Half Res Full Screen, 3=Max - EMU OC ONLY
+	xxalc	opt_hr,2		; 1 = Half-Res 30 FPS enabled (modes 1, 2)
+	xxalc	opt_hrw,2		; 1 = Half-Res Wide 256x100 enabled (mode 2)
+	xxalc	opt_fr256,2		; 1 = Full-Res 256x224 enabled (mode 3)
+	xxalc	opt_i60,2		; 1 = 60 FPS midpoint interpolation enabled (mode 3)
+	xxalc	opt_zoom,2		; 1 = Focal zoom enabled (modes 2, 3)
+	xxalc	opt_scomp,2		; 1 = Slowdown compensation enabled (modes 0, 1, 2)
+	xxalc	opt_fastlaser,2		; 1 = Optimized low-poly laser bolts enabled (modes 1, 2)
+	xxalc	opt_wide256,2		; 1 = 256px horizontal mode (modes 2, 3)
+	xxalc	opt_boot_done,2		; 1 = boot menu completed once
+	xxalc	opt_widescreen,2	; 1 = Anamorphic 16:9 widescreen SuperFX mode
+	xxalc	ws_intro_vscale,2	; 1 = Widescreen intro BG2VOFS vertical stretch active
+	xxalc	ws_title_vscale,2	; 1 = Widescreen title BG2/BG3 vertical stretch active
+	xxalc	ws_title_pal_dirty,2	; 1 = DMA BG2 pal 4/6 -> OBJ pal 0/1 in next irqbit3
+	xxalc	ws_title_bg3vofs,160	; Ch 5 BG3VOFS HDMA table in WRAM $7F (RON=1 safe)
+	xxalc	ws_go_vscale,2		; 1 = Widescreen Game Over Andross BG2VOFS stretch active
+	xxalc	ws_pep_rad_bak,2	; Saved m_radius across drawplanetincentre WS scaling
+	xxalc	ws_pep_bg2vofs,192	; Ch 4 Pepper briefing BG2VOFS HDMA table in WRAM $7F
+	xxalc	ws_pep_bg1vofs,192	; Ch 5 Pepper briefing / End-of-Level BG1VOFS HDMA table ($7F)
+	ENDC
+	IFNE	FULL_RES_256X224
+	xxalc	fr_wh0wh1_1,676
+	xxalc	fr_wh0wh1_2,676
+	xxalc	w_fullres,2
+	IFNE	INTERP_60FPS
+	xxalc	fr_comm_flags,2
+	xxalc	fr_comm_faceptr,2
+	xxalc	fr_comm_msgptr,2
+	xxalc	fr_comm_msgy,2
+	xxalc	fr_comm_hp,2
+	ENDC
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	xxalc	w_mode3,2
+	xxalc	m3_cgram,512
+	xxalc	m4_bg2_id,2
+	xxalc	m4_bg2sc,2
+	xxalc	m4_bg2_pal_bak,64
+	xxalc	m4_vofs_buf,64
+	xxalc	m3_mood_idx,2
+	xxalc	m3_oam_buf,544
+	ENDC
+	IFNE	HIRES_512X384
+	xxalc	w_hires,2
+	xxalc	h5_field,2
+	xxalc	h5_has_pending,2
+	xxalc	h5_bg2_id,2
+	xxalc	w_h5_bg2_ybase,2
+	xxalc	h5_comm_flags,2
+	xxalc	h5_comm_faceptr,2
+	xxalc	h5_comm_msgptr,2
+	xxalc	h5_comm_msgy,2
+	xxalc	h5_comm_hp,2
+	xxalc	h5_comm_hpy,2
+	xxalc	h5_cgram,512
+	xxalc	h5_oam_buf,544
+	xxalc	h5_hdma_bg2vofs,460
+	ENDC

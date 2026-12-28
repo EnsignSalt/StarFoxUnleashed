@@ -305,6 +305,10 @@ mtscanstart
 	ibt	rdy1,#0		; init both
 	ibt	rdy2,#0
 
+	IFNE	MODE3_256X224_8BPP
+	sub	r0
+	cmode			; clear FH so COLOR writes all 8 bits (Bank 7 $70) before setting CMODE=$08/$0C
+	ENDC
 	lms	r0,[m_tcmodecol]
 	colour
 	swap
@@ -512,6 +516,29 @@ cthlines
 	nop
 
 mt_smoothshade
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	beq	.sm_4bpp
+	nop
+	; True zero-dither 8bpp per-pixel Gouraud span (8 cycles/px, supports any ramp_base + 14/16/24 shades!)
+	lms	r4,[m_tcmodecol]	; r4 = ramp_base (e.g. $28, $20, $48, $60, $C0, $F2)
+	ibt	r0,#$40			; +0.25 shade bias guards 0 & max_shade against fixed-point truncation
+	with	rxp
+	add	r0
+	move	r13,pc
+	from	rxp
+	hib
+	add	r4
+	colour
+	with	rxp
+	add	rxpi
+	loop
+	plot
+	bra	cthlinesrts
+	nop
+.sm_4bpp
+	ENDC
 	; 2x-unrolled Duff's-device 2x2 ordered Bayer dither {32,160; 224,96} (zero ROM reads).
 	; Avoids mrndtab GETB stalls and cuts inner loop from 10 cyc/px to 7.5 cyc/px.
 	miwt	r6,$0080
@@ -578,6 +605,12 @@ cthlinesrts
 ;	lms	rdy1,[m_dy1]
 ;	lms	rdy2,[m_dy2]
 
+	IFNE	WIDE_256
+	with	rx1
+	add	rx1inc
+	with	rx2
+	add	rx2inc
+	ELSEIF
 	with	rx1		; rx1+=rx1inc
 	add	rx1inc
 
@@ -601,6 +634,7 @@ cthlinesrts
 	nop
 	ibt	rx2,#0
 .2
+	ENDC
 
 	ifeq	0
 	inc	ry
@@ -648,10 +682,21 @@ htscansize	=	mtnewx1-mthlines
 ;	with	rx1		; x1 = x1 >> 8
 ;	hib
 
+	IFNE	WIDE_256
+	ibt	r0,#127
+	add	rx1
+	bcc	.mtnx1_ok
+	hib
+	dec	r0
+.mtnx1_ok
+	to	rx1
+	lob
+	ELSEIF
 	ibt	r0,#127
 	add	rx1
 	to	rx1		; x1 = x1 >> 8
 	hib
+	ENDC
 
 	lms	r0,[m_xp1]
 	hib
@@ -724,10 +769,21 @@ mtnewx2
 ;	with	rx2		; x2 = x2 >> 8
 ;	hib
 
+	IFNE	WIDE_256
+	ibt	r0,#127
+	add	rx2
+	bcc	.mtnx2_ok
+	hib
+	dec	r0
+.mtnx2_ok
+	to	rx2
+	lob
+	ELSEIF
 	ibt	r0,#127
 	add	rx2
 	to	rx2		; x2 = x2 >> 8
 	hib
+	ENDC
 
 	lms	r0,[m_xp2]
 	hib
@@ -805,6 +861,9 @@ mt_edge_uv
 	with	r4
 	hib
 	or	r4
+	IFNE	WIDE_256
+	db	$3f,$50		; adc #0 -> round negative slope toward 0 (prevents <0 underflow)
+	ENDC
 	move	r14,r0		; preserve xinc across UV pair loop
 	ibt	r12,#2
 .uv_loop
@@ -1536,10 +1595,24 @@ hlines2
 	to	pc
 	sub	r12
 
+	IFNE	WIDE_256
+	rept	256
+	plot
+	endr
+	ELSEIF
 	rept	224
 	plot
 	endr
+	ENDC
 hlines3
+	IFNE	WIDE_256
+	with	rx1
+	add	rx1inc
+	dec	rdy1
+	with	rx2
+	add	rx2inc
+	dec	rdy2
+	ELSEIF
 	with	rx1		; rx1+=rx1inc
 	add	rx1inc
 
@@ -1563,6 +1636,7 @@ hlines3
 	nop
 	ibt	rx2,#0
 .2
+	ENDC
 
 	from	rdy1
 	and	rdy2

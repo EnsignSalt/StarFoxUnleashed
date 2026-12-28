@@ -528,7 +528,7 @@ do_obstacles
 
 nearobjs	ai16			;do nearest sounds for port1
 	ldx	allst
-	beq	.empty_done
+	lbeq	.done_scan
 	ldy	playpt
 	beq	.zero_pz
 	lda.w	al_worldz,y
@@ -538,7 +538,32 @@ nearobjs	ai16			;do nearest sounds for port1
 	lda	#$8000
 	sta	rangexz
 	stz	ktpx
-.loop
+	lda	gamemode
+	bit	#space_mode
+	bne	.loop_space
+.loop_planet
+	lda.l	alx_snd1,x
+	beq	.skip_p
+	lda	al_flags,x
+	bit	#afexp
+	bne	.skip_p
+	lda	al_worldz,x
+	sec
+	sbc	tpx
+	bpl	.okp_p
+	nega
+.okp_p	cmp	rangexz
+	bcs	.skip_p
+	stx	ktpx
+	sta	ktpy
+	inc	a
+	sta	rangexz
+.skip_p	ldy	_next,x
+	tyx
+	bne	.loop_planet
+	bra	.done_scan
+
+.loop_space
 	ldy	al_shape,x
 	cpy	#ship_1
 	beq	.go_force
@@ -551,11 +576,11 @@ nearobjs	ai16			;do nearest sounds for port1
 	cpy	#ship_0_c
 	beq	.go_force
 
+	lda.l	alx_snd1,x
+	beq	.skip
 	lda	al_flags,x
 	bit	#afexp
 	bne	.skip
-	lda.l	alx_snd1,x
-	beq	.skip
 .tst
 	lda	al_worldz,x
 	sec
@@ -570,7 +595,7 @@ nearobjs	ai16			;do nearest sounds for port1
 	sta	rangexz
 .skip	ldy	_next,x
 	tyx
-	bne	.loop
+	bne	.loop_space
 .empty_done
 	bra	.done_scan
 .go_force
@@ -587,21 +612,76 @@ nearobjs	ai16			;do nearest sounds for port1
 	and	#$ff
 	lbne	.snd1
 
+	lda	ktpy		;range check before pan calculation
+	cmp	#cutoffsnd
+	lbcs	.nothing
+
 	lda.l	alx_snd2,x
 	and	#$ff
 	sta	ktpx		;store sound fx
 
-
-	ldy	viewpt		;do arctan to object
-	jsl	anglexy_l
-	xba
-	shorta
-	longi
-	a16
-	and	#$ff
-	tax
-	lda.l	pantab,x
-	and	#$ff
+	; Pure 65816 stereo pan (avoids anglexy_l -> GSU mcallarctan16 so dosounds_l
+	; never touches GSU/$70 and overlaps safely with async mclrfull_db).
+	; Matches marctan16 + pantab ($7D..$81 = %10000000, <$7D = %01000000, >$81 = %11000000).
+	ldy	viewpt
+	lda.w	al_worldz,y
+	sec
+	sbc	al_worldz,x	; ry = viewpt.z - alien.z
+	bpl	.pan_behind	; alien behind/at camera -> left or right only
+	nega			; |ry| > 0
+	sta	rangexz
+	lda.w	al_worldx,y
+	sec
+	sbc	al_worldx,x	; rx = viewpt.x - alien.x
+	beq	.pan_ctr
+	bmi	.pan_negx
+	; rx > 0: center iff atan(rx/|ry|) <= $0300 (rx*12.8 < |ry|, approx rx*13 < |ry|)
+	cmp	#$0a00
+	bcs	.pan_right
+	sta	tpx
+	asl	a		; 2x
+	asl	a		; 4x
+	clc
+	adc	tpx		; 5x
+	asl	a		; 10x
+	clc
+	adc	tpx		; 11x
+	clc
+	adc	tpx		; 12x
+	clc
+	adc	tpx		; 13x
+	cmp	rangexz
+	bcc	.pan_ctr
+	bra	.pan_right
+.pan_negx
+	nega			; |rx| > 0
+	; rx < 0: center iff atan(|rx|/|ry|) < $0200 (|rx|*19.69 < |ry|, approx |rx|*20 < |ry|)
+	cmp	#$0680
+	bcs	.pan_left
+	asl	a		; 2|rx|
+	asl	a		; 4|rx|
+	sta	tpx
+	asl	a		; 8|rx|
+	asl	a		; 16|rx|
+	clc
+	adc	tpx		; 20|rx|
+	cmp	rangexz
+	bcc	.pan_ctr
+	bra	.pan_left
+.pan_behind
+	lda.w	al_worldx,y
+	sec
+	sbc	al_worldx,x
+	bmi	.pan_left
+.pan_right
+	lda	#%01000000
+	bra	.pan_got
+.pan_ctr
+	lda	#%10000000
+	bra	.pan_got
+.pan_left
+	lda	#%11000000
+.pan_got
 	ora	ktpx
 	sta	ktpx
 
@@ -612,8 +692,6 @@ nearobjs	ai16			;do nearest sounds for port1
 	bcc	.nmed
 	cmp	#dist3snd
 	bcc	.med
-	cmp	#cutoffsnd
-	bcs	.nothing
 .far	a8
 	lda	#%110000
 	bra	.or
@@ -682,31 +760,7 @@ nearobjs	ai16			;do nearest sounds for port1
 	bra	.nothing
 
 ;---------------------------------------------------------------
-pantab
-	rept	$78
-	db	%01000000
-	endr
-
-	db	%01000000
-	db	%01000000
-	db	%01000000
-	db	%01000000
-	db	%01000000
-	db	%10000000
-	db	%10000000
-	db	%10000000
-	db	%10000000
-	db	%10000000
-	db	%11000000
-	db	%11000000
-	db	%11000000
-	db	%11000000
-	db	%11000000
-	db	%11000000
-
-	rept	$78
-	db	%11000000
-	endr
+; pantab removed (replaced by pure-65816 stereo pan in nearobjs above)
 
 
 ;---------------------------------------------------------------

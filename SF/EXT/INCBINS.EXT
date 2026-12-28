@@ -112,6 +112,9 @@
 	global	venom_andross
 	global	venom_androsslen
 	global	mworldspr,facedata
+	IFNE	UNIFIED_BUILD
+	global	facedata_ws
+	ENDC
 	global	bgti3pcr,bgti3ccr
 	global	bgcppcr,bgcpccr
 	global	dogpcr

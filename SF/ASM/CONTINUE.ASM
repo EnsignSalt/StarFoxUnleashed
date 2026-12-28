@@ -109,6 +109,17 @@ foxy_continue_l
 	a8
 
 	jsl	setcharmapfox_l
+	IFNE	SRAM_DB
+	ldx	#bitmap1
+	stx	drawmap
+	stx	showmap
+	a16
+	lda	#bitmap1
+	sta.l	m_drawmap
+	a8
+	lda	#(bitmap1>>10)
+	sta	m_scbr
+	ENDC
 
 	decvramnotrans	0,vchr_logback,bgfoxccr,6*k
 	decbg2vramnotrans	0,vsc_base2,bgfoxpcr,8*k
@@ -373,7 +384,9 @@ foxytrans_l
 
 .wait	lda	transbmp1
 	beq	.wait
+	IFEQ	SRAM_DB
 	jsl	clronehalf_l
+	ENDC
 .wait2
 	lda	transbmp1
 	cmp	#2
@@ -386,7 +399,13 @@ foxytrans_l
 
 	stz	transbmp1
 
+	IFNE	SRAM_DB
+	; foxy_continue_l uses single-buffered bitmap1 while clronehalf_l clears all of
+	; m_drawmap via mclrfull_db; run full clear only after both DMA halves complete.
+	jsl	clronehalf_l
+	ELSEIF
 	jsl	clrotherhalf_l
+	ENDC
 
 	jsl	fox_sprites_l
 
@@ -492,6 +511,123 @@ dma_sprites_l
 
 setcharmapfox_l
 	php
+	IFNE	FULL_RES_256X224
+	jsl	restore_192_fullres_l
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	jsl	restore_192_m3_l
+	ENDC
+	IFNE	HIRES_512X384
+	jsl	restore_192_h5_l
+	ENDC
+	IFNE	HALF_RES_30FPS
+	IFNE	UNIFIED_BUILD
+	a8
+	lda.l	hr_mode_active
+	lbeq	.scf_nohr
+	ENDC
+	phb
+	phk
+	plb
+	disable
+	a8i16
+	lda	#gamemdm
+	sta.l	mario_draw_mode
+	sta.l	m_scmr
+	lda	hdmaen_gc
+	and	#~hdmaf_bg1vofs
+	sta	hdmaen_gc
+	lda	hdmaen
+	and	#~hdmaf_bg1vofs
+	sta	hdmaen
+	stz	bg1vofs
+	stz	bg1vofs
+	lda	#128
+	sta	vmainc
+	ldx	#gameVW_Pos_192
+	stx	vtimel
+	a8
+	lda	#3
+	sta	objsel
+	IFNE	UNIFIED_BUILD
+	lda	#0
+	sta.l	hr_wide_active
+	ENDC
+	jsl	hr_comm_clear_oam_l
+	dmaoaram	0,0,spriteblk,544
+	ai16
+	lda	#0
+	sta.l	m_halfres
+	IFNE	UNIFIED_BUILD
+	sta.l	m_hrwide
+	ENDC
+	IFNE	HALF_RES_WIDE
+	IFNE	ZOOM_FOCAL_SCALE
+	lda	#ztab>>16
+	sta.l	m_ztabbank
+	ENDC
+	lda	#gamenum_col*8-1
+	sta	clx2
+	sta.l	m_xright
+	lda	#gamenum_col*4
+	sta	vanishx
+	sta.l	m_vanishx
+	ENDC
+	lda	#gamenum_row*8-1
+	sta	cly2
+	sta.l	m_ybot
+	lda	#gamenum_row*4
+	sta	vanishy
+	sta.l	m_vanishy
+	jsl	setnoclash_l
+	; Clear full 1024-word BG1 tilemap to 192px blank tile before writing 28x24 block
+	lda	#vsc_base1
+	sta	vmaddl
+	lda	#gamenum_col*gamenum_row+1
+	ldx	#1024
+.clf_scr
+	sta	vmdatal
+	dex
+	bne	.clf_scr
+	ldx	#((gamenum_col*gamenum_row)*16)+vchr_base1
+	stx	vmaddl
+	ldx	#-1
+	ldy	#16
+.lp_f1	stx	vmdatal
+	dey
+	bne	.lp_f1
+	ldx	#((gamenum_col*gamenum_row)*16)+vchr_base2
+	stx	vmaddl
+	ldx	#-1
+	ldy	#16
+.lp_f2	stx	vmdatal
+	dey
+	bne	.lp_f2
+	; Re-clear full 192px bitmap1 (and bitmap2 if SRAM_DB) now that m_halfres = 0
+	IFNE	SRAM_DB
+	ai16
+	lda	#bitmap2
+	sta	showmap
+	sta.l	m_drawmap
+	a8
+	lda	#mclrfull_db>>16
+	ldx	#mclrfull_db&WM
+	jsl	runmario_l
+	ai16
+	lda	#bitmap1
+	sta	drawmap
+	sta.l	m_drawmap
+	a8
+	lda	#(bitmap1>>10)
+	sta.l	m_scbr
+	ENDC
+	jsl	clronehalf_l
+	jsl	clrotherhalf_l
+	plb
+	IFNE	UNIFIED_BUILD
+.scf_nohr
+	ENDC
+	ENDC
 	a8
 	lda	#128
 	sta	vmainc
@@ -776,6 +912,26 @@ openingframes	=	5
 friends_messages_l
 	php
 	a8
+	IFNE	FULL_RES_256X224
+	IFNE	INTERP_60FPS
+	lda	#0
+	sta.l	fr_comm_flags
+	sta.l	fr_comm_flags+1
+	ENDC
+	ENDC
+	IFNE	HIRES_512X384
+	lda	#0
+	sta.l	h5_comm_flags
+	sta.l	h5_comm_flags+1
+	ENDC
+	IFNE	HALF_RES_30FPS
+	lda.l	hr_mode_active
+	beq	.fm_192_entry
+	jsl	hr_friends_messages_l
+	plp
+	rtl
+.fm_192_entry
+	ENDC
 	s_jmp_varAND	B,gameflags,#gf_playerdying!gf_playerdead,.finished
 
 	lda	msg_count1
@@ -822,8 +978,50 @@ friends_messages_l
 	ldx	friends_msg
 	ai16
 	lda	#shadowmsgxpos ;set message x pos
+	IFNE	FULL_RES_256X224
+	pha
+	lda.l	w_fullres
+	and	#$00ff
+	beq	.smsg_192
+	pla
+	clc
+	adc	#16
+	sta.l	m_x1
+	lda	#shadowmsgypos+24
+	bra	.smsg_yok
+.smsg_192
+	pla
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	pha
+	lda.l	w_mode3
+	and	#$00ff
+	beq	.smsg_m3_192
+	pla
+	clc
+	adc	#16
+	sta.l	m_x1
+	lda	#shadowmsgypos
+	bra	.smsg_yok
+.smsg_m3_192
+	pla
+	ENDC
+	IFNE	HIRES_512X384
+	pha
+	lda.l	w_hires
+	and	#$00ff
+	beq	.smsg_h5_192
+	pla
+	lda	#186
+	sta.l	m_x1
+	lda	#shadowmsgypos
+	bra	.smsg_yok
+.smsg_h5_192
+	pla
+	ENDC
 	sta.l	m_x1 ;save value for later
 	lda	#shadowmsgypos ;set message y pos
+.smsg_yok
 	sta.l	m_y1 ;save value for later
 	txa
 	sta.l	m_txtdata
@@ -837,12 +1035,86 @@ friends_messages_l
 	ldx	friends_msg
 	ai16
 	lda	#friendmsgxpos ;set message x pos
+	IFNE	FULL_RES_256X224
+	pha
+	lda.l	w_fullres
+	and	#$00ff
+	beq	.fmsg_192
+	pla
+	clc
+	adc	#16
+	sta.l	m_x1
+	lda	#friendmsgypos+24
+	bra	.fmsg_yok
+.fmsg_192
+	pla
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	pha
+	lda.l	w_mode3
+	and	#$00ff
+	beq	.fmsg_m3_192
+	pla
+	clc
+	adc	#16
+	sta.l	m_x1
+	lda	#friendmsgypos
+	bra	.fmsg_yok
+.fmsg_m3_192
+	pla
+	ENDC
+	IFNE	HIRES_512X384
+	pha
+	lda.l	w_hires
+	and	#$00ff
+	beq	.fmsg_h5_192
+	pla
+	lda	#184
+	sta.l	m_x1
+	lda	#friendmsgypos
+	bra	.fmsg_yok
+.fmsg_h5_192
+	pla
+	ENDC
 	sta.l	m_x1 ;save value for later
 	lda	#friendmsgypos ;set message y pos
+.fmsg_yok
 	sta.l	m_y1 ;save value for later
 	txa
 	sta.l	m_txtdata
 	jsr	.chkmeter
+	IFNE	FULL_RES_256X224
+	IFNE	INTERP_60FPS
+	lda.l	w_fullres
+	and	#$00ff
+	beq	.fmsg_fr_nrec
+	lda.l	m_txtdata
+	sta.l	fr_comm_msgptr
+	lda.l	m_y1
+	sta.l	fr_comm_msgy
+	a8
+	lda.l	fr_comm_flags
+	ora	#2
+	sta.l	fr_comm_flags
+	a16
+.fmsg_fr_nrec
+	ENDC
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	and	#$00ff
+	beq	.fmsg_h5_nrec
+	lda.l	m_txtdata
+	sta.l	h5_comm_msgptr
+	lda.l	m_y1
+	sta.l	h5_comm_msgy
+	a8
+	lda.l	h5_comm_flags
+	ora	#2
+	sta.l	h5_comm_flags
+	a16
+.fmsg_h5_nrec
+	ENDC
 	a8
 	lda	#mfprintstr>>16
 	ldx	#mfprintstr&WM
@@ -870,9 +1142,58 @@ friends_messages_l
 .same	a16
 	and	#127
 	sta.l	m_z1
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	and	#$00ff
+	beq	.fhp_192
+	IFNE	INTERP_60FPS
+	lda.l	m_z1
+	sta.l	fr_comm_hp
+	a8
+	lda.l	fr_comm_flags
+	ora	#4
+	sta.l	fr_comm_flags
+	a16
+	ENDC
+	lda	#friendhpx+16
+	sta.l	m_x1
+	lda	#friendhpy+24
+	bra	.fhp_yok
+.fhp_192
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	and	#$00ff
+	beq	.fhp_m3_192
+	lda	#friendhpx+16
+	sta.l	m_x1
+	lda	#friendhpy
+	bra	.fhp_yok
+.fhp_m3_192
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	and	#$00ff
+	beq	.fhp_h5_192
+	lda	#180
+	sta.l	m_x1
+	lda	#friendhpy
+	sta.l	h5_comm_hpy
+	lda.l	m_z1
+	sta.l	h5_comm_hp
+	a8
+	lda.l	h5_comm_flags
+	ora	#4
+	sta.l	h5_comm_flags
+	a16
+	lda	#friendhpy
+	bra	.fhp_yok
+.fhp_h5_192
+	ENDC
 	lda	#friendhpx ; friend hp x
 	sta.l	m_x1
 	lda	#friendhpy ; friend hp y
+.fhp_yok
 	sta.l	m_y1
 
 	call_mario	mshowteammate2
@@ -983,8 +1304,77 @@ friends_messages_l
 	lsr	x1	; *128
 	asl	a	; *512
 	adc	x1
+	IFNE	UNIFIED_BUILD
+	pha
+	lda.l	opt_widescreen
+	and	#$00ff
+	beq	.df_43src
+	pla
+	clc
+	adc	#facedata_ws&WM
+	bra	.df_srcok
+.df_43src
+	pla
+	clc
+	ENDC
 	adc	#facedata&WM
+.df_srcok
 	sta.l	m_faceptr
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	and	#$00ff
+	beq	.df_192
+	IFNE	INTERP_60FPS
+	lda.l	m_faceptr
+	sta.l	fr_comm_faceptr
+	a8
+	lda.l	fr_comm_flags
+	ora	#1
+	sta.l	fr_comm_flags
+	a16
+	ENDC
+	lda	#friendmugshotx+2
+	sta.l	m_bigx
+	lda	#friendmugshoty+24
+	sta.l	m_bigy
+	call_mario	mcopyface_obj
+	plp
+	rts
+.df_192
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	and	#$00ff
+	beq	.df_m3_192
+	lda	#friendmugshotx+2
+	sta.l	m_bigx
+	lda	#friendmugshoty
+	sta.l	m_bigy
+	call_mario	mcopyface_m3
+	plp
+	rts
+.df_m3_192
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	and	#$00ff
+	beq	.df_h5_192
+	lda.l	m_faceptr
+	sta.l	h5_comm_faceptr
+	lda	#7			; tx=14 -> X_512=112..175 (8px after Shield bar!)
+	sta.l	m_bigx
+	lda	#friendmugshoty
+	sta.l	m_bigy
+	a8
+	lda.l	h5_comm_flags
+	ora	#1
+	sta.l	h5_comm_flags
+	a16
+	call_mario	mcopyface_h5
+	plp
+	rts
+.df_h5_192
+	ENDC
 	lda	#friendmugshotx    ; Character Portrait/mugshot X pos
 	sta.l	m_bigx
 	lda	#friendmugshoty ; Character Portrait/mugshot Y pos

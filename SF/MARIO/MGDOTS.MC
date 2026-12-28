@@ -21,9 +21,26 @@ mshowgrid
 	cmode
 
 	ibt	r0,#14
+	IFNE	MODE3_256X224_8BPP
+	lms	r1,[m_mode3]
+	with	r1
+	lob
+	beq	.mg_m3
+	nop
+	ibt	r0,#$3f		; bright pure white ($7FFF) in Mode 4 8bpp
+.mg_m3
+	ENDC
 	colour
 
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	lms	r0,[m_ztabbank]
+	ELSEIF
 	ibt	r0,#ztab>>16
+	ENDC
+	ELSEIF
+	ibt	r0,#ztab>>16
+	ENDC
 	romb
 
 ; Fold wmatrotp16(unrotated m_pxx/pxy/pxz -> m_x1/y1/z1) and m_wmat>>7 (lmult #512 -> m_pxx..m_pzz)
@@ -67,7 +84,13 @@ mshowgrid
 	lmult
 	sms	[m_pzz],r0
 
-	lms	rgridz,[m_gridz]
+	; Hoist ztab base into free r10 (rgridx) and vanishx into free r11 (rgridz)
+	miwt	r10,ztab
+	IFNE	WIDE_256
+	lms	r11,[m_vanishx]
+	ELSEIF
+	ibt	r11,#mvanishx
+	ENDC
 
 	miwt	r0,mgridsize
 	sms	[m_gridzsize],r0
@@ -75,8 +98,6 @@ mshowgrid
 	mcache
 
 mgridzloop
-	lms	rgridx,[m_gridx]
-
 	with	rz1
 	sub	rpxz
 	
@@ -84,23 +105,18 @@ mgridzloop
 	move	r13,pc
 
 mgridxloop
-;	mtest	rz1
 	with	rz1
 	add	rpxz
 	bpl	mgrdrawdot
-;	nop
+	nop
 
 mgrdrawdotrts
 	with	rx1
 	add	rpxx
 	with	ry1
 	add	rpxy
-;	with	rz1
-;	add	rpxz
 	loop
-	inc	rgridx
-
-	inc	rgridz
+	nop
 
 	lms	r0,[m_pzx]
 	lms	rx1,[m_x1]
@@ -138,47 +154,120 @@ mgrdrawdotrts
 
 mgrdrawdot
 	move	rz,rz1
-	miwt	r0,maxztab
-	sub	rz
-	bpl	mgrdrawdot1
+	from	rz
+	hib
+	beq	mgrdrawdotrts		; rz < 256 -> skip (rz >= 0 guaranteed by bpl)
+	nop
+	ibt	rmlo,#maxztab>>8
+	cmp	rmlo
+	bcc	mgrdrawdot1
 	nop
 	miwt	rz,maxztab-1
 mgrdrawdot1
 
-	miwt	r0,256
-	sub	rz
-	bpl	mgrdrawdotrts
+	; Early conservative X-frustum cull before 10-cycle ztab ROM fetch + fmult:
+	; Any visible dot satisfies |rx1| <= ~0.51*rz < 0.75*rz (zero overflow for all 16-bit rx1).
+	from	rz
+	to	rmlo
+	lsr				; rmlo = rz/2
+	from	rmlo
+	lsr				; r0 = rz/4
+	with	rmlo
+	add	r0			; rmlo = 0.75*rz
+	from	rx1
+	add	rmlo			; r0 = rx1 + 0.75*rz
+	with	rmlo
+	add	rmlo			; rmlo = 1.5*rz
+	cmp	rmlo
+	bcs	mgrdrawdotrts
 	nop
 
 	with	rz
 	bic	#1
 
-	miwt	r0,ztab
+	from	r10			; hoisted ztab base
 	to	r14
 	add	rz
-	mgetw	rz		; 32767/z
+	mgetw	rz			; 32767/z
 
+	IFNE	HIRES_512X384
+	lms	rmlo,[m_hires]
+	with	rmlo
+	lob
+	beq	.gd_x_noh5
+	nop
+	from	rx1
+	lmult
+	with	rmlo
+	add	rmlo
+	rol
+	with	rmlo
+	add	rmlo
+	rol
+	bra	.gd_x_done
+	nop
+.gd_x_noh5
+	ENDC
 	from	rx1
 	fmult
 	rol
-	ibt	rmhi,#mvanishx		; vanishx
-	add	rmhi
-
+	IFNE	UNIFIED_BUILD
+	lms	rmlo,[m_widescreen]
+	with	rmlo
+	lob
+	beq	.gd_x_nows
+	nop
+	mws_scale_r0	rmlo
+.gd_x_nows
+	ENDC
+.gd_x_done
+	add	r11			; hoisted vanishx
+	IFNE	WIDE_256
+	lms	rmlo,[m_xright]
+	inc	rmlo
+	cmp	rmlo
+	IFNE	HIRES_512X384!UNIFIED_BUILD
+	mlbcs	mgrdrawdotrts
+	ELSEIF
+	bcs	mgrdrawdotrts
+	nop
+	ENDC
+	ELSEIF
 	miwt	rmlo,mrightclp+1	; x clip check
 	cmp	rmlo
 	bcs	mgrdrawdotrts
 	nop
+	ENDC
 
 	from	ry1
 	to	rmhi
 	fmult
 	with	rmhi
 	rol
+	IFNE	HALF_RES_30FPS!FULL_RES_256X224
+	IFNE	HALF_RES_30FPS
+	lms	rz,[m_halfres]
+	with	rz
+	lob
+	beq	.mgd_nohr
+	nop
+	with	rmhi
+	asr
+.mgd_nohr
+	ENDC
+	lms	rz,[m_vanishy]
+	ELSEIF
 	ibt	rz,#mvanishy		; vanishy
+	ENDC
 	with	rmhi
 	add	rz
 
+	IFNE	HALF_RES_30FPS!FULL_RES_256X224
+	lms	rmlo,[m_ybot]
+	inc	rmlo
+	ELSEIF
 	miwt	rmlo,mbotclp+1	; y clip check
+	ENDC
 	from	rmhi
 	cmp	rmlo
 	bcs	mgrdrawdot4
@@ -190,6 +279,13 @@ mgrdrawdot1
 	move	ry,rmhi		; y
 	plot
 
+	IFNE	HALF_RES_30FPS
+	lms	rmhi,[m_halfres]
+	with	rmhi
+	lob
+	bne	mgrdrawdot3
+	nop
+	ENDC
 	miwt	rmhi,mgrid2z	; draw 2 dots if z<grid2z
 	from	rz1
 	to	rmhi
@@ -240,23 +336,13 @@ minitdust
 	miwt	rdustptr,m_dustpnts
 	miwt	rrand,$19f8
 	sms	[m_rand],rrand
-	miwt	rt,$80
 
-	miwt	r12,mmaxdust
+	miwt	r12,mmaxdust*3
 	move	r13,pc
 
 	mrand
 	from	rrand
-	mstwi	rdustptr	;x
-
-	mrand
-	from	rrand
-;	or	rt
-	mstwi	rdustptr	;y
-
-	mrand
-	from	rrand
-	mstwi	rdustptr	;z
+	mstwi	rdustptr	;x, y, z (3 words per dust point)
 
 	loop
 	nop
@@ -289,7 +375,15 @@ mshowdust2ret
 mshowdust
 	sms	[m_dotsorstars],r11
 
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	lms	r0,[m_ztabbank]
+	ELSEIF
 	ibt	r0,#ztab>>16
+	ENDC
+	ELSEIF
+	ibt	r0,#ztab>>16
+	ENDC
 	romb
 
 	miwt	rdustptr,m_dustpnts
@@ -312,8 +406,7 @@ mrotdustloop
 	from	rx
 	add	r4
 	cmp	r7
-	bcs	.ov1
-	nop
+	mlbcs	mdust_ov1
 	mldwi	rdustptr
 	to	ry
 	sub	r11
@@ -321,8 +414,7 @@ mrotdustloop
 	from	ry
 	add	r4
 	cmp	r7
-	bcs	.ov2
-	nop
+	mlbcs	mdust_ov2
 	mldwi	rdustptr
 	to	rz
 	sub	r13
@@ -332,8 +424,7 @@ mrotdustloop
 	from	rz
 	add	r5
 	cmp	r6
-	bcs	.ov3
-	nop
+	mlbcs	mdust_ov3
 
 	move	r6,r14
 	from	r1
@@ -353,9 +444,15 @@ mrotdustloop
 	add	r5
 
 	mtest	r0
-	bmi	.ov3
+	mlbmi	mdust_ov3
+
+	; Early-out z < 256 (hib==0) before computing x_cam, y_cam, and writing rotpnts
+	move	r5,r0
+	hib
+	beq	.skip_near
 	nop
 
+	from	r5
 	mstwi	routptr				; z
 
 	mdotprod16mq	m_wmat11,m_wmat21,m_wmat31
@@ -363,86 +460,13 @@ mrotdustloop
 	mdotprod16mq	m_wmat12,m_wmat22,m_wmat32
 	mstwi	routptr				; y
 
+.skip_near
 	dec	r12
-	bne	mrotdustloop
-	nop
+	mlbne	mrotdustloop
 
-	mlbra	.ov
-
-.ov1
-	inc	rdustptr
-	inc	rdustptr
-.ov2
-	inc	rdustptr
-	inc	rdustptr
-.ov3
-	with	rdustptr
-	sub	#6
-
-	lms	rrand,[m_rand]
-	mrand
-	from	rrand
-	asr
-	asr
-	asr
-	asr
-	asr
-	to	rx		; x = -2k to 2k
-	asr
-
-	mrand
-	from	rrand
-	asr
-	asr
-	asr
-	asr
-	asr
-	to	ry		; y = -2k to 2k
-	asr
-
-	mrand
-	from	rrand
-	lsr
-	lsr
-	lsr
-	lsr
-	lsr
-	miwt	rz,512
-	to	rz		; z = 1k to 5k
-	add	rz
-	sms	[m_rand],rrand
-
-;	mdotprod16mq	m_wmat11,m_wmat21,m_wmat31
-	mdotprod16mq	m_wmat11,m_wmat12,m_wmat13
-	add	r10
-;	hib
-	mstwi	rdustptr	; x
-
-;	mdotprod16mq	m_wmat12,m_wmat22,m_wmat32
-	mdotprod16mq	m_wmat21,m_wmat22,m_wmat23
-	add	r11
-;	hib
-	mstwi	rdustptr	; y   
-
-;	mdotprod16mq	m_wmat13,m_wmat23,m_wmat33
-	mdotprod16mq	m_wmat31,m_wmat32,m_wmat33
-	add	r13
-;	hib
-	mstwi	rdustptr	; z   
-	
-	ifeq	1
-	with	routptr
-	add	#4
+	; Write negative Z sentinel so mprojdust only processes visible z>=256 dots
 	ibt	r0,#-1
-	mstwi	routptr
-	mlbra	.ovr
-	endc
-
-	with	rdustptr
-	sub	#6
-	miwt	r4,dustrangexy
-	miwt	r7,dustrangexy*2
-	mlbra	mrotdustloop
+	stw	[routptr]
 .ov
 
 ;************************************************
@@ -476,27 +500,12 @@ mprojdustloop2
 mprojdustloop
 	to	rz
 	mldwi	rrotptr	; z
+	mtest	rz
+	mlbmi	mdust_done
 	to	rx
 	mldwi	rrotptr	; x
 	to	ry
 	mldwi	rrotptr	; y
-
-	mtest	rz
-	mlbmi	mprojdustoff
-	nop
-
-	ifeq	1
-	mcall	mprojectpnt
-	nop
-
-	ibt	rz,#$1f
-	and	rz
-	mtest	r0
-	bne	.1
-	nop
-	plot	
-.1
-	endc
 
 	ifeq	0
 
@@ -508,33 +517,6 @@ mdrawdust
 	nop
 	miwt	r6,maxztab-1
 .1
-
-	miwt	r0,256
-	sub	r6
-	bmi	.4
-	nop
-	beq	.4
-	nop
-
-	ifeq	0
-	from	rx
-	add	rx
-;	bcs	.4
-	nop
-	move	rx,r0
-	from	ry
-	add	ry
-;	bcs	.4
-	nop
-	move	ry,r0
-	with	r6
-	add	r6
-;	mlbra	.1
-	endc
-
-	mlbra	mprojdustoff
-
-.4
 	with	r6
 	bic	#1
 
@@ -543,25 +525,76 @@ mdrawdust
 	add	r6
 	mgetw	r6		; 32767/z
 
+	IFNE	HIRES_512X384
+	lms	rmlo,[m_hires]
+	with	rmlo
+	lob
+	beq	.ds_x_noh5
+	nop
+	from	rx
+	lmult
+	with	rmlo
+	add	rmlo
+	rol
+	with	rmlo
+	add	rmlo
+	rol
+	bra	.ds_x_done
+	nop
+.ds_x_noh5
+	ENDC
 	from	rx
 	fmult
 	rol
+	IFNE	UNIFIED_BUILD
+	lms	rmlo,[m_widescreen]
+	with	rmlo
+	lob
+	beq	.ds_x_nows
+	nop
+	mws_scale_r0	rmlo
+.ds_x_nows
+	ENDC
+.ds_x_done
 	to	rx
 	add	r8
 
+	IFNE	WIDE_256
+	lms	rmlo,[m_xright]
+	inc	rmlo
+	from	rx
+	cmp	rmlo
+	bcs	.3
+	nop
+	ELSEIF
 	miwt	rmlo,mrightclp+1	; x clip check
 	from	rx
 	sub	rmlo
 	bcs	.3
 	add	rmlo
+	ENDC
 
 	from	ry
 	fmult
 	rol
+	IFNE	HALF_RES_30FPS
+	lms	rmhi,[m_halfres]
+	with	rmhi
+	lob
+	beq	.mdd_nohr
+	nop
+	asr
+.mdd_nohr
+	ENDC
 	to	ry
 	add	r9
 
+	IFNE	HALF_RES_30FPS!FULL_RES_256X224
+	lms	rmhi,[m_ybot]
+	inc	rmhi
+	ELSEIF
 	miwt	rmhi,mbotclp+1	; y clip check
+	ENDC
 	from	ry
 	sub	rmhi
 	bcs	.3
@@ -674,6 +707,16 @@ mdrawdust
 
 	endc
 
+	IFNE	MODE3_256X224_8BPP
+	lms	rmhi,[m_mode3]
+	with	rmhi
+	lob
+	beq	.md_m3
+	nop
+	ibt	rmhi,#$70
+	or	rmhi
+.md_m3
+	ENDC
 	colour
 	plot
 
@@ -702,9 +745,71 @@ mprojdustoff
 	dec	r12
 	mlbne	mprojdustloop
 
-
+mdust_done
 	lms	pc,[m_dotsorstars]
 	nop
+
+; Cold respawn handler (outside mrotdustloop hot cache window)
+mdust_ov1
+	inc	rdustptr
+	inc	rdustptr
+mdust_ov2
+	inc	rdustptr
+	inc	rdustptr
+mdust_ov3
+	with	rdustptr
+	sub	#6
+
+	lms	rrand,[m_rand]
+	mrand
+	from	rrand
+	asr
+	asr
+	asr
+	asr
+	asr
+	to	rx		; x = -2k to 2k
+	asr
+
+	mrand
+	from	rrand
+	asr
+	asr
+	asr
+	asr
+	asr
+	to	ry		; y = -2k to 2k
+	asr
+
+	mrand
+	from	rrand
+	lsr
+	lsr
+	lsr
+	lsr
+	lsr
+	miwt	rz,512
+	to	rz		; z = 1k to 5k
+	add	rz
+	sms	[m_rand],rrand
+
+	mdotprod16mq	m_wmat11,m_wmat12,m_wmat13
+	add	r10
+	mstwi	rdustptr	; x
+
+	mdotprod16mq	m_wmat21,m_wmat22,m_wmat23
+	add	r11
+	mstwi	rdustptr	; y
+
+	mdotprod16mq	m_wmat31,m_wmat32,m_wmat33
+	add	r13
+	mstwi	rdustptr	; z
+
+	with	rdustptr
+	sub	#6
+	miwt	r4,dustrangexy
+	miwt	r7,dustrangexy*2
+	mlbra	mrotdustloop
 
 	endc
 

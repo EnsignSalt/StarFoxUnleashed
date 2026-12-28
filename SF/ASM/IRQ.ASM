@@ -61,9 +61,72 @@ irqcode_l	ldx	trans_flag ; Load transfer flag into X
 	shorta
 	shorti
 irqsetmode1	i16 ; enable interrupts
+	IFNE	HALF_RES_30FPS
+	lda.l	hr_mode_active
+	beq	.m1_nohr
+	lda	#hdmaf_inidisp+hdmaf_win+hdmaf_bg1vofs
+	bra	.m1_set
+.m1_nohr
 	lda	#hdmaf_inidisp+hdmaf_win
+.m1_set
+	ELSEIF
+	lda	#hdmaf_inidisp+hdmaf_win
+	ENDC
 	sta	hdmaen_gc
 	sta	hdmaen
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.m1_nom3
+	lda	#4
+	sta	bgmode
+	stz	gamemode
+	lda	#$13
+	sta	tm
+	lda	#$60
+	sta	bg12nba
+	lda	#(vsc_m3_bg1>>8)
+	sta	bg1sc
+	sta	bg3sc
+	stz	bg3hofs
+	stz	bg3hofs
+	lda	#224
+	sta	bg3vofs
+	stz	bg3vofs
+	lda.l	m4_bg2sc
+	sta	bg2sc
+	lda	#$03
+	sta	objsel
+	bra	.m1_m3done
+.m1_nom3
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.m1_noh5
+	lda	#%01111110
+	sta	hdmaen_gc
+	sta	hdmaen
+	lda	#$05
+	sta	bgmode
+	lda	#$01
+	sta	setini
+	stz	gamemode
+	lda	#$13
+	sta	tm
+	lda	#$03
+	sta	ts
+	stz	cgswsel
+	stz	cgadsub
+	lda	#$60
+	sta	bg12nba
+	lda	#(vsc_h5_bg1>>8)
+	sta	bg1sc
+	lda	#(vsc_h5_bg2>>8)
+	sta	bg2sc
+	lda	#$03
+	sta	objsel
+	bra	.m1_m3done
+.m1_noh5
+	ENDC
 	lda	#1
 	sta	bgmode
 	stz	gamemode
@@ -73,6 +136,7 @@ irqsetmode1	i16 ; enable interrupts
 	sta	bg3sc
 	lda	#vsc_base2>>12
 	sta	bg34nba
+.m1_m3done
 	stz	bg2vofs
 	stz	bg2vofs
 
@@ -102,9 +166,72 @@ irqsetmode2
 	shorta
 	shorti
 	i16
+	IFNE	HALF_RES_30FPS
+	lda.l	hr_mode_active
+	beq	.m2_nohr
+	lda	#hdmaf_inidisp+hdmaf_win+hdmaf_bg1vofs
+	bra	.m2_set
+.m2_nohr
 	lda	#hdmaf_inidisp+hdmaf_win
+.m2_set
+	ELSEIF
+	lda	#hdmaf_inidisp+hdmaf_win
+	ENDC
 	sta	hdmaen_gc
 	sta	hdmaen
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.m2_nom3
+	lda	#4
+	sta	bgmode
+	stz	gamemode
+	lda	#$13
+	sta	tm
+	lda	#$60
+	sta	bg12nba
+	lda	#(vsc_m3_bg1>>8)
+	sta	bg1sc
+	sta	bg3sc
+	stz	bg3hofs
+	stz	bg3hofs
+	lda	#224
+	sta	bg3vofs
+	stz	bg3vofs
+	lda.l	m4_bg2sc
+	sta	bg2sc
+	lda	#$03
+	sta	objsel
+	bra	.m2_m3done
+.m2_nom3
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.m2_noh5
+	lda	#%01111110
+	sta	hdmaen_gc
+	sta	hdmaen
+	lda	#$05
+	sta	bgmode
+	lda	#$01
+	sta	setini
+	stz	gamemode
+	lda	#$13
+	sta	tm
+	lda	#$03
+	sta	ts
+	stz	cgswsel
+	stz	cgadsub
+	lda	#$60
+	sta	bg12nba
+	lda	#(vsc_h5_bg1>>8)
+	sta	bg1sc
+	lda	#(vsc_h5_bg2>>8)
+	sta	bg2sc
+	lda	#$03
+	sta	objsel
+	bra	.m2_m3done
+.m2_noh5
+	ENDC
 	lda	#2
 	sta	bgmode		; mode 2
 	stz	gamemode
@@ -116,11 +243,22 @@ irqsetmode2
 	stz	bg3hofs
 	stz	bg3vofs
 	stz	bg3vofs
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.m2_192
+	lda	#bg2offsets_full>>8
+	bra	.m2_s
+.m2_192
 	lda	#bg2offsets>>8	; set bg2 offsets
+.m2_s
+	ELSEIF
+	lda	#bg2offsets>>8	; set bg2 offsets
+	ENDC
 	sta	bg3sc
 	lda	#%11100000
 	sta	bg3hofs
 	stz	bg3vofs
+.m2_m3done
 
 	stz	bg2vofs
 	stz	bg2vofs
@@ -156,6 +294,24 @@ newbg2chr
 ; if the GSU is running while RON/RAN are set, real hardware returns
 ; garbage to the DMA unit (emulators/FXPak don't arbitrate, hiding this).
 	ramnastyoff			; clears both RON and RAN
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.nb2c_norm
+	jsl	m4_dma_bg2_l
+	irqnastyon
+	stz	trans_flag
+	rtl
+.nb2c_norm
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.nb2c_noh5
+	jsl	h5_dma_bg2_l
+	irqnastyon
+	stz	trans_flag
+	rtl
+.nb2c_noh5
+	ENDC
 	lda	#cgdata&$ff		;DNLD palette
 	sta	ch0addrb
 	lda	#0
@@ -169,6 +325,7 @@ newbg2chr
 	stz	ch0params
 	lda	#1
 	sta	mdmaen
+.nb2c_chars
 
 	lda	#$80		;DNLD chars
 	sta	vmainc
@@ -197,6 +354,22 @@ newbg2chr
 	shorti
 newbg2scr	i16
 	ramnastyoff			; release GSU buses for $70 RAM DMA
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.nb2s_nom3
+	irqnastyon
+	stz	trans_flag
+	rtl
+.nb2s_nom3
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.nb2s_noh5
+	irqnastyon
+	stz	trans_flag
+	rtl
+.nb2s_noh5
+	ENDC
 	lda	#$80		;DNLD screen
 	sta	vmainc
 	lda	#(vmdatal&$ff)
@@ -214,6 +387,13 @@ newbg2scr	i16
 	lda	#1
 	sta	mdmaen
 
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.nb2s_norm
+	jsl	m3_sync_and_dma_cgram_l
+	bra	.nb2s_done
+.nb2s_norm
+	ENDC
 	lda	#cgdata&$ff		;DNLD game palette
 	sta	ch0addrb
 	lda	#16*pal3d
@@ -229,6 +409,7 @@ newbg2scr	i16
 	stz	ch0params
 	lda	#1
 	sta	mdmaen
+.nb2s_done
 
 	irqnastyon			; restore IRQ-entry RON/RAN state
 	stz	trans_flag
@@ -237,6 +418,20 @@ newbg2scr	i16
 	shorta
 	shorti
 newbg3	i16
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.nb3_norm
+	stz	trans_flag
+	rtl
+.nb3_norm
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.nb3_noh5
+	stz	trans_flag
+	rtl
+.nb3_noh5
+	ENDC
 	ramnastyoff			; release GSU buses for $70 RAM DMA
 	lda	#$80		;DNLD chars
 	sta	vmainc
@@ -811,17 +1006,22 @@ foxirq3_direct
 	adc	#((vchr_logback-vchr_physback)/16+$68)!(5<<10)!(1<<13)
 	sta	vmdatal
 
+	a8
+.wait_joyauto_fox
+	lda	hvbjoyr
+	and	#1
+	bne	.wait_joyauto_fox
 	a16
 	lda	joy1l
 	pha
 	eor	cont0l
-	and	joy1l
+	and	1,s
 	sta	trig0
 
 	lda	joy2l
 	pha
 	eor	cont1l
-	and	joy2l
+	and	1,s
 	sta	trig1
 	pla
 	sta	cont1l
@@ -856,6 +1056,7 @@ contirqbit3_direct
 	stx	vmap2
 	sty	vmap1
 
+	jsr	latch_cont_joy
 	a16
 	lda	joy1l
 	eor	cont0l
@@ -1019,17 +1220,22 @@ endseqbit3_direct
 
 	jsr	setinidisp
 
+.wait_joyauto_seq
+	lda	hvbjoyr
+	and	#1
+	bne	.wait_joyauto_seq
+
 	a16
 	lda	joy1l
 	pha
 	eor	cont0l
-	and	joy1l
+	and	1,s
 	sta	trig0
 
 	lda	joy2l
 	pha
 	eor	cont1l
-	and	joy2l
+	and	1,s
 	sta	trig1
 	pla
 	sta	cont1l
@@ -1050,26 +1256,156 @@ endseqbit3_direct
 	shorti
 irqblank	lda	#1
 	sta	gamevwpos
+	IFNE	HALF_RES_30FPS
+	lda.l	hr_mode_active
+	beq	.ib_nohr
+	lda	m_sfr
+	and	#$20
+	bne	.ib_nohr
+	lda.l	hr_comm_pause_dma
+	ora.l	hr_comm_face_dma
+	ora.l	hr_comm_text_dma
+	ora.l	hr_comm_text_dma+1
+	ora.l	hr_comm_oam_dirty
+	beq	.ib_nohr
+	nastyoff
+	jsl	hr_irqblank_comm_l
+.ib_nohr
+	ENDC
 	jsr	startmus
+	lda	dogyirq
+	beq	.ib_nodogy
+	jsr	latch_cont_joy
+.ib_nodogy
 	rtl
+
+; Latch 60 Hz controller 1 rising edges while on Controls menu (dogyirq != 0).
+; Safe in both a8i8 and a8i16 (preserves X/Y, returns a8, expects DB = $00/$80).
+	shorta
+latch_cont_joy
+.lcj_wait
+	lda	hvbjoyr
+	and	#1
+	bne	.lcj_wait
+	a16
+	lda	joy1l
+	pha
+	eor	cont_prev_joy
+	and	1,s
+	ora	cont_trig_latch
+	sta	cont_trig_latch
+	pla
+	sta	cont_prev_joy
+	a8
+	rts
 
 	shorta
 irqbit1	i16
+	IFNE	SINGLE_VBLANK_DMA
+	lda	dogyirq
+	bne	.do_split
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.do_split
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.do_split
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.do_split
+	ENDC
+	lda	#6
+	sta	trans_flag
+	lda	#$80
+	sta	inidisp
+	lda	noirqbit3
+	beq	.svb_noswap
+	jsr	swap_hdma_ptrs
+	jsr	setbg2vofs
+	ramnastyoff
+	jsr	do_oam_cgram_dma
+	bra	.svb_vram
+.svb_noswap
+	ramnastyoff
+.svb_vram
+	ldx	vmap1
+	IFNE	FULL_RES_256X224
+	jsl	dma_fullres_vram_l
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	jsl	dma_m3_vram_l
+	ELSEIF
+	IFNE	HIRES_512X384
+	jsl	dma_h5_field_vram_l
+	ELSEIF
+	dmaxvram	0,(bitmapbase+bitmap1),gameBMPSZ
+	ENDC
+	ENDC
+	ENDC
+	irqnastyon
+	lda	#2
+	sta	transbmp1
+	lda	drawmap+1
+	lsr	a
+	lsr	a
+	sta	m_scbr
+	lda	noirqbit3
+	bne	.svb_i3
+	jsr	startmus
+	rtl
+.svb_i3
+	jmp	irqbit3_postdma
+.do_split
+	ENDC
 	lda	#4
 	sta	trans_flag
 .jmpin	local	 
 	ldx	vmap1
 	ramnastyoff
 
+	IFNE	HALF_RES_30FPS
+	lda	dogyirq
+	bne	.p1_norm
+	lda.l	hr_mode_active
+	beq	.p1_norm
+	jsl	dma_halfres_p1_l
+	jsl	hr_irq_p1_comm_l
+	bra	.p1_done
+.p1_norm
+	ENDC
 	IFEQ	PAL
+	IFNE	SRAM_DB
+	lda	#$80
+	sta	vmainc
+	lda	#(vmdatal&$ff)
+	sta	ch0addrb
+	stx	vmaddl
+	ldx	showmap
+	stx	ch0addra1tl
+	lda	#(bitmapbase>>16)
+	sta	ch0atbank
+	ldx	#gametranlen1
+	stx	ch0dataddrl
+	lda	#1
+	sta	ch0params
+	sta	mdmaen
+	ELSEIF
 	dmaxvram	0,(bitmapbase+bitmap1),gametranlen1
+	ENDC
 	ELSEIF
 	dmaxvram	0,(bitmapbase+bitmap1),gametranlen1+3096
 	ENDC
+.p1_done
 
 	irqnastyon
 	lda	#1
 	sta	transbmp1
+	lda	dogyirq
+	beq	.p1_nodogy
+	jsr	latch_cont_joy
+.p1_nodogy
 	jsr	startmus
 	rtl
 
@@ -1095,6 +1431,17 @@ irqbit2	i16
 	jsr	setbg2vofs
 .noswap_early
 	ENDC
+	IFNE	HALF_RES_30FPS
+	lda	dogyirq
+	bne	.p2_norm
+	lda.l	hr_mode_active
+	beq	.p2_norm
+	ldx	vmap1
+	ramnastyoff
+	jsl	dma_halfres_p2_l
+	bra	.p2_done
+.p2_norm
+	ENDC
 	a16
 	lda	vmap1
 	clc
@@ -1110,18 +1457,84 @@ irqbit2	i16
 	ramnastyoff
 
 	IFEQ	PAL
+	IFNE	SRAM_DB
+	stx	vmaddl
+	a16
+	lda	showmap
+	clc
+	adc	#gametranlen1
+	sta	ch0addra1tl
+	a8
+	lda	#$80
+	sta	vmainc
+	lda	#(vmdatal&$ff)
+	sta	ch0addrb
+	lda	#(bitmapbase>>16)
+	sta	ch0atbank
+	ldx	#gametranlen2
+	stx	ch0dataddrl
+	lda	#1
+	sta	ch0params
+	sta	mdmaen
+	ELSEIF
 	dmaxvram	0,(bitmapbase+bitmap1+gametranlen1),gametranlen2
+	ENDC
 	ELSEIF
 	dmaxvram	0,(bitmapbase+bitmap1+gametranlen1+3096),gametranlen2-3096
 	ENDC
+.p2_done
 
-	irqnastyon
+	IFNE	SRAM_DB
 	lda	#2
 	sta	transbmp1
+	IFNE	HALF_RES_30FPS
+	lda.l	hr_scbr_lock
+	bne	.skip_scbr
+	ENDC
+	lda	m_sfr
+	and	#$20
+	bne	.skip_scbr
 	lda	drawmap+1
 	lsr	a
 	lsr	a
 	sta	m_scbr
+.skip_scbr
+	; Keep ramnastyoff into irqbit3_direct so ROM DMAs (comm/BG2/redtunnel/thundercol) have 0 RON conflicts.
+	lda	trans_flag
+	cmp	#6
+	bne	.chk_cont
+	lda	noirqbit3
+	beq	.p2_nodir
+	jmp	irqbit3_direct
+.p2_nodir
+	irqnastyon
+	bra	.no_direct
+.chk_cont
+	irqnastyon
+	lda	trans_flag		; reload after irqnastyon (which clobbers A!)
+	cmp	#24
+	bne	.chk_fox
+	lda	noirqbit3
+	beq	.no_direct
+	jmp	contirqbit3_direct
+.chk_fox
+	cmp	#tm_fox3
+	bne	.no_direct
+	jmp	foxirq3_direct
+.no_direct
+	ELSEIF
+	irqnastyon
+	lda	#2
+	sta	transbmp1
+	IFNE	HALF_RES_30FPS
+	lda.l	hr_scbr_lock
+	bne	.skip_scbr_nodb
+	ENDC
+	lda	drawmap+1
+	lsr	a
+	lsr	a
+	sta	m_scbr
+.skip_scbr_nodb
 	IFEQ	SPEED_MODE-1
 ; --- Mode 1: 30fps (Skip 3rd frame wait and finish cycle immediately if frame is ready) ---
 	lda	trans_flag
@@ -1142,7 +1555,12 @@ irqbit2	i16
 	jmp	foxirq3_direct
 .no_direct
 	ENDC
+	ENDC
 ; --- Fall through to stock 3-frame wait if Mode 0 or if frame is not ready ---
+	lda	dogyirq
+	beq	.p2_nodogy
+	jsr	latch_cont_joy
+.p2_nodogy
 	IFEQ	PAL
 	jsr	startmus
 	rtl
@@ -1169,6 +1587,74 @@ irqbit3	lda	noirqbit3
 	jsr	setbg2vofs
 	ENDC
 irqbit3_direct
+	IFNE	UNIFIED_BUILD
+	ramnastyoff
+	lda.l	w_fullres
+	beq	.i3u_notfr
+	jsr	do_oam_cgram_dma
+	bra	irqbit3_postdma
+.i3u_notfr
+	; Commit BG2 OPT + BG2VOFS first (dead-center VBlank, V~253) before OAM/comms overlay DMA
+	; so Half-Res Fullscreen portrait/text uploads can never push BG2VOFS past V=0!
+	jsl	dmabg2voffsets_l
+	lda.l	hr_mode_active
+	beq	.i3u_oam_norm
+	jsl	hr_irq_oam_comm_dma_l
+	bra	.i3u_oam_done
+.i3u_oam_norm
+	dmaoaram	0,0,spriteblk,328
+.i3u_oam_done
+	jsr	do_cgram_flash_dma
+irqbit3_postdma
+	lda.l	w_fullres
+	beq	.i3u_no_async
+	lda	trans_flag
+	cmp	#6
+	bne	.i3u_no_async
+	lda	allow_async_h2
+	beq	.i3u_no_async
+	lda	gsu_async_active
+	bne	.i3u_no_async
+	lda	m_sfr
+	and	#$20
+	bne	.i3u_no_async
+	stz	allow_async_h2
+	jsl	mclrfull_start_l
+.i3u_no_async
+	irqnastyon
+	ELSEIF
+	IFNE	SRAM_DB
+	ramnastyoff
+	ENDC
+	IFNE	SINGLE_VBLANK_DMA
+	jsr	do_oam_cgram_dma
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	lda.l	hr_mode_active
+	beq	.i3_oam_norm
+	IFEQ	SRAM_DB
+	ramnastyoff
+	ENDC
+	jsl	hr_irq_oam_comm_dma_l
+	IFEQ	SRAM_DB
+	irqnastyon
+	ENDC
+	bra	.i3_oam_done
+.i3_oam_norm
+	dmaoaram	0,0,spriteblk,328
+.i3_oam_done
+	ELSEIF
+	dmaoaram	0,0,spriteblk,328
+	ENDC
+	IFNE	WIDE_256
+	jsl	dmabg2voffsets_l
+	ELSEIF
+	dmavram		0,bg2offsets+32,bg2voffsbak,64  ;DMA bg2 v offsets
+	ENDC
+	dmacgram	0,0,pal0palette,8*32		;DMA palette 0-7
+	ENDC
+irqbit3_postdma
+	IFEQ	SRAM_DB
 	IFNE	SPEED_MODE
 	lda	trans_flag
 	cmp	#6
@@ -1181,13 +1667,30 @@ irqbit3_direct
 	and	#$20
 	bne	.no_async_h2
 	stz	allow_async_h2
+	IFNE	SINGLE_VBLANK_DMA
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.do_split_clr
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.do_split_clr
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	bne	.no_async_h2		; Mode 5 manages clears synchronously per pass
+	bra	.do_split_clr
+	ENDC
+	jsl	mclrfull_start_l
+	bra	.no_async_h2
+.do_split_clr
+	ENDC
 	jsl	clrhalf2_start_l
 .no_async_h2
 	ENDC
-	dmaoaram	0,0,spriteblk,328
-	dmavram		0,bg2offsets+32,bg2voffsbak,64  ;DMA bg2 v offsets
-	dmacgram	0,0,pal0palette,8*32		;DMA palette 0-7
+	ENDC
 
+	IFEQ	SINGLE_VBLANK_DMA
 	lda	flashtunnelon
 	beq	.skip
 	IFEQ	rngmode-2
@@ -1236,6 +1739,11 @@ irqbit3_direct
 	stz	cgdata
 	ENDC
 .conti
+	ENDC
+	IFNE	SRAM_DB
+	irqnastyon
+	ENDC
+	ENDC
 
 	lda	bg3scrollflag
 	beq	.nobg3
@@ -1248,6 +1756,22 @@ irqbit3_direct
 	jsr	setbg2vofs
 	ENDC
 
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.i3_nb_norm
+	lda	#$60
+	sta	bg12nba
+	bra	.i3_nb_done
+.i3_nb_norm
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.i3_nb_noh5
+	lda	#$60
+	sta	bg12nba
+	bra	.i3_nb_done
+.i3_nb_noh5
+	ENDC
 	lda	vmap1+1			;Double buffer screen
 	lsr	a
 	lsr	a
@@ -1255,10 +1779,16 @@ irqbit3_direct
 	lsr	a
 	ora	#(vchr_physback>>12)<<4
 	sta	bg12nba
+.i3_nb_done
 
 	jsr	setwindowpri
 
 	jsr	startmus		;Music
+
+.wait_joyauto
+	lda	hvbjoyr
+	and	#1
+	bne	.wait_joyauto
 
 	IFEQ	mouseon		;if mouseon = 0
 	a16
@@ -1367,11 +1897,98 @@ ntt_port = 1
 	stz	trans_flag
 	rtl
 
+	IFNE	SINGLE_VBLANK_DMA
+	shorta
+	longi
+do_oam_cgram_dma
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.docd_nom3
+	jsl	m3_oam_cgram_dma_l
+	rts
+.docd_nom3
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.docd_noh5
+	jsl	h5_oam_cgram_dma_l
+	rts
+.docd_noh5
+	ENDC
+	IFNE	FULL_RES_256X224
+	dmaoaram	0,0,spriteblk,544
+	jsl	dmabg2voffsets_l
+	ELSEIF
+	dmaoaram	0,0,spriteblk,328
+	dmavram		0,bg2offsets+32,bg2voffsbak,64  ;DMA bg2 v offsets
+	ENDC
+do_cgram_flash_dma
+	dmacgram	0,0,pal0palette,8*32		;DMA palette 0-7
+	lda	flashtunnelon
+	beq	.docd_nft
+	IFEQ	rngmode-2
+	lda	rand
+	ELSEIF
+	jsr	irqrand
+	ENDC
+	cmp	#((20)*255)/100		;20% chance of a flash
+	bcs	.docd_nft
+	dmacgram	0,0,redtunnel,64
+.docd_nft
+	lda	flashbg
+	beq	.docd_nfb
+	IFEQ	rngmode-2
+	lda	rand
+	ELSEIF
+	jsr	irqrand
+	ENDC
+	cmp	#((2)*255)/100		;2% chance of a flash
+	bcs	.docd_nfb
+	dmacgram	0,5*16,thundercol,32
+	IFNE	RUMBLE
+	queue_rumble	4,4,3
+	ENDC
+.docd_nfb
+	IFNE	shieldboostcolorbox
+	lda	#2*16+4
+	sta	cgadd
+	lda	shieldup
+	beq	.docd_nsu
+	lda	#$e0 ; shield power-up meter color lo byte
+	sta	cgdata
+	lda	#$7e ; shield power-up meter color hi byte
+	sta	cgdata
+	bra	.docd_done
+.docd_nsu
+	lda	#$1f
+	sta	cgdata
+	stz	cgdata
+	ENDC
+.docd_done
+	IFNE	UNIFIED_BUILD
+	lda.l	ws_title_pal_dirty
+	beq	.docd_nowst
+	jsl	ws_title_pal_dma_l
+.docd_nowst
+	ENDC
+	rts
+	ENDC
+
 ;--------------------------------------------------------------------------
 ; Swap all HDMA table pointers before V=0 so hardware latches new buffers.
+; MUST stay 100% inside WRAM $7E (xroutines) — called before ramnastyoff while
+; GSU may hold RON=1 (jumping to Bank $20 ROM crashes real GSU-2 / Base SlowROM!).
 	shorta
 	longi
 swap_hdma_ptrs
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.sh_h5_go
+	lda.l	h5_field
+	beq	.sh_h5_go
+	rts				; 30p Field 1 (frozen scene): hold exact Field 0 BG2HOFS & window!
+.sh_h5_go
+	ENDC
 	ldx	hdmabg2hofs1
 	ldy	hdmabg2hofs2
 	stx	hdmabg2hofs2
@@ -1380,12 +1997,24 @@ swap_hdma_ptrs
 
 	lda	bg2vofsoverride
 	bne	.novofsswap
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	bne	.novofsswap		; Mode 5 owns Ch 4 BG2VOFS interlace HDMA!
+	ENDC
 	ldx	hdmabg2vofs1
 	ldy	hdmabg2vofs2
 	stx	hdmabg2vofs2
 	sty	hdmabg2vofs1
 	sty	ch4addra1tl
 .novofsswap
+	IFNE	INTERP_60FPS
+	lda.l	interp_midframe
+	beq	.sh_swap_win
+	ldx	hdmacirclebuf1
+	stx	ch3addra1tl
+	rts
+.sh_swap_win
+	ENDC
 	jmp	window_buffer
 
 
@@ -1410,7 +2039,11 @@ setbg2vofs	a8
 	and	#%111111111
 	cmp	#235
 	bcc	.hsafe
+	IFNE	HALF_RES_30FPS
+	cmp	#335
+	ELSEIF
 	cmp	#315
+	ENDC
 	bcc	.wh
 .hsafe	a8
 	ENDC
@@ -1809,10 +2442,31 @@ irqrand	lda	rand
 ;-----------------------------------------------------------------------
 	shorta
 	longi
-setwindowpri	ldx	windowptr		;Set window values
+setwindowpri
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.swp_noh5
+	lda	#$03			; Mode 5 requires TS=BG1|BG2, color math OFF!
+	sta	ts
+	stz	cgswsel
+	stz	cgadsub
+	stz	w12sel
+	stz	w34sel
+	stz	wbglog
+	lda	#%1100
+	sta	wobjlog
+	stz	tmw
+	rts
+.swp_noh5
+	ENDC
+	ldx	windowptr		;Set window values
 	beq	.noreq
 	cpx	#wa_wipe*wm_sizeof+windowarray
+	IFNE	WIDE_256
+	lbeq	.wipe
+	ELSEIF
 	beq	.wipe
+	ENDC
 	lda	wm_cgadsub,x
 	sta	cgadsub
 	lda	wm_coldata,x
@@ -1840,6 +2494,37 @@ setwindowpri	ldx	windowptr		;Set window values
 	sta	cgswsel
 	lda	#%10000000
 	sta	wobjsel		; enable window 2
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.wh23_192
+	stz	wh2
+	lda	#255
+	sta	wh3
+	bra	.donereq
+.wh23_192
+	ENDC
+	IFNE	HALF_RES_WIDE
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_wide_active
+	ELSEIF
+	lda.l	hr_mode_active
+	ENDC
+	beq	.wh23_hw192
+	stz	wh2
+	lda	#255
+	sta	wh3
+	bra	.donereq
+.wh23_hw192
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.wh23_m3_192
+	stz	wh2
+	lda	#255
+	sta	wh3
+	bra	.donereq
+.wh23_m3_192
+	ENDC
 	lda	#16
 	sta	wh2
 	lda	#256-16
@@ -1867,6 +2552,34 @@ setwindowpri	ldx	windowptr		;Set window values
 	stz	tmw
 	rts
 .wipe
+	IFNE	FULL_RES_256X224
+	lda.l	w_fullres
+	beq	.wipe_192
+	stz	wh2
+	lda	#255
+	sta	wh3
+.wipe_192
+	ENDC
+	IFNE	HALF_RES_WIDE
+	IFNE	UNIFIED_BUILD
+	lda.l	hr_wide_active
+	ELSEIF
+	lda.l	hr_mode_active
+	ENDC
+	beq	.wipe_hw192
+	stz	wh2
+	lda	#255
+	sta	wh3
+.wipe_hw192
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.wipe_m3_192
+	stz	wh2
+	lda	#255
+	sta	wh3
+.wipe_m3_192
+	ENDC
 	lda	#%10111011
 	sta	w12sel
 	lda	#%10111011

@@ -867,6 +867,16 @@ planetseq_l
 
 	lda	#p_bg1_scr2>>8
 	sta	bg1sc			; change bg1 screen to square
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_widescreen
+	beq	.pp_init43
+	lda	#29			; open top blank (47->29) for 2px title lead-in + 16/WS_SCALE_NUM Pepper+Fox + 3px dialogue lead-in
+	sta.l	xhdma_inidisp2
+	lda	#20			; keep zoom bottom blank at exact scanline 176 (29+127+20)
+	sta.l	xinidisp4-1
+	jsl	ws_pep_vscale_init_l
+.pp_init43
+	ENDC
 
 ; da da.. the screen format has been changed without anyone noticing
 
@@ -1103,7 +1113,15 @@ planetseq_l
 	lda	#0
 	sta.l	pepperchars
 
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_widescreen
+	beq	.pp_id43
+	lda	#52			; 29 + 127 + 52 = 208 (matches 47 + 127 + 34)
+	bra	.pp_idok
+.pp_id43
+	ENDC
 	lda	#34
+.pp_idok
 	sta.l	xinidisp4-1
 
 	waitdma	planvw_pos3
@@ -1236,6 +1254,10 @@ planetseq_l
 	jsr	convertroute
 
 	jsr	waitdma224
+	IFNE	UNIFIED_BUILD
+	a8
+	stz	hdmaen			; disable Pepper Ch4/Ch5 HDMA cleanly before gamestart
+	ENDC
 
 .leaveplanets
 	IFEQ	1
@@ -2803,10 +2825,40 @@ setup_planets_l
 
 	stz	trans_flag
 ;Set Mario Chip for 16 colours 192 pixel high
+	IFNE	HALF_RES_30FPS
+	stz	bg1vofs
+	stz	bg1vofs
+	a16
+	lda	#0
+	sta.l	m_halfres
+	IFNE	UNIFIED_BUILD
+	sta.l	m_hrwide
+	a8
+	sta.l	hr_wide_active
+	a16
+	ENDC
+	jsl	hr_comm_clear_oam_l
+	a8
+	ENDC
 	lda	#planmdm
 	sta	mario_draw_mode
 
 	screen_off
+	IFNE	FULL_RES_256X224
+	jsl	restore_192_fullres_l
+	lda	#planmdm
+	sta	mario_draw_mode
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	jsl	restore_192_m3_l
+	lda	#planmdm
+	sta	mario_draw_mode
+	ENDC
+	IFNE	HIRES_512X384
+	jsl	restore_192_h5_l
+	lda	#planmdm
+	sta	mario_draw_mode
+	ENDC
 
 ;clear video RAM
 	stz	cgadd
@@ -2875,6 +2927,12 @@ setup_planets_l
 	stx	vmap2
 	ldx	#bitmap1
 	stx	drawmap
+	IFNE	SRAM_DB
+	a16
+	lda	#bitmap1
+	sta.l	m_drawmap
+	a8
+	ENDC
 	ldx	#bitmap1
 	stx	showmap
 	lda	drawmap+1		;set mario draw base

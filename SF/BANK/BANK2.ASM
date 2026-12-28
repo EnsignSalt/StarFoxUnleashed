@@ -54,7 +54,71 @@ scr_offset	equ	(vchr_logback-vchr_physback)/16
 	extern	fortunalen	
 	extern	game_overbgm	
 	extern	game_overbgmlen
-	extern	calctunnelvofs_fast_l
+	extern	calctunnelvofs_fast_l,calcbg2voffsets_fast_l
+	IFNE	UNIFIED_BUILD
+	extern	ws_intro_vscale_init_l
+	extern	ws_title_vscale_init_l,ws_title_pal_dma_l,ws_title_sprites_l
+	extern	ws_go_vscale_init_l
+	extern	ws_pep_vscale_init_l
+	extern	ws_eol_vscale_init_l,ws_eol_vscale_off_l
+	ENDC
+	IFNE	HALF_RES_30FPS
+	IFNE	UNIFIED_BUILD
+	extern	hdma_bg1vofs_2x_96,hdma_bg1vofs_2x_100
+	extern	boot_menu_l,unified_init_mode_l
+	extern	initscreen_mode_pre_l,initscreen_unified_l,setcharmap_unified_l
+	extern	gameclipwindow_unified_l,setnoclash_unified_l
+	extern	swap_fastlaser_l
+	ELSEIF
+	extern	hdma_bg1vofs_2x
+	ENDC
+	extern	dma_halfres_p1_l,dma_halfres_p2_l
+	extern	hr_comm_init_l,hr_comm_clear_oam_l,hr_switch_to_192_l
+	IFNE	HALF_RES_WIDE
+	extern	dmabg2voffsets_hrwide_l
+	ENDC
+	extern	hr_irq_p1_comm_l,hr_irq_oam_comm_dma_l,hr_irqblank_comm_l
+	extern	hr_friends_messages_l,hr_printpause_l,hr_clearpause_l
+	extern	hr_muls816log16_l
+	ENDC
+	IFNE	ZOOM_FOCAL_SCALE
+	extern	projectlog_zoom_l
+	ENDC
+	IFNE	INTERP_60FPS
+	extern	interp_snapshot_cur_l
+	extern	interp_check_eligible_l
+	extern	interp_build_midpoint_l
+	extern	interp_restore_cur_l
+	extern	interp_finish_tick_l
+	extern	swap_hdma_ptrs_interp_l
+	extern	transfer_interp_l
+	ELSEIF
+	IFNE	FULL_RES_256X224!MODE3_256X224_8BPP
+	extern	transfer_halfres_l
+	ENDC
+	ENDC
+	IFNE	FULL_RES_256X224
+	extern	dma_fullres_vram_l,initgame_fullres_l
+	extern	setcharmap_fullres_l,restore_192_fullres_l
+	extern	copywh0wh1_fullres_l,setnoclash_fullres_l
+	extern	gameclipwindow_fullres_l,dmabg2voffsets_fullres_l
+	ENDC
+	IFNE	HIRES_512X384
+	extern	dma_h5_field_vram_l,setcharmap_h5_l,gameclipwindow_h5_l
+	extern	initgame_h5_l,restore_192_h5_l,h5_dma_bg2_l
+	extern	h5_sync_cgram_l,h5_sync_and_dma_cgram_l,h5_oam_cgram_dma_l
+	extern	transfer_h5_l
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	extern	dma_m3_vram_l,initgame_m3_l,setcharmap_m3_l
+	extern	restore_192_m3_l,gameclipwindow_m3_l
+	extern	m4_dma_bg2_l,dmabg2voffsets_m4_l
+	extern	m3_sync_cgram_l,m3_sync_and_dma_cgram_l
+	extern	m3_oam_cgram_dma_l
+	IFNE	ZOOM_FOCAL_SCALE
+	extern	projectlog_zoom_l
+	ENDC
+	ENDC
 
 ;-------------------------------------------------------
 	bank	2
@@ -124,6 +188,9 @@ planetdmapos2	dw	100
 	inccru	bgf1pcr,data\f-1.pcr
 	incfile	ASM\cont.asm
 	incfile	ASM\sound.asm
+	IFNE	HIRES_512X384
+	incfile	DATA\BG5\BG5B36.ASM
+	ENDC
 
 	bankend	36
 ;------------------------------------------------------------------

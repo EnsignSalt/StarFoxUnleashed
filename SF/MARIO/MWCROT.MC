@@ -244,7 +244,33 @@ mgetview
 	move	r3,r0
 
 ; Project crosshair onto ztab -> offset (arsebandX, arsebandY)
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_ztabbank]
+	ELSEIF
+	IFNE	HALF_RES_WIDE
+	lms	r0,[m_ztabbank]
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	ELSEIF
+	lms	r0,[m_fullres]
+	ENDC
+	lob
+	beq	.mwc_zb0
 	ibt	r0,#ztab>>16
+	ibt	r0,#ztab_zoom_bank
+.mwc_zb0
+	sms	[m_ztabbank],r0
+	ENDC
+	ENDC
+	ELSEIF
+	ibt	r0,#ztab>>16
+	ENDC
+	ELSEIF
+	ibt	r0,#ztab>>16
+	ENDC
 	romb
 	moves	r0,r3
 	bmi	.proj_oob
@@ -272,6 +298,15 @@ mgetview
 	from	r7
 	fmult
 	rol
+	IFNE	UNIFIED_BUILD
+	lms	r4,[m_widescreen]
+	with	r4
+	lob
+	beq	.mwc_nows
+	nop
+	mws_scale_r0	r4
+.mwc_nows
+	ENDC
 	sms	[m_sprx],r0
 	from	r8
 	fmult
@@ -286,6 +321,22 @@ mgetview
 	sms	[m_spry],r0
 	stop
 	nop
+
+	IFNE	INTERP_60FPS
+; Calculate world rotation matrix m_wmat11..33 without modifying crosshair or chase offset.
+mcalc_wmat
+	lms	r1,[m_viewrotx]
+	sms	[m_rotx],r1
+	lms	r2,[m_viewroty]
+	sms	[m_roty],r2
+	lms	r3,[m_viewrotz]
+	sms	[m_rotz],r3
+	miwt	r9,m_wmat11
+	mcall	mcrotmatzxy16
+	nop
+	stop
+	nop
+	ENDC
 
 
 ; create full 16 bit world zxy matrix

@@ -1043,7 +1043,11 @@ explode_Icont
 
 Lexplode_strat
 	s_start_strat
+	IFEQ	SPEED_MODE
 	s_jmp_NOTdelay		1,explode_end
+	ELSEIF
+	s_jmp_NOTdelay		3,explode_end
+	ENDC
 	s_add_colanim		x,#1,#8
 	s_inc_alvar	 	B,x,al_count
 	s_jmp			explode_end

@@ -1161,6 +1161,27 @@ vofsonplease
 	sta	bg2vofs
 	lda	bg2scroll+1
 	sta	bg2vofs
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.vofson_nom3
+	lda	#1
+	sta	dovofs
+	lda	#4
+	sta	bgmode
+	plp
+	rts
+.vofson_nom3
+	ENDC
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.vofson_noh5
+	stz	dovofs
+	lda	#5
+	sta	bgmode
+	plp
+	rts
+.vofson_noh5
+	ENDC
 	lda	#1
 	sta	dovofs
 	lda	#2
@@ -1181,8 +1202,30 @@ vofsoffplease
 	php
 	a8
 	stz	dovofs
+	IFNE	MODE3_256X224_8BPP
+	lda.l	w_mode3
+	beq	.vofsoff_nom3
+	lda	#4
+	bra	.vofsoff_set
+.vofsoff_nom3
+	lda	#1
+.vofsoff_set
+	sta	bgmode
+	ELSEIF
+	IFNE	HIRES_512X384
+	lda.l	w_hires
+	beq	.vofsoff_noh5
+	lda	#5
+	bra	.vofsoff_h5set
+.vofsoff_noh5
+	lda	#1
+.vofsoff_h5set
+	sta	bgmode
+	ELSEIF
 	lda	#1
 	sta	bgmode
+	ENDC
+	ENDC
 	lda	bg2scroll
 	sta	bg2vofs
 	lda	bg2scroll+1

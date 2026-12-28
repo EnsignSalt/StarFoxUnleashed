@@ -153,7 +153,11 @@ map2_6a
 	IFNE	MSU1
 	mapmsufade
 	ENDC
+	IFEQ	SPEED_MODE
 	mapwait	medpspeed*15*2
+	ELSEIF
+	mapwait	medpspeed*15*4
+	ENDC
 	setbgm	$12
 	IFNE	MSU1
 	mapmsuplay	dangerous,repeat

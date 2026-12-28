@@ -10,7 +10,7 @@
 ; Seems to work, but some things may not be up to spec just yet.
 ; Real FX3 hardware does not fire IRQs and the IRQ handler needs to be retrofitted/replaced to reflect this.
 ; MesenCE still fires an IRQ on STOP, thus the game works.
-SUPERFX3	equ 0
+SUPERFX3	equ 1
 
 ; MSU-1 support [0 = off, 1 = on]
 ; SHVC-SOUND-driven music is replaced with MSU-1 driven music.
@@ -70,7 +70,7 @@ gamename	equ	0
 ; field for a custom internal ROM name. the internal ROM name must be 21 ASCII CHARACTERS long. No more, no less.
 docustomname	MACRO
 ;		"---------------------"  line name up with these quotes
-	db	"STAR FOX UNLEASHED P5"
+	db	"STAR FOX UNLEASHED v1"
 	ENDM
 
 ; Custom credits name

@@ -292,6 +292,17 @@ endseq_l	php
 
 	a8i16
 	disable
+	IFNE	SRAM_DB
+	ldx	#bitmap1
+	stx	drawmap
+	stx	showmap
+	a16
+	lda	#bitmap1
+	sta.l	m_drawmap
+	a8
+	lda	#(bitmap1>>10)
+	sta	m_scbr
+	ENDC
 	lda	#$80
 	setinidisp1
 	startbgm	012h
@@ -415,37 +426,51 @@ endtrans_l	jsr	endtrans
 	rtl
 endtrans	a8i16
 	IFNE	SPEED_MODE
-	lda	transbmp1
-	bne	.ss_slotB
 .notfinished
 	lda	trans_flag
 	cmp	#32
 	bne	.notfinished
-	jsr	.prep_wipe
-	jsr	.prep_scene
-	bra	.start_slotA
+	stz	noirqbit3
+	stz	transbmp1
+	lda	#26		;start screen transferring completed previous frame
+	sta	trans_flag
 
-.ss_slotB
+	jsl	do_circle_explosion_l
+	jsl	do_window_wipe_l
+	jsl	find_window_pri_l
+
 	a8i16
+	jsr	dostratlist
+	jsl	getview_l
+	jsl	showview_l
+
+	a8i16
+.twait	lda	transbmp1
+	beq	.twait
+	IFEQ	SRAM_DB
+	jsl	clronehalf_l
+	a8i16
+	ENDC
+
 	inc	noirqbit3
-	jsr	.prep_scene
-	a8i16
 .twait2	lda	transbmp1
 	cmp	#2
 	bne	.twait2
 .twait3	lda	trans_flag
 	cmp	#32
 	bne	.twait3
-	jsr	.prep_wipe
-	a8i16
-
-.start_slotA
 	stz	transbmp1
-	stz	noirqbit3
-	lda	#26		;start screen transferring
-	sta	trans_flag
 
+	IFNE	SRAM_DB
+	; endseq uses single-buffered bitmap1 in endseqbit1/2 while clronehalf_l
+	; clears the entire m_drawmap via mclrfull_db; wait until both DMA halves finish.
+	jsl	clronehalf_l
 	ai16
+	lda	#1
+	sta.l	m_clrhalf2_done
+	ELSEIF
+	ai16
+	ENDC
 	lda	#0
 	sta.l	m_meters
 
@@ -455,24 +480,6 @@ endtrans	a8i16
 	jsl	mshowgrid_l
 .skip
 	jsl	do_3d_display_l
-
-	a8i16
-.twait	lda	transbmp1
-	beq	.twait
-	jsl	clronehalf_l
-	rts
-
-.prep_wipe
-	jsl	do_circle_explosion_l
-	jsl	do_window_wipe_l
-	jsl	find_window_pri_l
-	rts
-
-.prep_scene
-	a8i16
-	jsr	dostratlist
-	jsl	getview_l
-	jsl	showview_l
 	rts
 	ELSEIF
 .notfinished
@@ -1997,9 +2004,6 @@ titleredo	a8i16
 	pha
 .lp	jsl	setblack_l
 	jsl	transfer_l
-	a8
-	lda	#1+8
-	sta	bgmode
 	a16
 	pla
 
@@ -2079,8 +2083,26 @@ intro_l
 	stx	mapptr
 	jsl	initgame_l
 	s_and_var		B,pshipflags3,#~psf3_enginesnd
+	phb
+	lda	#$7e
+	pha
+	plb
+	ldx	playpt
+	beq	.intro_nopl
+	s_set_alsflag	x,invisible
+.intro_nopl
+	plb
 
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_fr256
+	bne	.end_no_cmfox
 	jsl	setcharmapfox_l
+.end_no_cmfox
+	ELSEIF
+	IFEQ	FULL_RES_256X224!MODE3_256X224_8BPP!HIRES_512X384
+	jsl	setcharmapfox_l
+	ENDC
+	ENDC
 
 	lda	#0
 	sta.l	m_meters

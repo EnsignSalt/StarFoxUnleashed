@@ -1945,9 +1945,11 @@ playermove_srou
 	s_sub_var		B,viewshakeY,#7
 	s_set_var2rnd		viewshakeZ,#15
 	s_sub_var		B,viewshakeZ,#7
+	; Engage hit invulnerability immediately on first tick (in SPEED_MODE s_jmp_notdelay 1
+	; checks gameframe&3, which previously left a 0..3 tick vulnerable window for multi-hits).
+	s_set_alsflag		x,nohitaffect
 	s_jmp_notdelay		1,.done
 	s_set_alsflag		x,hitflash
-	s_set_alsflag		x,nohitaffect
 	s_bra			.done
 
 .nhfl
@@ -3755,6 +3757,10 @@ dupplayer
 framescalevecs
 	IFNE	SPEED_MODE
 	IFNE	SLOWDOWN_COMP
+	IFNE	UNIFIED_BUILD
+	lda.l	opt_scomp
+	beq	.p3_noscomp
+	ENDC
 	a16
 	lda	al_vx,x
 	adiv2			; exact Unleashed P3 @ 30 FPS (framerate=2 -> *2/4 = /2, trunc toward 0)
@@ -3764,6 +3770,9 @@ framescalevecs
 	sta	al_vy,x
 	a8
 	rts
+	IFNE	UNIFIED_BUILD
+.p3_noscomp
+	ENDC
 	ENDC
 	ENDC
 	phb

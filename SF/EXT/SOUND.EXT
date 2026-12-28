@@ -13,6 +13,9 @@
 	global	missilesound_l,movewallsound_l,lasersound_l
 	global	enemybattrysound_l,dooropensound_l,doorclosesound_l
 	global	enemyupsea_l,enemydownsea_l,ringlasersound_l
+	IFNE	SINGLE_VBLANK_DMA
+	global	dosounds_l
+	ENDC
 
 
 

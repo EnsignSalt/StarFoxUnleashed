@@ -5141,11 +5141,7 @@ monolith_strat
 .nexp
 
 	ifeq	0
-	IFEQ	SPEED_MODE
 	s_jmpNOT_onframe	15,31,.nfire1a
-	ELSEIF
-	s_jmpNOT_onframe	30,63,.nfire1a
-	ENDC
 	s_jmp_alvarZERO		B,x,al_sbyte1,.nfire1a
 	s_make_obj		#fireface1_b,.nfire1a
 	s_copy_pos		y,x
@@ -5154,11 +5150,7 @@ monolith_strat
 	s_set_strat		y,mfire1_Istrat
 .nfire1a
 	s_jmp_alvarZERO		B,x,al_sbyte2,.nfire1
-	IFEQ	SPEED_MODE
 	s_jmpNOT_onframe	20,31,.nfire1
-	ELSEIF
-	s_jmpNOT_onframe	40,63,.nfire1
-	ENDC
 	s_make_obj		#fireface1_b,.nfire1
 	s_copy_pos		y,x
 	s_add_alvar		W,y,al_worldx,#20<<4
@@ -5282,9 +5274,8 @@ monolith_strat
 
 
 ;-------------------------------------------------------------------
-	IFNE	SPEED_MODE
-	s_jmp_notANDframe	#1,.ngag4
-	ENDC
+; Tween mgag1..mgag4 head pitch at 30fps via exact signed half-step of al_sword1
+	IFEQ	SPEED_MODE
 	s_jmp_IFNOTstate	x,mgag1_state,.ngag1
 	s_add_alvars		B,x,al_rotx,x,al_sword1
 	s_dec_alvar		B,x,al_sword1
@@ -5311,6 +5302,57 @@ monolith_strat
 	s_inc_alvar		B,x,al_sword1
 	s_jmp_alvarEQ		B,x,al_sword1,#10,nextstate
 .ngag4
+	ELSEIF
+	s_jmp_IFNOTstate	x,mgag1_state,.ngag1
+	jsr			.gag_step_rotx
+	s_jmp_notANDframe	#1,.ngag1
+	s_dec_alvar		B,x,al_sword1
+	s_jmp_alvarEQ		B,x,al_sword1,#-3,nextstate
+.ngag1
+
+;-------------------------------------------------------------------
+	s_jmp_IFNOTstate	x,mgag2_state,.ngag2
+	jsr			.gag_step_rotx
+	s_jmp_notANDframe	#1,.ngag2
+	s_inc_alvar		B,x,al_sword1
+	s_jmp_alvarEQ		B,x,al_sword1,#3,nextstate
+.ngag2
+
+;-------------------------------------------------------------------
+	s_jmp_IFNOTstate	x,mgag3_state,.ngag3
+	jsr			.gag_step_rotx
+	s_jmp_notANDframe	#1,.ngag3
+	s_dec_alvar		B,x,al_sword1
+	s_jmp_alvarEQ		B,x,al_sword1,#-3,nextstate
+.ngag3
+
+;-------------------------------------------------------------------
+	s_jmp_IFNOTstate	x,mgag4_state,.ngag4
+	jsr			.gag_step_rotx
+	s_jmp_notANDframe	#1,.ngag4
+	s_inc_alvar		B,x,al_sword1
+	s_jmp_alvarEQ		B,x,al_sword1,#10,nextstate
+	s_brl			.ngag4
+.gag_step_rotx
+	lda			al_sword1,x
+	cmp			#$80
+	ror			a		; A = floor(al_sword1 / 2)
+	pha
+	lda			gameframe
+	and			#1
+	bne			.gag_odd
+	lda			al_sword1,x
+	sec
+	sbc			1,s		; A = al_sword1 - q (even half)
+	sta			1,s
+.gag_odd
+	pla
+	clc
+	adc			al_rotx,x
+	sta			al_rotx,x
+	rts
+.ngag4
+	ENDC
 
 
 ;-------------------------------------------------------------------
@@ -5339,10 +5381,12 @@ monolith_strat
 ;-------------------------------------------------------------------
 	s_jmp_IFNOTstate	x,mblow_state,.nblow
 
-	IFNE	SPEED_MODE
+	IFEQ	SPEED_MODE
+	s_achase_alvar		B,x,al_rotx,#0,1
+	ELSEIF
+	s_achase_alvar		B,x,al_rotx,#0,2
 	s_jmp_notANDframe	#1,.badblowcube
 	ENDC
-	s_achase_alvar		B,x,al_rotx,#0,1
 
 	s_set_alvar2rnd		x,al_roty,#7
 	s_sub_alvar		B,x,al_roty,#3
@@ -5623,17 +5667,29 @@ monolith_strat
 
 
 suckobj_srou
+	IFEQ	SPEED_MODE
 	s_achase_alvar		W,y,al_worldx,#0,4
 	s_achase_alvar		W,y,al_worldy,#(10<<4)+180+space_viewCY,4
 	s_achase_alvar2alvar	W,y,al_worldz,x,al_worldz,5
+	ELSEIF
+	s_achase_alvar		W,y,al_worldx,#0,5
+	s_achase_alvar		W,y,al_worldy,#(10<<4)+180+space_viewCY,5
+	s_achase_alvar2alvar	W,y,al_worldz,x,al_worldz,6
+	ENDC
 	rts
 
 
 suckobjfast_srou
 	s_zero_vecs.w		y
+	IFEQ	SPEED_MODE
 	s_achase_alvar		W,y,al_worldx,#0,4
 	s_achase_alvar		W,y,al_worldy,#(10<<4)+180+space_viewCY,4
 	s_add_alvar		W,y,al_worldz,#50
+	ELSEIF
+	s_achase_alvar		W,y,al_worldx,#0,5
+	s_achase_alvar		W,y,al_worldy,#(10<<4)+180+space_viewCY,5
+	s_add_alvar		W,y,al_worldz,#25
+	ENDC
 	s_add_playerZ		y
 ;	s_achase_alvar2alvar	W,y,al_worldz,x,al_worldz,5
 	rts

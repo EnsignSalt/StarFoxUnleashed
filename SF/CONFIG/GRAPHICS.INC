@@ -14,6 +14,11 @@ NOLODS	equ	0
 ; [0 = off, 1 = on]
 hipolyarwing	equ	0
 
+; Optimized low-poly laser bolt model (4-vertex triangular dart + far LOD)
+; Set to 0 to revert to the original vanilla 6-face laser bolts.
+; [0 = vanilla, 1 = optimized]
+fastlaserbolt	equ	1
+
 ; Title screen logo to use
 ; 0 = Star Fox JP
 ; 1 = Star Fox US Rev 0

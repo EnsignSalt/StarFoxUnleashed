@@ -1,4 +1,23 @@
-	global	runmario_l,clronehalf_start_l,clronehalf_wait_l,clrhalf2_start_l,clrhalf2_wait_l,calcmeters_l
+	global	runmario_l,clronehalf_start_l,clronehalf_wait_l,calcmeters_l
+	IFEQ	SRAM_DB
+	global	clrhalf2_start_l,clrhalf2_wait_l
+	ENDC
 	global	mallrotzsort_start_l,mallrotzsort_wait_l
 	global	addalvecs_l,dostrats_ram_l
+	IFNE	SINGLE_VBLANK_DMA
+	global	mclrfull_start_l,mclrfull_wait_l,do_3d_display_l
+	ENDC
+	IFNE	FULL_RES_256X224
+	global	xhdma_wh0wh1_1,xhdma_wh0wh1_2,xhdma_inidisp
+	global	xinidisp1,xinidisp2,xinidisp1a
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	global	gamepalbuff,redtunnel,thundercol
+	ENDC
+	IFNE	HIRES_512X384
+	global	gamepalbuff,redtunnel,thundercol,xhdma_bg2vofs1
+	ENDC
+	IFNE	UNIFIED_BUILD
+	global	xhdma_bg2hofs1,xhdma_bg2hofs2,xhdma_bg2vofs1,xhdma_bg2vofs2
+	ENDC
 

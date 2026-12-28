@@ -82,7 +82,12 @@
 	IFEQ	SPEED_MODE
 credwait	=	5000
 	ELSEIF
+	IFNE	SUPERFX3
+; 16 credwait slots + 6 extra textpath 1000 waits = 14*5295 = 74130 -> (74130-6000)/16 = 4258
+credwait	=	4258
+	ELSEIF
 credwait	=	5295
+	ENDC
 	ENDC
 	ELSEIF
 	IFEQ	GERMAN
@@ -161,7 +166,12 @@ actualcreds
 	IFEQ	SPEED_MODE
 	mapwait	9000-31*medpspeed
 	ELSEIF
+	IFNE	SUPERFX3
+	; +70 (+2 ticks) compensates -2 tick quantization across 16 credwait + 6 extra textpath waits (exact 3991 ticks = Base!)
+	mapwait	9000-31*35+250+70
+	ELSEIF
 	mapwait	9000-31*35+250
+	ENDC
 	ENDC
 	maprts
 

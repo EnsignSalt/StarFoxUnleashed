@@ -97,7 +97,15 @@ mmake_particles
 	move	runique,r2		; unique number
 	move	rcount,r3		; num particles
 
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	lms	r0,[m_ztabbank]
+	ELSEIF
 	ibt	r0,#ztab>>16
+	ENDC
+	ELSEIF
+	ibt	r0,#ztab>>16
+	ENDC
 	romb
 
 	miwt	rpartptr,m_particles
@@ -703,11 +711,38 @@ partprojpnt 	MACRO	jmp to \3 if off screen. \1,\2,r6 (x,y,z) -> \1,\2 (projx,pro
 	from	\1
 	fmult
 	rol
+	IFNE	UNIFIED_BUILD
+	lms	rmhi,[m_widescreen]
+	with	rmhi
+	lob
+	beq	.px_nows\@
+	nop
+	mws_scale_r0	rmhi
+.px_nows\@
+	ENDC
+	IFNE	HIRES_512X384
+	lms	rmhi,[m_hires]
+	with	rmhi
+	lob
+	beq	.px_noh5\@
+	nop
+	add	r0
+.px_noh5\@
+	ENDC
+	IFNE	WIDE_256
+	lms	rmhi,[m_vanishx]
+	to	\1
+	add	rmhi
+
+	lms	rmlo,[m_xright]
+	dec	rmlo
+	ELSEIF
 	ibt	rmhi,#mvanishx		; vanishx
 	to	\1
 	add	rmhi
 
 	miwt	rmlo,mrightclp-1	; x clip check
+	ENDC
 	from	\1
 	sub	rmlo
 	mlbcs	\3
@@ -716,11 +751,29 @@ partprojpnt 	MACRO	jmp to \3 if off screen. \1,\2,r6 (x,y,z) -> \1,\2 (projx,pro
 	from	\2
 	fmult
 	rol
+	IFNE	HALF_RES_30FPS!FULL_RES_256X224
+	IFNE	HALF_RES_30FPS
+	lms	rmhi,[m_halfres]
+	with	rmhi
+	lob
+	beq	.py_nohr\@
+	nop
+	asr
+.py_nohr\@
+	ENDC
+	lms	rmhi,[m_vanishy]		; vanishy
+	ELSEIF
 	ibt	rmhi,#mvanishy		; vanishy
+	ENDC
 	to	\2
 	add	rmhi
 
+	IFNE	HALF_RES_30FPS!FULL_RES_256X224
+	lms	rmhi,[m_ybot]	; y clip check
+	dec	rmhi
+	ELSEIF
 	miwt	rmhi,mbotclp-1	; y clip check
+	ENDC
 	from	\2
 	sub	rmhi
 	mlbcs	\3
@@ -775,7 +828,15 @@ mshow_particles
 
 	move	runique,r2		; unique number
 
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	lms	r0,[m_ztabbank]
+	ELSEIF
 	ibt	r0,#ztab>>16
+	ENDC
+	ELSEIF
+	ibt	r0,#ztab>>16
+	ENDC
 	romb
 
 ;	miwt	rpartptr,m_particles
@@ -909,13 +970,21 @@ mrotpartloop
 
 
 	mtest	rz1
-;	mlbmi	.mprojpartoff
-	bmi	.mprojpartoff
-	nop
+	mlbmi	.mprojpartoff
 
 	partprojpnt	rx1,ry1,.mprojpartoff
 
 	mloadb	r0,part_COLOUR,rpartptr
+	IFNE	MODE3_256X224_8BPP
+	lms	rt,[m_mode3]
+	with	rt
+	lob
+	beq	.mp_m3
+	nop
+	ibt	rt,#$70
+	or	rt
+.mp_m3
+	ENDC
 	colour
 
 	mloadb	r0,part_FLAGS,rpartptr
@@ -1058,7 +1127,15 @@ mupdate_particles
 	jmp	r11
 	nop
 .has_upd
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	lms	r0,[m_ztabbank]
+	ELSEIF
 	ibt	r0,#ztab>>16
+	ENDC
+	ELSEIF
+	ibt	r0,#ztab>>16
+	ENDC
 	romb
 
 	miwt	rpart_len,part_len

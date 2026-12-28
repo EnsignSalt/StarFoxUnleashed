@@ -98,6 +98,9 @@ alcon	=	1
 	zalc	dp_stepacc,1		; 8-bit fractional substep accumulator (framer << 7)
 	zalc	dp_tickcount,1		; dostrats passes this frame (1..2)
 	zalc	dp_substep_idx,1	; 0 on first pass, 1 on catch-up pass
+	IFNE	HALF_RES_30FPS
+	zalc	hr_muls_s1,1		; cached sign byte of op1 for hr_mulslog_*_2
+	ENDC
 
 
 ;Map game zone alien lists and heights

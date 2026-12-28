@@ -75,6 +75,10 @@ briefing_l
 	lda	#6*8
 	sta.l	m_vanishy
 
+	a16
+	lda	joy1l
+	sta	cont_prev_joy
+	stz	cont_trig_latch
 	a8
 	lda	#1
 	sta	dogyirq
@@ -98,6 +102,7 @@ contcancel	a8
 	stz	spritespos
 	jsl	reset_sprites_l
 	jsr	conttrans
+	jsr	cont_consume_trig
 	a8
 	testjoypad	select
 	beq	.nosel
@@ -135,6 +140,7 @@ conttraining
 .lp	jsl	setblack_l
 	jsr	contsprites
 	jsr	conttrans
+	jsr	cont_consume_trig
 	jsr	set_c_type
 	a8
 	s_playerctrl	off
@@ -292,6 +298,20 @@ conttraining
 
 gotogame	plp
 	rtl
+
+
+; Atomically transfer 60 Hz latched Controls menu button edges into trig0
+	shorta
+	longi
+cont_consume_trig
+	sei
+	a16
+	lda	cont_trig_latch
+	stz	cont_trig_latch
+	sta	trig0
+	a8
+	cli
+	rts
 
 
 contsprites	ai16

@@ -36,6 +36,244 @@ domerge	macro	dreg
 	ENDC
 	endm
 
+; ---------------------------------------------------------------------------
+; Zero-cost shift-combo Anamorphic Widescreen scaling macros (WS_SCALE_NUM/16)
+; Valid WS_SCALE_NUM values: 10, 11, 12 (default 3/4), 13, 14, 15
+; ---------------------------------------------------------------------------
+
+; In-place scale: \1 = \1 * (WS_SCALE_NUM / 16). Clobbers ONLY r0.
+mws_scale_reg	macro
+	IFEQ	WS_SCALE_NUM-12
+	from	\1
+	asr
+	asr
+	with	\1
+	sub	r0
+	ENDC
+	IFEQ	WS_SCALE_NUM-14
+	from	\1
+	asr
+	asr
+	asr
+	with	\1
+	sub	r0
+	ENDC
+	IFEQ	WS_SCALE_NUM-15
+	from	\1
+	asr
+	asr
+	asr
+	asr
+	with	\1
+	sub	r0
+	ENDC
+	IFEQ	WS_SCALE_NUM-10
+	from	\1
+	asr
+	asr
+	with	\1
+	sub	r0
+	asr
+	with	\1
+	sub	r0
+	ENDC
+	IFEQ	WS_SCALE_NUM-11
+	from	\1
+	asr
+	asr
+	with	\1
+	sub	r0
+	asr
+	asr
+	with	\1
+	sub	r0
+	ENDC
+	IFEQ	WS_SCALE_NUM-13
+	from	\1
+	asr
+	asr
+	asr
+	with	\1
+	sub	r0
+	asr
+	with	\1
+	sub	r0
+	ENDC
+	endm
+
+; Scale r0 in-place: r0 = r0 * (WS_SCALE_NUM / 16). Clobbers temp reg \1.
+mws_scale_r0	macro
+	move	\1,r0
+	IFEQ	WS_SCALE_NUM-12
+	asr
+	asr
+	from	\1
+	sub	r0
+	ENDC
+	IFEQ	WS_SCALE_NUM-14
+	asr
+	asr
+	asr
+	from	\1
+	sub	r0
+	ENDC
+	IFEQ	WS_SCALE_NUM-15
+	asr
+	asr
+	asr
+	asr
+	from	\1
+	sub	r0
+	ENDC
+	IFEQ	WS_SCALE_NUM-10
+	asr
+	asr
+	with	\1
+	sub	r0
+	asr
+	from	\1
+	sub	r0
+	ENDC
+	IFEQ	WS_SCALE_NUM-11
+	asr
+	asr
+	with	\1
+	sub	r0
+	asr
+	asr
+	from	\1
+	sub	r0
+	ENDC
+	IFEQ	WS_SCALE_NUM-13
+	asr
+	asr
+	asr
+	with	\1
+	sub	r0
+	asr
+	from	\1
+	sub	r0
+	ENDC
+	endm
+
+; Split projection X scaling hidden inside ztab ROM-fetch latency slots:
+;   Slot 1 (before getb): mws_proj_p1 xreg, tmpreg
+;   Slot 2 (after inc r14): mws_proj_p2 xreg, tmpreg
+mws_proj_p1	macro
+	IFEQ	WS_SCALE_NUM-12
+	from	\1
+	asr
+	to	\2
+	asr
+	ENDC
+	IFEQ	WS_SCALE_NUM-14
+	from	\1
+	asr
+	asr
+	to	\2
+	asr
+	ENDC
+	IFEQ	WS_SCALE_NUM-15
+	from	\1
+	asr
+	asr
+	asr
+	to	\2
+	asr
+	ENDC
+	IFEQ	WS_SCALE_NUM-10
+	from	\1
+	asr
+	asr
+	with	\1
+	sub	r0
+	to	\2
+	asr
+	ENDC
+	IFEQ	WS_SCALE_NUM-11
+	from	\1
+	asr
+	asr
+	with	\1
+	sub	r0
+	asr
+	to	\2
+	asr
+	ENDC
+	IFEQ	WS_SCALE_NUM-13
+	from	\1
+	asr
+	asr
+	asr
+	with	\1
+	sub	r0
+	to	\2
+	asr
+	ENDC
+	endm
+
+mws_proj_p2	macro
+	with	\1
+	sub	\2
+	endm
+
+; Approximate inverse scaling (16 / WS_SCALE_NUM) for msprint Y-centering:
+; In: \1 = scaled char width (WS_SCALE_NUM/16 * h). Out: r0 ~= h. Clobbers \2.
+mws_inv_scale	macro
+	IFEQ	WS_SCALE_NUM-10
+	from	\1
+	lsr
+	move	\2,r0			; 1/2
+	lsr
+	lsr				; 1/8
+	add	\2
+	add	\1			; 1.625 * (10/16) = 1.016
+	ENDC
+	IFEQ	WS_SCALE_NUM-11
+	from	\1
+	lsr
+	lsr
+	move	\2,r0			; 1/4
+	lsr				; 1/8
+	with	\2
+	add	r0			; 3/8
+	lsr				; 1/16
+	add	\2
+	add	\1			; 1.4375 * (11/16) = 0.988
+	ENDC
+	IFEQ	WS_SCALE_NUM-12
+	from	\1
+	lsr
+	lsr
+	move	\2,r0			; 1/4
+	lsr
+	lsr				; 1/16
+	add	\2
+	add	\1			; 1.3125 * (12/16) = 0.984
+	ENDC
+	IFEQ	WS_SCALE_NUM-13
+	from	\1
+	lsr
+	lsr
+	add	\1			; 1.25 * (13/16) = 1.016
+	ENDC
+	IFEQ	WS_SCALE_NUM-14
+	from	\1
+	lsr
+	lsr
+	lsr
+	add	\1			; 1.125 * (14/16) = 0.984
+	ENDC
+	IFEQ	WS_SCALE_NUM-15
+	from	\1
+	lsr
+	lsr
+	lsr
+	lsr
+	add	\1			; 1.0625 * (15/16) = 0.996
+	ENDC
+	endm
+
 ; increment word in memory
 ;
 ; uses r0

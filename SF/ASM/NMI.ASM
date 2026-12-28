@@ -48,7 +48,7 @@ irqhan	; Start of IRQ handler
 .irq	; $010c	irq
 	ai16
 	pha	; Push A to stack
-	lda.l	m_sfr ; Load m_sfr into A (MARIO chip flags?)
+	lda.l	m_sfr ; Load m_sfr into A (reads $x031 to clear GSU SFR.IRQ)
 	bpl	.irqq
 .qexit	pla ; Pull A from stack
 	rti ; Return from interrupt

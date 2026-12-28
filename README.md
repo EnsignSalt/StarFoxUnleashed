@@ -12,7 +12,9 @@ The original *Star Fox* was limited by the hardware of the time to a max of 20fp
 
 **Star Fox Unleashed gives you both speed and great gameplay. Even on real hardware**
 
-The framerate cap has been lifted to a solid 30fps, and game speeds have been modified to account for the increased framerate — approximately double the original on average. An optional patch is also available for the "hypothetical" Super FX 3 chip made for the new SNES DOOM project, including FastROM for increased CPU performance.
+The framerate cap has been lifted, and game speeds have been modified to account for the increased framerate — approximately double the original on average. An optional patch is also available for the "hypothetical" Super FX 3 chip made for the new SNES DOOM project, including FastROM for increased CPU performance.
+On emulators, the game can run at the full resolution of the SNES at 256x224, at a full 60 frames per second!
+
 
 **Works on real hardware and/or flash carts!**
 
@@ -21,13 +23,14 @@ The framerate cap has been lifted to a solid 30fps, and game speeds have been mo
 1. Removed the three-IRQ render path, reducing it to two, similar to the PAL release. Coupled with tweaks to blanking intervals, this can boost the framerate maximum to 30fps.
 2. Strats (game strategies) are now run 30 times a second, regardless of framerate. Dropped frames do not slow game cadence.
 3. Bumping to 30fps on an overclocked Super FX effectively doubles game speeds. Velocities and animation timings were halved to match. Effective gameplay speed in Star Fox Unleashed is within about 10% of the original.
-4. Object animations were "tweened" to provide double the motion
-5. Numerous CPU and SFX optimizations were employed to squeeze out performance wherever possible.
+4. Object animations throughout the game have been "tweened" to showcase smoother motion.
+5. Overclocked emulators provide enough headroom to run at a full 60fps and expanded 256x224 resolution. Strats are still 30 per second, but motion updates every frame.
+6. On non-overclocked hardware, an expanded 256px-wide option is available with a half-vertical resolution that greatly increases framerate.
+7. Anamorphic Widescreen is available for use on modern 16:9 displays.
+8. Numerous CPU and SFX optimizations were employed to squeeze out performance wherever possible.
 
 
-This is a refined preview, approaching a polished release.
-
-> **Important:** To play this release, you **REALLY SHOULD** run with an overclocked Super FX chip. Without it, the game won't play much differently. While many efforts were made to optimize performance, overclocking the SNES CPU in your emulator (if possible) will eliminate some remaining areas of CPU-bound slowdown.
+> **Important:** To play this release, you **REALLY SHOULD** run with an overclocked Super FX chip. (But you don't have to.) Many efforts were made to optimize performance for any hardware, but overclocking the SNES CPU in your emulator (if possible) will eliminate some remaining areas of CPU-bound slowdown and frameskips, and open up Max mode.
 
 ### Goals of This Hack
 
@@ -40,16 +43,14 @@ This is a refined preview, approaching a polished release.
 ## Instructions
 
 1. Patch `Star Fox (USA) (Rev 2).sfc` or `Star Fox (Japan) (Rev 1).sfc` with the appropriate `.bps` file from the Releases area.
-2. Overclock your SNES CPU and Super FX chip in your emulator or flash cart as far as you can.
-3. Refer to the [Emulation and Flash Cart Examples](#emulation-and-flash-cart-examples) section below for settings known to work well.
+2. Overclock your SNES CPU and Super FX chip in your emulator or flash cart as far as you can. Refer to the [Emulation and Flash Cart Examples](#emulation-and-flash-cart-examples) section below for settings known to work well.
+3. Start the game select the proper modes for you. Widescreen ON/OFF, Max mode for overclocked emulators, Half-Max mode for low-end hardware, or vanilla Standard mode.
 
 ---
 
-## Known Issues as of Preview 5
+## Known Issues as of 1.0
 
-1. Title screen flicker on base ROM on real hardware. FX3 build is fine.
-2. Difficulty levels 2 and 3 have not been fully playtested.
-3. Perfection is subjective.
+1. Every 1.0 software is perfect.
 
 ---
 
@@ -57,9 +58,9 @@ This is a refined preview, approaching a polished release.
 
 ### Does this work on real hardware?
 
-Yes! Tested on a FX Pak Pro. Use the FX3 build for best performance. For even better performance, use an emulator. But I know that's not your style.
+Yes! Tested on a FX Pak Pro. Use the FX3 build for best performance. There are some drops in framerate on real hardware, but the gameplay speed stays solid. For even better performance, use an emulator. But I know that's not your style.
 
-### Why 30fps and not 60fps?
+### Why not 60fps on real hardware?
 
 Due to how the Super FX and SNES CPU talk, it's not possible for Star Fox to go higher than 30fps on real hardware in-game. And since so much of *Star Fox*'s logic is based on counting frames and not tied to time itself, increasing the framerate increases game speeds. Retiming is complicated and certain game sequences don't take kindly to it. A rock-solid 30fps provides an experience that's lightyears better, while suppressing the jank that un-retimed assets would demonstrate.
 
@@ -70,6 +71,10 @@ That's not a question.
 ### There are already 30fps and 60fps mods for Star Fox...
 
 Did you actually try them? And did you try this one?
+
+### Yeah but the recomp...
+
+This version has improvements above and beyond the recomp, such as smoother animations. Gameplay and motion feels loads better here, though that's my subjective opinion. Maybe you can decide for yourself?
 
 ---
 
@@ -93,8 +98,8 @@ Did you actually try them? And did you try this one?
 ### MesenCE
 
 - **PPU Vertical Blank Configuration:**
-  - **Additional Scanlines before NMI:** `600`
-  - **Additional Scanlines after NMI:** `600`
+  - **Additional Scanlines before NMI:** `999`
+  - **Additional Scanlines after NMI:** `999`
 - **Super FX Clock Speed:** `1000%`
 
 ---

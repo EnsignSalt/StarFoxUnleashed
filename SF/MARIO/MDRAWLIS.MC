@@ -59,6 +59,244 @@ mdo_3d_display
 	endc
 
 	miwt	r10,m_stack&WM
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_fullres]
+	lms	r1,[m_hrwide]
+	or	r1
+	lob
+	beq	.zb_stock
+	ibt	r0,#ztab>>16
+	ibt	r0,#ztab_zoom_bank
+.zb_stock
+	sms	[m_ztabbank],r0
+	ELSEIF
+	IFNE	HALF_RES_WIDE
+	lms	r0,[m_halfres]
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	ELSEIF
+	IFNE	HIRES_512X384
+	lms	r0,[m_hires]
+	ELSEIF
+	lms	r0,[m_fullres]
+	ENDC
+	ENDC
+	ENDC
+	lob
+	beq	.zb_stock
+	ibt	r0,#ztab>>16
+	ibt	r0,#ztab_zoom_bank
+.zb_stock
+	sms	[m_ztabbank],r0
+	ENDC
+	ENDC
+	ENDC
+	; Precompute m_std_vp ONCE per frame (0 = std gameplay viewport, 1 = custom)
+	; Eliminates 4x uncached viewport checks per object in projectpnts (~7.5K cyc/f saved!)
+	ibt	r0,#1
+	sms	[m_std_vp],r0
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_halfres]
+	lob
+	mlbne	.svp_u_hr
+	lms	r0,[m_fullres]
+	lob
+	mlbne	.svp_u_fr
+	; Mode 0: Standard 224x192
+	lms	r0,[m_vanishx]
+	miwt	r1,gameNum_col*4
+	sub	r1
+	mlbne	.svp_done
+	lms	r0,[m_vanishy]
+	miwt	r1,gameNum_row*4
+	sub	r1
+	mlbne	.svp_done
+	lms	r0,[m_xright]
+	miwt	r1,gameNum_col*8-1
+	sub	r1
+	mlbne	.svp_done
+	lms	r0,[m_ybot]
+	miwt	r1,gameNum_row*8-1
+	sub	r1
+	mlbne	.svp_done
+	mlbra	.svp_is_std
+.svp_u_fr
+	; Mode 3: Full-Res 256x224
+	lms	r0,[m_vanishx]
+	miwt	r1,fullNum_col*4
+	sub	r1
+	mlbne	.svp_done
+	lms	r0,[m_vanishy]
+	miwt	r1,fullNum_row*4
+	sub	r1
+	mlbne	.svp_done
+	lms	r0,[m_xright]
+	miwt	r1,fullNum_col*8-1
+	sub	r1
+	mlbne	.svp_done
+	lms	r0,[m_ybot]
+	miwt	r1,fullNum_row*8-1
+	sub	r1
+	mlbne	.svp_done
+	mlbra	.svp_is_std
+.svp_u_hr
+	lms	r0,[m_hrwide]
+	lob
+	bne	.svp_u_hrw
+	nop
+	; Mode 1: Half-Res 224x96
+	lms	r0,[m_vanishx]
+	miwt	r1,hrNum_col_96*4
+	sub	r1
+	mlbne	.svp_done
+	lms	r0,[m_vanishy]
+	miwt	r1,marioNum_row_96*4
+	sub	r1
+	mlbne	.svp_done
+	lms	r0,[m_xright]
+	miwt	r1,hrNum_col_96*8-1
+	sub	r1
+	mlbne	.svp_done
+	lms	r0,[m_ybot]
+	miwt	r1,marioVis_rows_96-1
+	sub	r1
+	mlbne	.svp_done
+	bra	.svp_is_std
+	nop
+.svp_u_hrw
+	; Mode 2: Half-Res Wide 256x100
+	lms	r0,[m_vanishx]
+	miwt	r1,hrNum_col_100*4
+	sub	r1
+	bne	.svp_done
+	nop
+	lms	r0,[m_vanishy]
+	miwt	r1,marioVis_rows_100/2
+	sub	r1
+	bne	.svp_done
+	nop
+	lms	r0,[m_xright]
+	miwt	r1,hrNum_col_100*8-1
+	sub	r1
+	bne	.svp_done
+	nop
+	lms	r0,[m_ybot]
+	miwt	r1,marioVis_rows_100-1
+	sub	r1
+	bne	.svp_done
+	nop
+.svp_is_std
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.svp_done
+	nop
+	ENDC
+	IFNE	FULL_RES_256X224
+	lms	r0,[m_fullres]
+	lob
+	beq	.svp_done
+	nop
+	lms	r0,[m_vanishx]
+	miwt	r1,fullNum_col*4
+	sub	r1
+	bne	.svp_done
+	nop
+	lms	r0,[m_vanishy]
+	miwt	r1,fullNum_row*4
+	sub	r1
+	bne	.svp_done
+	nop
+	lms	r0,[m_xright]
+	miwt	r1,fullNum_col*8-1
+	sub	r1
+	bne	.svp_done
+	nop
+	lms	r0,[m_ybot]
+	miwt	r1,fullNum_row*8-1
+	sub	r1
+	bne	.svp_done
+	nop
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	beq	.svp_done
+	nop
+	ENDC
+	IFNE	HIRES_512X384
+	lms	r0,[m_hires]
+	lob
+	bne	.svp_done		; Mode 5 uses outprojploop_h5
+	nop
+	ENDC
+	lms	r0,[m_vanishx]
+	IFNE	HALF_RES_WIDE
+	miwt	r1,hrNum_col*4
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	miwt	r1,m3Num_col*4
+	ELSEIF
+	miwt	r1,gameNum_col*4
+	ENDC
+	ENDC
+	sub	r1
+	bne	.svp_done
+	nop
+	lms	r0,[m_vanishy]
+	IFNE	HALF_RES_30FPS
+	IFNE	HALF_RES_WIDE
+	miwt	r1,marioVis_rows/2
+	ELSEIF
+	miwt	r1,marioNum_row*4
+	ENDC
+	ELSEIF
+	miwt	r1,gameNum_row*4
+	ENDC
+	sub	r1
+	bne	.svp_done
+	nop
+	lms	r0,[m_xright]
+	IFNE	HALF_RES_WIDE
+	miwt	r1,hrNum_col*8-1
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	miwt	r1,m3Num_col*8-1
+	ELSEIF
+	miwt	r1,gameNum_col*8-1
+	ENDC
+	ENDC
+	sub	r1
+	bne	.svp_done
+	nop
+	lms	r0,[m_ybot]
+	IFNE	HALF_RES_30FPS
+	miwt	r1,marioVis_rows-1
+	ELSEIF
+	miwt	r1,gameNum_row*8-1
+	ENDC
+	sub	r1
+	bne	.svp_done
+	nop
+	ENDC
+	ENDC
+	sub	r0
+	sms	[m_std_vp],r0
+	; Precompute world light vector (m_lightx..z) & 8-bit packed world matrix (m_wmat1211..0033)
+	; ONCE per frame so all static (0,0,0) objects skip initlight + 8-bit matrix packing!
+	miwt	r2,m_wmat11
+	miwt	r3,m_lightx
+	mcall	mcalc_light_sub
+	nop
+	miwt	r2,m_wmat11+1
+	miwt	r3,m_wmat1211
+	mcall	mpack_mat8
+	nop
+.svp_done
 	lms	r0,[m_clrhalf2_done]
 	lob
 	beq	.chk_clr
@@ -147,6 +385,8 @@ mshowview
 	nop
 .npart
 
+	ibt	r0,#1
+	sms	[m_std_vp],r0		; ensure calls outside mdo_3d_display use custom viewport
 
 	mrpix
 
@@ -324,51 +564,34 @@ mdraw_check_frustum
 	add	rwork			; r7 = rrad * 2
 
 	from	rzspare
-	to	r8
-	asr				; r8 = m_bigz >> 1
+	asr				; r0 = m_bigz >> 1
+	with	r7
+	add	r0			; r7 = rrad*2 + (m_bigz >> 1)
 
-	lms	r2,[m_bigx]
-	mtest	r2
-	bmi	.xmi			; if (x >= 0)
-	nop
-
-	from	r2
-	sub	r7
-	sub	r8
-	bpl	.rejectobj
-	nop
-	bra	.checky
-	nop
-
-.xmi
-	from	r7
-	not
-	inc	r0
-	sub	r2
-	sub	r8
-	bpl	.rejectobj
-	nop
-
-.checky
 	lms	r2,[m_bigy]
-	mtest	r2
-	bmi	.ymi			; if (y >= 0)
-	nop
-
-	from	r2
+	mabs	r0,r2
 	sub	r7
-	sub	r8
 	bpl	.rejectobj
 	nop
-	bra	.okobj
-	nop
 
-.ymi
-	from	r7
-	not
-	inc	r0
-	sub	r2
-	sub	r8
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_widescreen]
+	lob
+	beq	.mcf_x43
+	nop
+	mtest	rzspare
+	bmi	.mcf_x43
+	nop
+	from	rzspare
+	asr
+	asr				; r0 = m_bigz >> 2 (0.25*Z)
+	with	r7
+	add	r0			; r7 = rrad*2 + 0.75*Z (covers 16:9 0.583*Z FOV!)
+.mcf_x43
+	ENDC
+	lms	r2,[m_bigx]
+	mabs	r0,r2
+	sub	r7
 	bpl	.rejectobj
 	nop
 	bra	.okobj
@@ -427,7 +650,7 @@ mdraw_gotcptr
 	move	r0,rzspare
 	miwt	rwork,1000
 	cmp	rwork
-	mlbcs	mdraw_check_lods
+	mlbge	mdraw_check_lods
 	ENDC	;NOLODS
 mdraw_gotshapehd
 
@@ -454,7 +677,6 @@ mdraw_gotshapehd
 	sms	[m_depthoffset],r0	; depth cued z offset
 	inc	rlistptr
 
-	sub	r0
 	ldb	[rlistptr]
 	swap
 	sms	[m_sprxscroll],r0
@@ -538,11 +760,11 @@ mdraw_check_lods
 	move	r0,rzspare
 	miwt	rwork,3000
 	cmp	rwork
-	bcs	.simplest
+	bge	.simplest
 	nop
 	miwt	rwork,2000
 	cmp	rwork
-	bcs	.middle
+	bge	.middle
 	nop
 	bra	.large
 	nop
@@ -813,26 +1035,142 @@ boostheight =	boostmeterheight ; Boost meter height
 
 mboostmeter
 	mpush	r11
+	IFNE	HIRES_512X384
+	lms	r0,[m_hires]
+	lob
+	beq	.mb_noh5_g
+	nop
+	lms	r0,[m_hires_pass]
+	lob
+	bne	.mb_h5_go		; Pass B (Right half) draws boost bar!
+	nop
+	mpop	pc
+	nop
+.mb_h5_go
+	miwt	r1,152			; X_512 = 408..488 (aligned under OAM bombs X_256=204..244)
+	move	r2,#boosty
+	miwt	r3,80
+	move	r4,#boostheight
+	move	r0,#$d
+	mcall	mdrawbox
+	nop
+	move	r3,[m_boostanim]
+	with	r3
+	lob
+	move	r0,#36
+	cmp	r3
+	bge	.mb_h5_ok
+	nop
+	move	r3,r0
+.mb_h5_ok
+	with	r3
+	add	r3			; 2x horizontal fill width (0..72)
+	miwt	r1,156
+	move	r2,#boosty+2
+	move	r4,#boostheight-4
+	IFNE	shieldboostcolorbox
+	move	r0,#7
+	ELSEIF
+	move	r0,#6
+	ENDC
+	mcall	mdrawsolidbox
+	nop
+	mpop	pc
+	nop
+.mb_noh5_g
+	ENDC
 
 
 	move	r1,#boostx
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_halfres]
+	lob
+	beq	.mb_u_chkfr_o
+	nop
+	lms	r0,[m_hrwide]
+	lob
+	beq	.mb_u_96_o
+	nop
+	miwt	r1,204
+	move	r2,#92
+	bra	.mb_u_hr_o
+	nop
+.mb_u_96_o
+	move	r2,#88
+.mb_u_hr_o
+	move	r3,#40
+	move	r4,#4
+	bra	.mb_box
+	nop
+.mb_u_chkfr_o
+	lms	r0,[m_fullres]
+	lob
+	beq	.mb_u_192_o
+	nop
+	miwt	r1,204
+	miwt	r2,206
+	move	r3,#40
+	move	r4,#8
+	bra	.mb_box
+	nop
+.mb_u_192_o
 	move	r2,#boosty
 	move	r3,#40
 	move	r4,#boostheight
+.mb_box
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.mb_192_o
+	nop
+	IFNE	HALF_RES_WIDE
+	miwt	r1,204
+	move	r2,#92
+	ELSEIF
+	move	r2,#88
+	ENDC
+	move	r3,#40
+	move	r4,#4
+	bra	.mb_box
+	nop
+.mb_192_o
+	move	r2,#boosty
+	move	r3,#40
+	move	r4,#boostheight
+.mb_box
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	lms	r0,[m_fullres]
+	lob
+	beq	.mb_192_o
+	nop
+	miwt	r1,204
+	miwt	r2,206
+	move	r3,#40
+	move	r4,#8
+	bra	.mb_box
+	nop
+.mb_192_o
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	beq	.mb_m3_192o
+	nop
+	miwt	r1,204
+.mb_m3_192o
+	ENDC
+	move	r2,#boosty
+	move	r3,#40
+	move	r4,#boostheight
+.mb_box
+	ENDC
+	ENDC
 
 	move	r0,#$d
 	mcall	mdrawbox
 	nop
-
-;	move	r1,#boostx+1
-;	move	r2,#boosty+1
-;	move	r3,#38
-;	move	r4,#boostheight-2
-
-;	move	r0,#10
-;	mcall	mdrawsolidbox
-;	nop
-
 
 	move	r3,[m_boostanim]
 	with	r3
@@ -845,8 +1183,80 @@ mboostmeter
 .iiyo
 
 	move	r1,#boostx+2
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_halfres]
+	lob
+	beq	.mb_u_chkfr_i
+	nop
+	lms	r0,[m_hrwide]
+	lob
+	beq	.mb_u_96_i
+	nop
+	miwt	r1,206
+	move	r2,#93
+	bra	.mb_u_hr_i
+	nop
+.mb_u_96_i
+	move	r2,#89
+.mb_u_hr_i
+	move	r4,#2
+	bra	.mb_solid
+	nop
+.mb_u_chkfr_i
+	lms	r0,[m_fullres]
+	lob
+	beq	.mb_u_192_i
+	nop
+	miwt	r1,206
+	miwt	r2,208
+	move	r4,#4
+	bra	.mb_solid
+	nop
+.mb_u_192_i
 	move	r2,#boosty+2
 	move	r4,#boostheight-4
+.mb_solid
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.mb_192_i
+	nop
+	IFNE	HALF_RES_WIDE
+	miwt	r1,206
+	move	r2,#93
+	ELSEIF
+	move	r2,#89
+	ENDC
+	move	r4,#2
+	bra	.mb_solid
+	nop
+.mb_192_i
+	ENDC
+	IFNE	FULL_RES_256X224
+	lms	r0,[m_fullres]
+	lob
+	beq	.mb_192_i
+	nop
+	miwt	r1,206
+	miwt	r2,208
+	move	r4,#4
+	bra	.mb_solid
+	nop
+.mb_192_i
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	beq	.mb_m3_192i
+	nop
+	miwt	r1,206
+.mb_m3_192i
+	ENDC
+	move	r2,#boosty+2
+	move	r4,#boostheight-4
+.mb_solid
+	ENDC
 
 	IFNE shieldboostcolorbox
 	move	r0,#7
@@ -920,24 +1330,150 @@ damageheight =	shieldmeterheight ; Shield meter (Damage meter) height
 
 mdamagemeter
 	mpush	r11
+	IFNE	HIRES_512X384
+	lms	r0,[m_hires]
+	lob
+	beq	.md_noh5_g
+	nop
+	lms	r0,[m_hires_pass]
+	lob
+	beq	.md_h5_go		; Pass A (Left half) draws shield bar!
+	nop
+	mpop	pc
+	nop
+.md_h5_go
+	ibt	r1,#24			; X_512 = 24..104 (aligned under OAM SHIELD X_256=12..52)
+	move	r2,#damagey
+	miwt	r3,80
+	move	r4,#damageheight
+	move	r0,#$d
+	mcall	mdrawbox
+	nop
+	move	r3,[m_damage]
+	with	r3
+	lob
+	move	r0,#36
+	cmp	r3
+	bge	.md_h5_ok
+	nop
+	move	r3,r0
+.md_h5_ok
+	with	r3
+	add	r3			; 2x horizontal fill width (0..72)
+	ibt	r1,#28
+	move	r2,#damagey+2
+	move	r4,#damageheight-4
+	IFNE	shieldboostcolorbox
+	move	r0,#4
+	ELSEIF
+	move	r0,[m_shieldup]
+	lob
+	beq	.md_h5_nw
+	nop
+	move	r0,#7
+	bra	.md_h5_pc
+	nop
+.md_h5_nw
+	move	r0,#2
+.md_h5_pc
+	ENDC
+	mcall	mdrawsolidbox
+	nop
+	mpop	pc
+	nop
+.md_noh5_g
+	ENDC
 
 	move	r1,#damagex
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_halfres]
+	lob
+	beq	.md_u_chkfr_o
+	nop
+	lms	r0,[m_hrwide]
+	lob
+	beq	.md_u_96_o
+	nop
+	ibt	r1,#12
+	move	r2,#92
+	bra	.md_u_hr_o
+	nop
+.md_u_96_o
+	move	r2,#88
+.md_u_hr_o
+	move	r3,#40
+	move	r4,#4
+	bra	.md_box
+	nop
+.md_u_chkfr_o
+	lms	r0,[m_fullres]
+	lob
+	beq	.md_u_192_o
+	nop
+	ibt	r1,#12
+	miwt	r2,206
+	move	r3,#40
+	move	r4,#8
+	bra	.md_box
+	nop
+.md_u_192_o
 	move	r2,#damagey
 	move	r3,#40
 	move	r4,#damageheight
+.md_box
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.md_192_o
+	nop
+	IFNE	HALF_RES_WIDE
+	ibt	r1,#12
+	move	r2,#92
+	ELSEIF
+	move	r2,#88
+	ENDC
+	move	r3,#40
+	move	r4,#4
+	bra	.md_box
+	nop
+.md_192_o
+	move	r2,#damagey
+	move	r3,#40
+	move	r4,#damageheight
+.md_box
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	lms	r0,[m_fullres]
+	lob
+	beq	.md_192_o
+	nop
+	ibt	r1,#12
+	miwt	r2,206
+	move	r3,#40
+	move	r4,#8
+	bra	.md_box
+	nop
+.md_192_o
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	beq	.md_m3_192o
+	nop
+	ibt	r1,#12
+.md_m3_192o
+	ENDC
+	move	r2,#damagey
+	move	r3,#40
+	move	r4,#damageheight
+.md_box
+	ENDC
+	ENDC
 
 	move	r0,#$d
 	mcall	mdrawbox
 	nop
-
-;	move	r1,#damagex+1
-;	move	r2,#damagey+1
-;	move	r3,#38
-;	move	r4,#damageheight-2
-
-;	move	r0,#1
-;	mcall	mdrawsolidbox
-;	nop
 
 	move	r3,[m_damage]
 	with	r3
@@ -950,8 +1486,80 @@ mdamagemeter
 .iiyo
 
 	move	r1,#damagex+2
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_halfres]
+	lob
+	beq	.md_u_chkfr_i
+	nop
+	lms	r0,[m_hrwide]
+	lob
+	beq	.md_u_96_i
+	nop
+	ibt	r1,#14
+	move	r2,#93
+	bra	.md_u_hr_i
+	nop
+.md_u_96_i
+	move	r2,#89
+.md_u_hr_i
+	move	r4,#2
+	bra	.md_solid
+	nop
+.md_u_chkfr_i
+	lms	r0,[m_fullres]
+	lob
+	beq	.md_u_192_i
+	nop
+	ibt	r1,#14
+	miwt	r2,208
+	move	r4,#4
+	bra	.md_solid
+	nop
+.md_u_192_i
 	move	r2,#damagey+2
 	move	r4,#damageheight-4
+.md_solid
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.md_192_i
+	nop
+	IFNE	HALF_RES_WIDE
+	ibt	r1,#14
+	move	r2,#93
+	ELSEIF
+	move	r2,#89
+	ENDC
+	move	r4,#2
+	bra	.md_solid
+	nop
+.md_192_i
+	ENDC
+	IFNE	FULL_RES_256X224
+	lms	r0,[m_fullres]
+	lob
+	beq	.md_192_i
+	nop
+	ibt	r1,#14
+	miwt	r2,208
+	move	r4,#4
+	bra	.md_solid
+	nop
+.md_192_i
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	beq	.md_m3_192i
+	nop
+	ibt	r1,#14
+.md_m3_192i
+	ENDC
+	move	r2,#damagey+2
+	move	r4,#damageheight-4
+.md_solid
+	ENDC
 
 	IFNE	shieldboostcolorbox
 	move	r0,#4
@@ -1047,8 +1655,7 @@ mdrawbossHP
 	move	r0,[m_bossmaxHP]
 	to	r3
 	lob
-	beq	.nodraw
-	nop
+	mlbeq	.nodraw
 	bpl	.nodiv2
 	nop
 	with	r3
@@ -1060,13 +1667,107 @@ mdrawbossHP
 	inc	r3
 	inc	r3
 
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_halfres]
+	lob
+	beq	.mbhp_u_chkfr
+	nop
+	move	r4,#3
+	lms	r0,[m_hrwide]
+	lob
+	beq	.mbhp_u_96
+	nop
+	move	r2,#3
+	miwt	r0,246
+	to	r1
+	sub	r3
+	bra	.mbhp_x_done
+	nop
+.mbhp_u_96
+	move	r2,#1
+	bra	.mbhp_x
+	nop
+.mbhp_u_chkfr
 	move	r4,#6
-
+	lms	r0,[m_fullres]
+	lob
+	beq	.mbhp_u_192
+	nop
+	miwt	r0,246
+	to	r1
+	sub	r3
+	ibt	r2,#10
+	bra	.mbhp_x_done
+	nop
+.mbhp_u_192
+	move	r2,#2
+.mbhp_x
+	move	r0,#gameNum_col*8-2
+	to	r1
+	sub	r3
+.mbhp_x_done
+	ELSEIF
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.mbhp_192_o
+	nop
+	move	r4,#3
+	IFNE	HALF_RES_WIDE
+	move	r2,#3
+	miwt	r0,246
+	to	r1
+	sub	r3
+	bra	.mbhp_x_done
+	nop
+	ELSEIF
+	move	r2,#1
+	bra	.mbhp_x
+	nop
+	ENDC
+.mbhp_192_o
+	move	r4,#6
+	move	r2,#2
+.mbhp_x
 	move	r0,#gameNum_col*8-2
 	to	r1	;set as X position
 	sub	r3
-
-	move	r2,#2 ;Y
+.mbhp_x_done
+	ELSEIF
+	move	r4,#6
+	IFNE	FULL_RES_256X224
+	lms	r0,[m_fullres]
+	lob
+	beq	.mbhp_192_o
+	nop
+	miwt	r0,246
+	to	r1
+	sub	r3
+	ibt	r2,#10
+	bra	.mbhp_x
+	nop
+.mbhp_192_o
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	beq	.mbhp_m3_192o
+	nop
+	miwt	r0,246
+	to	r1
+	sub	r3
+	move	r2,#2
+	bra	.mbhp_x
+	nop
+.mbhp_m3_192o
+	ENDC
+	move	r0,#gameNum_col*8-2
+	to	r1	;set as X position
+	sub	r3
+	move	r2,#2
+.mbhp_x
+	ENDC
+	ENDC
 
 	move	r5,r1
 	move	r6,r2		; store x,y
@@ -1081,7 +1782,14 @@ mdrawbossHP
 	inc	r1
 	inc	r1
 	inc	r2
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	bne	.mbhp_i_hr
+	nop
+	ENDC
 	inc	r2
+.mbhp_i_hr
 
 	move	r0,[m_bossHP]
 	to	r3
@@ -1093,7 +1801,18 @@ mdrawbossHP
 	with	r3
 	lsr	r3
 .nodiv2_2
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.mbhp_192_i
+	nop
+	move	r4,#1
+	bra	.mbhp_solid
+	nop
+.mbhp_192_i
+	ENDC
 	move	r4,#2
+.mbhp_solid
 	move	r0,#2
 	mcall	mdrawsolidbox
 	nop
@@ -1117,6 +1836,16 @@ mdrawsolidbox
 ;	mcache
 ;	colour		; set the colour
 
+	IFNE	MODE3_256X224_8BPP
+	lms	r12,[m_mode3]
+	with	r12
+	lob
+	beq	.msb_m3_ok
+	nop
+	ibt	r12,#$70
+	or	r12
+.msb_m3_ok
+	ENDC
 	moves	r3,r3
 	beq	.nobox
 ;	nop
@@ -1151,6 +1880,16 @@ mdrawsolidbox
 ; r3,r4 = width,height
 ; r3-r10/r14 unchanged
 mdrawbox
+	IFNE	MODE3_256X224_8BPP
+	lms	r12,[m_mode3]
+	with	r12
+	lob
+	beq	.mdb_m3_ok
+	nop
+	ibt	r12,#$70
+	or	r12
+.mdb_m3_ok
+	ENDC
 	mcache
 	colour		; set the colour
 
@@ -1195,6 +1934,16 @@ mdrawbox
 ; r3-r10/r14 unchanged
 mdrawhorzline
 ;	colour
+	IFNE	MODE3_256X224_8BPP
+	lms	r12,[m_mode3]
+	with	r12
+	lob
+	beq	.mhl_m3_ok
+	nop
+	ibt	r12,#$70
+	or	r12
+.mhl_m3_ok
+	ENDC
 	mcache
 	moves	r12,r3
 	beq	.noloop
@@ -1242,8 +1991,69 @@ mclrpepperscreen
 	nop
 
 mclrbitmaps	; clear the second half of the bitmap
+	IFEQ	SRAM_DB
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.mcb_nohr
+	nop
+	lms	r0,[m_clrbitmaps]
+	lob
+	beq	.mcb_hr_done
+	nop
+	IFNE	HALF_RES_WIDE
+	miwt	r1,bitmap1+(16*mario_col_stride)
+	ibt	r2,#hrNum_col-16
+	miwt	r3,(16-marioNum_row)*32
+	ELSEIF
+	miwt	r1,bitmap1+(14*mario_col_stride)
+	ibt	r2,#gameNum_col-14
+	miwt	r3,128
+	ENDC
+	mcache
+.mcb_hr_lp
+	sub	r0
+	ibt	r12,#marioNum_row
+	move	r13,r15
+	REPT	15
+	stw	[r1]
+	inc	r1
+	inc	r1
+	ENDR
+	stw	[r1]
+	inc	r1
+	loop
+	inc	r1
+	with	r1
+	add	r3
+	dec	r2
+	bne	.mcb_hr_lp
+	nop
+.mcb_hr_done
+	jmp	r11
+	nop
+.mcb_nohr
+	ENDC
+	ENDC
+	IFNE	FULL_RES_256X224
+	lms	r0,[m_fullres]
+	lob
+	beq	.mcb_nofr
+	nop
+	jmp	r11
+	nop
+.mcb_nofr
+	ENDC
+	IFNE	SRAM_DB
+	lms	r1,[m_drawmap]
+	miwt	r0,gametranlen1
+	with	r1
+	add	r0
+	sub	r0
+	ELSEIF
 	sub	r0
 	miwt	r1,bitmap1+gametranlen1
+	ENDC
 	miwt	r12,gametranlen2/32
 	mcache
 	move	r13,r15
@@ -1261,13 +2071,59 @@ mclrbitmaps	; clear the second half of the bitmap
 	nop
 
 
+	IFEQ	SRAM_DB
 mclrbitmaps2	; clear the first half of the bitmap, called from trans
 	lms	r0,[m_clrbitmaps]
 	lob
-	beq	.noclr
+	bne	.mcb2_go
 	nop
-	sub	r0
+	stop
+	nop
+.mcb2_go
+	IFEQ	SRAM_DB
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.mcb2_nohr
+	nop
 	miwt	r1,bitmap1
+	IFNE	HALF_RES_WIDE
+	ibt	r2,#16
+	miwt	r3,(16-marioNum_row)*32
+	ELSEIF
+	ibt	r2,#14
+	miwt	r3,128
+	ENDC
+	mcache
+.mcb2_hr_lp
+	sub	r0
+	ibt	r12,#marioNum_row
+	move	r13,r15
+	REPT	15
+	stw	[r1]
+	inc	r1
+	inc	r1
+	ENDR
+	stw	[r1]
+	inc	r1
+	loop
+	inc	r1
+	with	r1
+	add	r3
+	dec	r2
+	bne	.mcb2_hr_lp
+	nop
+	stop
+	nop
+.mcb2_nohr
+	ENDC
+	ENDC
+	sub	r0
+	IFNE	SRAM_DB
+	lms	r1,[m_drawmap]
+	ELSEIF
+	miwt	r1,bitmap1
+	ENDC
 	miwt	r12,gametranlen1/32
 	mcache
 	move	r13,r15
@@ -1288,10 +2144,78 @@ mclrbitmaps2	; clear the first half of the bitmap, called from trans
 mclrbitmaps3	; clear the second half of the bitmap
 	lms	r0,[m_clrbitmaps]
 	lob
-	beq	.noclr
+	bne	.mcb3_go
 	nop
+	stop
+	nop
+.mcb3_go
+	IFEQ	SRAM_DB
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.mcb3_nohr
+	nop
+	IFNE	HALF_RES_WIDE
+	miwt	r1,bitmap1+(16*mario_col_stride)
+	ibt	r2,#hrNum_col-16
+	miwt	r3,(16-marioNum_row)*32
+	ELSEIF
+	miwt	r1,bitmap1+(14*mario_col_stride)
+	ibt	r2,#gameNum_col-14
+	miwt	r3,128
+	ENDC
+	mcache
+.mcb3_hr_lp
+	sub	r0
+	ibt	r12,#marioNum_row
+	move	r13,r15
+	REPT	15
+	stw	[r1]
+	inc	r1
+	inc	r1
+	ENDR
+	stw	[r1]
+	inc	r1
+	loop
+	inc	r1
+	with	r1
+	add	r3
+	dec	r2
+	bne	.mcb3_hr_lp
+	nop
+	stop
+	nop
+.mcb3_nohr
+	ENDC
+	ENDC
+	IFNE	FULL_RES_256X224
+	lms	r0,[m_fullres]
+	lob
+	bne	.noclr
+	nop
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	bne	.noclr
+	nop
+	ENDC
+	IFNE	HIRES_512X384
+	lms	r0,[m_hires]
+	lob
+	bne	.noclr
+	nop
+	ENDC
+	IFNE	SRAM_DB
+	lms	r1,[m_drawmap]
+	miwt	r0,gametranlen1
+	with	r1
+	add	r0
+	sub	r0
+	ELSEIF
 	sub	r0
 	miwt	r1,bitmap1+gametranlen1
+	ENDC
 	miwt	r12,gametranlen2/32
 	bra	.clr3_cache
 	nop
@@ -1327,11 +2251,7 @@ mclrbitmaps3	; clear the second half of the bitmap
 .noclr
 	stop
 	nop
-
-
-
-
-
+	ENDC
 
 basetunnely	=	60
 zmax		=	4000

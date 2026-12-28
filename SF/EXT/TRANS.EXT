@@ -11,5 +11,12 @@
 	global	mwipefill_circle
 
 	global	find_window_pri_l
+	IFNE	SINGLE_VBLANK_DMA
+	global	do_circle_explosion_l,do_window_wipe_l
+	global	calcbg2voffsets_l,do_hpositions_l,dmahpos_l,transswap_l
+	ENDC
+	IFNE	UNIFIED_BUILD
+	global	dmabg2voffsets_l
+	ENDC
 
 

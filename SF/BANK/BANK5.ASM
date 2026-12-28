@@ -68,6 +68,9 @@ real_istrats =	0
 
 	bank	39
 	incfile	maps\maplist3.asm
+	IFNE	HIRES_512X384
+	incfile	DATA\BG5\BG5B39.ASM
+	ENDC
 	bankend	39
 
 

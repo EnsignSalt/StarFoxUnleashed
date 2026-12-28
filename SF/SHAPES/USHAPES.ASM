@@ -266,18 +266,91 @@ line_f1
 
 
 ;--Shape file ----- elaser2.asm ----
+	IFNE	UNIFIED_BUILD
+; Unified build: vanilla 6-face bolts are the default (Welaser2/elaser2a/elaser2),
+; and low-poly 4-vertex darts (*_fast) are swapped at render time when opt_fastlaser=1 (Half-Res modes).
 	ifne	DO_HDR
+
+Welaser2_fast
+	shapehdr	elaser2f_P,0,elaser2f_F,0,0,0,0,2,0,8,5,30,99,white_c,0,0,0,0,<elaser2_fast>
+elaser2a_fast
+	shapehdr	elaser2f_P,0,elaser2f_F,0,0,0,0,2,0,2,2,30,99,Ebullet_c,0,0,0,0,<elaser2_fast>
+elaser2_fast
+	shapehdr	elaser2f_P,0,elaser2f_F,0,0,0,0,2,0,8,5,30,99,bullet_c,0,0,elaser2_fast_s2,elaser2_fast_s2,<elaser2_fast>
+elaser2_fast_s2
+	shapehdr	elaser2f_Ps2,0,elaser2f_Fs2,0,0,0,0,2,0,6,2,70,99,bullet_c,0,0,0,0,<elaser2_fast>
 
 Welaser2
 	shapehdr	elaser2_P,0,elaser2_F,0,0,0,0,2,0,8,5,30,99,white_c,0,0,0,0,<elaser2>
 elaser2a
 	shapehdr	elaser2_P,0,elaser2_F,0,0,0,0,2,0,2,2,30,99,Ebullet_c,0,0,0,0,<elaser2>
-
 elaser2
 	shapehdr	elaser2_P,0,elaser2_F,0,0,0,0,2,0,8,5,30,99,bullet_c,0,0,0,0,<elaser2>
-elaser2_s2
-	shapehdr	elaser2_Ps2,0,elaser2_Fs2,0,0,0,0,2,0,6,2,70,99,bullet_c,0,0,0,0,<elaser2>
 	elseif
+
+mlaser_fast	macro	; nose, tail, width, height (closed 4-vertex triangular dart)
+	pointsb	4
+	pb	0,0,\2	;0 rear tip
+	pb	-\3,\4,\1	;1 front-left-bottom
+	pb	\3,\4,\1	;2 front-right-bottom
+	pb	0,-\4,\1	;3 front-top
+	endpoints
+	endm
+
+elaser2f_P
+	datahdr
+	frames	9
+	jumptab	.fa0a
+	jumptab	.fa1a
+	jumptab	.fa2a
+	jumptab	.fa3a
+	jumptab	.fa4a
+	jumptab	.fa5a
+	jumptab	.fa6a
+	jumptab	.fa7a
+	jumptab	.fa8a
+
+.fa0a	mlaser_fast	0,0,1,1
+.fa1a	mlaser_fast	0,-20,2,2
+.fa2a	mlaser_fast	0,-40,3,2
+.fa3a	mlaser_fast	0,-60,4,3
+.fa4a	mlaser_fast	-8,-65,4,3
+.fa5a	mlaser_fast	0,-60,4,3
+.fa6a	mlaser_fast	0,-40,4,3
+.fa7a	mlaser_fast	0,-20,3,2
+.fa8a	mlaser_fast	0,-20,2,2
+
+elaser2f_ps2
+	Pointsb	4
+	pb	0,0,-70		;0
+	pb	-5,-4,-15	;1
+	pb	0,0,0		;2
+	pb	5,4,-15		;3
+	EndPoints
+
+elaser2f_F
+	vizis	4
+	viz	1,2,3,0,0,127
+	viz	0,2,1,0,127,-7
+	viz	0,1,3,-110,-63,-4
+	viz	0,3,2,110,-63,-4
+	Faces
+	Face3	0,0,0,0,127,1,2,3
+	Face3	0,1,0,127,-7,0,2,1
+	Face3	0,2,-110,-63,-4,0,1,3
+	Face3	0,3,110,-63,-4,0,3,2
+	Fend
+	EndShape
+
+elaser2f_Fs2
+	vizis	2
+	viz	2,1,0,0,0,127
+	viz	0,1,2,0,0,-127
+	Faces
+	Face4	0,0,0,127,0,2,1,0,3
+	Face4	0,1,0,-127,0,0,1,2,3
+	Fend
+	EndShape
 
 mlaser	macro	length of nose, middle, length of tail (70/49/-99)
 	pointsb	6
@@ -289,7 +362,6 @@ mlaser	macro	length of nose, middle, length of tail (70/49/-99)
 	pb	0,2,\2	;5
 	endpoints
 	endm
-	
 
 elaser2_P
 	datahdr
@@ -308,8 +380,7 @@ elaser2_P
 .a1a	mlaser	0,-10,-20,2
 .a2a	mlaser	0,-10,-40,3
 .a3a	mlaser	0,-10,-60,4
-.a4a	mlaser	0,-10,-80,4	; frame 4 = normal laser
-
+.a4a	mlaser	0,-10,-80,4
 .a5a	mlaser	0,0,-60,4
 .a6a	mlaser	0,0,-40,4
 .a7a	mlaser	0,0,-20,3
@@ -317,12 +388,12 @@ elaser2_P
 
 elaser2_ps2
 	Pointsb	4
-	pb	0,0,-99	;0
-	pb	-8,0,49	;1
-	pb	0,0,70	;2
-	pb	8,0,49	;3
-
+	pb	0,0,-99		;0
+	pb	-8,0,49		;1
+	pb	0,0,70		;2
+	pb	8,0,49		;3
 	EndPoints
+
 elaser2_F
 	vizis	6
 	viz	2,1,0,0,0,127
@@ -330,17 +401,86 @@ elaser2_F
 	viz	2,4,0,0,0,-127
 	viz	4,2,0,0,0,127
 	viz	1,4,3,0,0,-127
-	viz	3,4,1,0,0,127
+	viz	3,4,1,0,0,-127
 	Faces
 	Face4	0,0,0,127,0,2,1,0,3
 	Face4	0,1,0,-127,0,0,1,2,3
-
 	Face4	0,2,0,-127,0,2,4,0,5
-	Face4	0,3,0,-127,0,5,0,4,2
-
+	Face4	0,3,0,127,0,5,0,4,2
 	Face4	0,4,0,-127,0,1,4,3,5
 	Face4	0,5,0,-127,0,5,3,4,1
+	Fend
+	EndShape
 
+	endc
+	ELSEIF
+	IFNE	fastlaserbolt
+	ifne	DO_HDR
+
+Welaser2
+	shapehdr	elaser2_P,0,elaser2_F,0,0,0,0,2,0,8,5,30,99,white_c,0,0,0,0,<elaser2>
+elaser2a
+	shapehdr	elaser2_P,0,elaser2_F,0,0,0,0,2,0,2,2,30,99,Ebullet_c,0,0,0,0,<elaser2>
+
+elaser2
+	shapehdr	elaser2_P,0,elaser2_F,0,0,0,0,2,0,8,5,30,99,bullet_c,0,0,elaser2_s2,elaser2_s2,<elaser2>
+elaser2_s2
+	shapehdr	elaser2_Ps2,0,elaser2_Fs2,0,0,0,0,2,0,6,2,70,99,bullet_c,0,0,0,0,<elaser2>
+	elseif
+
+mlaser	macro	; nose, tail, width, height (closed 4-vertex triangular dart)
+	pointsb	4
+	pb	0,0,\2	;0 rear tip
+	pb	-\3,\4,\1	;1 front-left-bottom
+	pb	\3,\4,\1	;2 front-right-bottom
+	pb	0,-\4,\1	;3 front-top
+	endpoints
+	endm
+
+
+elaser2_P
+	datahdr
+	frames	9
+	jumptab	.a0a
+	jumptab	.a1a
+	jumptab	.a2a
+	jumptab	.a3a
+	jumptab	.a4a
+	jumptab	.a5a
+	jumptab	.a6a
+	jumptab	.a7a
+	jumptab	.a8a
+
+.a0a	mlaser	0,0,1,1
+.a1a	mlaser	0,-20,2,2
+.a2a	mlaser	0,-40,3,2
+.a3a	mlaser	0,-60,4,3
+.a4a	mlaser	-8,-65,4,3	; frame 4 = normal laser (solid dart, clears Z=256 near clip)
+
+.a5a	mlaser	0,-60,4,3
+.a6a	mlaser	0,-40,4,3
+.a7a	mlaser	0,-20,3,2
+.a8a	mlaser	0,-20,2,2
+
+elaser2_ps2
+	Pointsb	4
+	pb	0,0,-70		;0
+	pb	-5,-4,-15	;1
+	pb	0,0,0		;2
+	pb	5,4,-15		;3
+
+	EndPoints
+elaser2_F
+	vizis	4
+	viz	1,2,3,0,0,127		; front cap (+Z)
+	viz	0,2,1,0,127,-7		; bottom
+	viz	0,1,3,-110,-63,-4	; left-top
+	viz	0,3,2,110,-63,-4	; right-top
+	Faces
+	Face3	0,0,0,0,127,1,2,3
+	Face3	0,1,0,127,-7,0,2,1
+	Face3	0,2,-110,-63,-4,0,1,3
+	Face3	0,3,110,-63,-4,0,3,2
 
 	Fend
 	EndShape
@@ -358,6 +498,87 @@ elaser2_Fs2
 	EndShape
 
 	endc
+	ELSEIF
+	ifne	DO_HDR
+
+Welaser2
+	shapehdr	elaser2_P,0,elaser2_F,0,0,0,0,2,0,8,5,30,99,white_c,0,0,0,0,<elaser2>
+elaser2a
+	shapehdr	elaser2_P,0,elaser2_F,0,0,0,0,2,0,2,2,30,99,Ebullet_c,0,0,0,0,<elaser2>
+
+elaser2
+	shapehdr	elaser2_P,0,elaser2_F,0,0,0,0,2,0,8,5,30,99,bullet_c,0,0,0,0,<elaser2>
+	elseif
+
+mlaser	macro	length of nose, middle, length of tail (70/49/-99)
+	pointsb	6
+	pb	0,0,\3	;0
+	pb	-\4,0,\2	;1
+	pb	0,0,\1	;2
+	pb	\4,0,\2	;3
+	pb	0,-2,\2	;4
+	pb	0,2,\2	;5
+	endpoints
+	endm
+
+
+elaser2_P
+	datahdr
+	frames	9
+	jumptab	.a0a
+	jumptab	.a1a
+	jumptab	.a2a
+	jumptab	.a3a
+	jumptab	.a4a
+	jumptab	.a5a
+	jumptab	.a6a
+	jumptab	.a7a
+	jumptab	.a8a
+
+.a0a	mlaser	0,-10,0,1
+.a1a	mlaser	0,-10,-20,2
+.a2a	mlaser	0,-10,-40,3
+.a3a	mlaser	0,-10,-60,4
+.a4a	mlaser	0,-10,-80,4
+
+.a5a	mlaser	0,0,-60,4
+.a6a	mlaser	0,0,-40,4
+.a7a	mlaser	0,0,-20,3
+.a8a	mlaser	0,0,-20,2
+
+elaser2_ps2
+	Pointsb	4
+	pb	0,0,-99		;0
+	pb	-8,0,49		;1
+	pb	0,0,70		;2
+	pb	8,0,49		;3
+
+	EndPoints
+elaser2_F
+	vizis	6
+	viz	2,1,0,0,0,127
+	viz	0,1,2,0,0,-127
+	viz	2,4,0,0,0,-127
+	viz	4,2,0,0,0,127
+	viz	1,4,3,0,0,-127
+	viz	3,4,1,0,0,-127
+	Faces
+	Face4	0,0,0,127,0,2,1,0,3
+	Face4	0,1,0,-127,0,0,1,2,3
+
+	Face4	0,2,0,-127,0,2,4,0,5
+	Face4	0,3,0,-127,0,5,0,4,2
+
+	Face4	0,4,0,-127,0,1,4,3,5
+	Face4	0,5,0,-127,0,5,3,4,1
+
+
+	Fend
+	EndShape
+
+	endc
+	ENDC
+	ENDC
 
 
 ;--Shape file ----- flat 1 poly ----

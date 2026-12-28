@@ -1221,61 +1221,43 @@ _get_or_build_cb_cache
 	lda	tpx
 	sec
 	sbc.w	cb_pool+cbx_rx&WM,x
-	sta	x1
-	sec
-	sbc	cb_minx
+	cmp	cb_minx
 	bpl	.u_maxx
-	lda	x1
 	sta	cb_minx
 .u_maxx
 	lda	tpx
 	clc
 	adc.w	cb_pool+cbx_rx&WM,x
-	sta	x1
-	sec
-	sbc	cb_maxx
+	cmp	cb_maxx
 	bmi	.u_miny
-	lda	x1
 	sta	cb_maxx
 .u_miny
 	lda	tpy
 	sec
 	sbc.w	cb_pool+cbx_ry&WM,x
-	sta	x1
-	sec
-	sbc	cb_miny
+	cmp	cb_miny
 	bpl	.u_maxy
-	lda	x1
 	sta	cb_miny
 .u_maxy
 	lda	tpy
 	clc
 	adc.w	cb_pool+cbx_ry&WM,x
-	sta	x1
-	sec
-	sbc	cb_maxy
+	cmp	cb_maxy
 	bmi	.u_minz
-	lda	x1
 	sta	cb_maxy
 .u_minz
 	lda	tpz
 	sec
 	sbc.w	cb_pool+cbx_rz&WM,x
-	sta	x1
-	sec
-	sbc	cb_minz
+	cmp	cb_minz
 	bpl	.u_maxz
-	lda	x1
 	sta	cb_minz
 .u_maxz
 	lda	tpz
 	clc
 	adc.w	cb_pool+cbx_rz&WM,x
-	sta	x1
-	sec
-	sbc	cb_maxz
+	cmp	cb_maxz
 	bmi	.cb_adv_box
-	lda	x1
 	sta	cb_maxz
 
 .cb_adv_box
@@ -1469,6 +1451,44 @@ rotate_8yz_ram
 
 
 	rts
+
+	IFNE	HALF_RES_30FPS
+	shorta
+	shorti
+; Signed 8x8->8 fixed-point multiply via CPU WRMPY ($4202/$4203 -> $4216/$4217).
+; Avoids PPU $211B/$210E m7_latch conflict with Ch6 BG1VOFS HDMA.
+; Entry: a8i8, A = s8 op1, X = s8 op2 (any DB).
+; Exit:  a8i8, A = X = trunc((op1 * op2) / 128), N/Z from result. Clobbers Y.
+hr_mulslog_ram
+	sta	hr_muls_s1
+	bpl	.hmr_ap
+	eor	#$ff
+	inc	a
+.hmr_ap
+	sta.l	wrmpya
+hr_mulslog_ram_2
+	txa
+	bpl	.hmr_bp
+	eor	#$ff
+	inc	a
+.hmr_bp
+	sta.l	wrmpyb
+	txa
+	eor	hr_muls_s1
+	tay
+	nop
+	lda.l	rdmpylr
+	asl	a
+	lda.l	rdmpyhr
+	rol	a
+	cpy	#0
+	bpl	.hmr_pos
+	eor	#$ff
+	inc	a
+.hmr_pos
+	tax
+	rts
+	ENDC
 
 
 ;*****************************************************************************

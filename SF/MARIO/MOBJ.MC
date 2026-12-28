@@ -455,6 +455,9 @@ minit3dvars
 	sub	r0
 	getbh
 	inc	r14
+	IFNE	MODE3_256X224_8BPP
+	move	r3,r0			; save d0 << 8 for continuous 8bpp m_depth_tz
+	ENDC
 
 ;	miwt	r0,-depthcue1 $a00		; bright
 	add	r1
@@ -495,6 +498,66 @@ minit3dvars
 	lms	r0,[m_depthstab]
 	add	r2
 	sms	[m_depthsptr],r0
+	IFNE	MODE3_256X224_8BPP
+	; Compute continuous 0..255 depth fog factor m_depth_tz for 8bpp COLDEPTH
+	mtest	r3			; r3 = d0 << 8 ($0000 => def_depthz_same 2..4)
+	beq	.dtz_static
+	nop
+	miwt	r0,-$4000
+	cmp	r3			; -$4000 => def_depthz_same 1 (forced near = 0)
+	beq	.dtz_zero
+	nop
+	mtest	r1			; r1 = m_bigz; negative => clamp 0
+	bmi	.dtz_zero
+	nop
+	miwt	r0,-$0500		; short-range (tunnel/mist: -$0200) vs long-range (-$0A00)
+	from	r3
+	cmp	r0
+	bge	.dtz_short
+	nop
+	; Long-range (normal / stage1): keep close buildings bright (Z <= 768 -> tz=0),
+	; then glide smoothly across Z = 768..4848 via (m_bigz - 768) >> 4!
+	miwt	r0,$0300
+	from	r1
+	sub	r0
+	bmi	.dtz_zero
+	nop
+	lsr
+	lsr
+	lsr
+	lsr
+	bra	.dtz_clamp
+	nop
+.dtz_short
+	; Short-range (tunnel / mist): tz = clamp(m_bigz >> 2, 0, 255) across Z = 0..1020
+	from	r1
+	lsr
+	lsr
+.dtz_clamp
+	miwt	r1,$00ff
+	cmp	r1
+	blt	.dtz_store
+	nop
+	move	r0,r1
+	bra	.dtz_store
+	nop
+.dtz_static
+	; def_depthz_same 2..4: r2 = 32, 64, or 96 -> tz = (r2 >> 5) * 85
+	from	r2
+	lsr
+	lsr
+	lsr
+	lsr
+	lsr
+	ibt	r1,#85
+	mult	r1
+	bra	.dtz_store
+	nop
+.dtz_zero
+	sub	r0
+.dtz_store
+	sms	[m_depth_tz],r0
+	ENDC
 
 ;************************************************
 
@@ -567,57 +630,102 @@ mshow1
 	ifne	1
 
 ; create 16 bit shape matrix
+; Fast check for (0,0,0) / (0,y,0) BEFORE lob/swap/neg/sbk writes!
 
 	lms	r1,[m_rotx]
-	from	r1
-	lob
-	swap
-	mneg	r0
-	sbk	
-
 	lms	r2,[m_roty]
-	from	r2
-	lob
-	swap
-	mneg	r0
-	sbk	
-
 	lms	r3,[m_rotz]
-	from	r3
-	lob
-	swap
-	mneg	r0
-	sbk	
 
 	from	r1
-	or	r3	
-	mlbne	.not0y0
+	or	r3
+	mlbne	.not0y0_pre
 
 	or	r2
-	bne	.is0y0
-	nop
+	mlbne	.is0y0
 
 .is000
+; x=0, y=0, z=0: copy m_wmat11..33 (9w) -> m_mat11..33 via compact cached loop (1 cache line!)
+	miwt	r1,m_wmat11
+	miwt	r2,m_mat11
+	ibt	r12,#9
+	move	r13,pc
+	mldwi	r1
+	stw	[r2]
+	inc	r2
+	loop
+	inc	r2
 
-; x=0, y=0 , z=0
-; just copy wmat to mat
-
-	lms	r0,[m_wmat11]
-	sms	[m_mat11],r0
-	lms	r0,[m_wmat12]
-	sms	[m_mat12],r0
-	lms	r0,[m_wmat13]
-	sms	[m_mat13],r0
-
-	lms	r0,[m_wmat31]
-	sms	[m_mat31],r0
-	lms	r0,[m_wmat32]
-	sms	[m_mat32],r0
-	lms	r0,[m_wmat33]
-	sms	[m_mat33],r0
-
-	bra	.finish_0y0
+	lms	r0,[m_objflags]
+	miwt	r1,drawshadow
+	and	r1
+	bne	.y0_shad
 	nop
+
+	lms	r0,[m_std_vp]		; 0 = m_lightx/y/z & m_wmat1211..0033 precomputed in mdo_3d_display
+	lob
+	mlbne	initlight
+
+	; Copy precomputed 8-bit matrix (m_wmat1211..0033, 5w) -> m_mat1211..0033
+	; and precomputed world light (m_lightx..z, 3w) -> m_rotlightx..z!
+	; Note: in MVARS.MC m_wmat1211..0033 (5w) is immediately followed by m_lightx..z (3w)!
+	miwt	r1,m_wmat1211
+	ifne	mrot_pnts8
+	lms	r0,[m_shift]
+	sub	#3
+	bpl	.is000_nol8
+	nop
+	miwt	r2,m_mat1211
+	ibt	r12,#5
+	move	r13,pc
+	mldwi	r1
+	stw	[r2]
+	inc	r2
+	loop
+	inc	r2
+	bra	.is000_cplt
+	nop
+.is000_nol8
+	miwt	r1,m_lightx
+.is000_cplt
+	ELSEIF
+	miwt	r1,m_lightx
+	endc
+	miwt	r2,m_rotlightx
+	ibt	r12,#3
+	move	r13,pc
+	mldwi	r1
+	stw	[r2]
+	inc	r2
+	loop
+	inc	r2
+	mlbra	mexec_shape_ready
+
+.finish_0y0
+	lms	r0,[m_objflags]
+	miwt	r1,drawshadow
+	and	r1
+	bne	.y0_shad
+	nop
+
+	lms	r0,[m_wmat21]
+	sms	[m_mat21],r0
+	lms	r0,[m_wmat22]
+	sms	[m_mat22],r0
+	lms	r0,[m_wmat23]
+	sms	[m_mat23],r0
+	mlbra	initlight
+
+.y0_shad
+	sub	r0
+	sms	[m_mat21],r0
+	sms	[m_mat22],r0
+	sms	[m_mat23],r0
+	; Plain shadows (truecolourshadow == 0) never use light sourcing -> skip initlight!
+	lms	r0,[m_objflags]
+	miwt	r1,truecolourshadow
+	and	r1
+	mlbne	initlight
+	mlbra	mexec_shape
 
 .is0y0
 	miwt	r4,$40
@@ -673,27 +781,7 @@ mshow1
 	mneg	r0
 	sms	[m_mat33],r0
 
-.finish_0y0
-	lms	r0,[m_objflags]
-	miwt	r1,drawshadow
-	and	r1
-	bne	.y0_shad
-	nop
-
-	lms	r0,[m_wmat21]
-	sms	[m_mat21],r0
-	lms	r0,[m_wmat22]
-	sms	[m_mat22],r0
-	lms	r0,[m_wmat23]
-	sms	[m_mat23],r0
-	mlbra	initlight
-
-.y0_shad
-	sub	r0
-	sms	[m_mat21],r0
-	sms	[m_mat22],r0
-	sms	[m_mat23],r0
-	mlbra	initlight
+	mlbra	.finish_0y0
 
 .noty180
 	sub	r4		; 270
@@ -718,18 +806,22 @@ mshow1
 	lms	r0,[m_wmat13]
 	sms	[m_mat33],r0
 
-	bra	.finish_0y0
-	nop
+	mlbra	.finish_0y0
 
 .noty270
 ; r1 == 0 and r3 == 0: pure Y rotation for arbitrary 8-bit roty
 ; Computes mat_row1 = cos(y)*wmat_row1 - sin(y)*wmat_row3,
 ;          mat_row3 = sin(y)*wmat_row1 + cos(y)*wmat_row3,
 ;          and jumps to .finish_0y0 for row2 / shadow handling.
+	from	r2
+	lob
+	swap
+	mneg	r0
+	sms	[m_roty],r0
+	move	r2,r0		; r2 = (-roty)<<8, lob == 0
 	sub	r0
 	romb			; sintab16 is in bank 0
 
-	lms	r2,[m_roty]	; (-roty)<<8, lob == 0
 	miwt	r6,sintab16
 	from	r2
 	hib
@@ -796,6 +888,22 @@ mshow1
 
 	mlbra	.finish_0y0
 
+.not0y0_pre
+	from	r1
+	lob
+	swap
+	mneg	r0
+	sms	[m_rotx],r0
+	from	r2
+	lob
+	swap
+	mneg	r0
+	sms	[m_roty],r0
+	from	r3
+	lob
+	swap
+	mneg	r0
+	sms	[m_rotz],r0
 .not0y0
 	lms	r0,[m_objflags]
 	miwt	r4,drawshadow
@@ -1014,134 +1122,81 @@ mshow1
 ; init and rotate light source vector (18917, 18917, 18917)
 
 initlight
-	miwt	r6,18917
-
-	lms	r0,[m_mat11]
-	fmult
-	to	r5
-	rol
-	lms	r0,[m_mat12]
-	fmult
-	rol
-	with	r5
-	add	r0
-	lms	r0,[m_mat13]
-	fmult
-	rol
-	add	r5
-	hib
-	sex
-	sms	[m_rotlightx],r0
-
-	lms	r0,[m_mat21]
-	fmult
-	to	r5
-	rol
-	lms	r0,[m_mat22]
-	fmult
-	rol
-	with	r5
-	add	r0
-	lms	r0,[m_mat23]
-	fmult
-	rol
-	add	r5
-	hib
-	sex
-	sms	[m_rotlighty],r0
-
-	lms	r0,[m_mat31]
-	fmult
-	to	r5
-	rol
-	lms	r0,[m_mat32]
-	fmult
-	rol
-	with	r5
-	add	r0
-	lms	r0,[m_mat33]
-	fmult
-	rol
-	add	r5
-	hib
-	sex
-	sms	[m_rotlightz],r0
-
-
-;	mlbra	mandy
-
-;************************************************
+	miwt	r2,m_mat11
+	miwt	r3,m_rotlightx
+	mcall	mcalc_light_sub
+	nop
 
 ; execute shape language
 
 mexec_shape
-
-;	stop
-;	nop
-
-
 	ifne	mrot_pnts8
-
 	lms	r0,[m_shift]
 	sub	#3
-	bpl	.not8bit
+	bpl	mexec_shape_ready
+	nop
+	miwt	r2,m_mat11+1
+	miwt	r3,m_mat1211
+	mcall	mpack_mat8
+	nop
+	endc
+
+mexec_shape_ready
+	bra	mexec_shape_go
 	nop
 
-rp	equr	2
+; Shared helper: compute rotated light vector (18917,18917,18917) * mat[r2] -> [r3] (3 words)
+mcalc_light_sub
+	mcache
+	miwt	r6,18917
+	ibt	r12,#3
+	move	r13,pc
+	mldwi	r2
+	fmult
+	to	r5
+	rol
+	mldwi	r2
+	fmult
+	rol
+	with	r5
+	add	r0
+	mldwi	r2
+	fmult
+	rol
+	add	r5
+	hib
+	sex
+	stw	[r3]
+	inc	r3
+	loop
+	inc	r3
+	jmp	r11
+	nop
 
-; copy 16 bit matrix to 8 bit matrix
-
-	miwt	rp,m_mat11+1
-
+; Shared helper: pack 9 high bytes of 16-bit matrix [r2=mat11+1] -> 5 words [r3=mat1211]
+mpack_mat8
+	mcache
+	ibt	r12,#4
+	move	r13,pc
 	to	r1
-	ldb	[rp]
-	inc	rp
-	inc	rp
-	ldb	[rp]
+	ldb	[r2]
+	inc	r2
+	inc	r2
+	ldb	[r2]
 	swap
 	or	r1
-	sms	[m_mat1211],r0
-	inc	rp
-	inc	rp
+	stw	[r3]
+	inc	r2
+	inc	r2
+	inc	r3
+	loop
+	inc	r3
+	ldb	[r2]
+	stw	[r3]
+	jmp	r11
+	nop
 
-	to	r1
-	ldb	[rp]
-	inc	rp
-	inc	rp
-	ldb	[rp]
-	swap
-	or	r1
-	sms	[m_mat2113],r0
-	inc	rp
-	inc	rp
-
-	to	r1
-	ldb	[rp]
-	inc	rp
-	inc	rp
-	ldb	[rp]
-	swap
-	or	r1
-	sms	[m_mat2322],r0
-	inc	rp
-	inc	rp
-
-	to	r1
-	ldb	[rp]
-	inc	rp
-	inc	rp
-	ldb	[rp]
-	swap
-	or	r1
-	sms	[m_mat3231],r0
-	inc	rp
-	inc	rp
-
-	ldb	[rp]
-	sms	[m_mat0033],r0
-.not8bit
-
-	endc
+mexec_shape_go
 	
 
 ;	miwt	rsp,m_stack		; init stack ptr
@@ -1237,6 +1292,45 @@ msh_vnormals
 ;	mlbne	mvnormals16
 
 mvnormals6
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	beq	.mvn_4bpp
+	nop
+	mcache
+	move	r13,pc
+	mgetbi	r0		; nx*lx
+	to	rdotprod
+	mult	rx
+	mgetbi	r0		; +ny*ly
+	mult	ry
+	to	rdotprod
+	add	rdotprod
+	mgetbi	r0		; +nz*lz
+	mult	rz
+	add	rdotprod
+	asr
+	asr
+	hib
+	sex			; -15..+15 -> map smoothly to 24-shade Titanium (0..23)
+	add	#15		; 0..30
+	move	rt,r0
+	asr
+	asr			; rt/4
+	from	rt
+	sub	r0		; ~3/4 * (0..30) = 0..23
+	ibt	rt,#23
+	cmp	rt
+	blt	.mvn_8ok
+	nop
+	move	r0,rt
+.mvn_8ok
+	stb	[routptr]
+	loop
+	inc	routptr
+	mlbra	mcopyshades
+.mvn_4bpp
+	ENDC
 	mcache
 
 	move	r13,pc
@@ -2357,16 +2451,24 @@ routcode	equr	4
 rxmax		equr	5
 rymax		equr	5
 
-; project points
+; project points (entire prologue + hot/custom loops inside single 512B cache!)
 
 projectpnts
-;	lms	rscale,[m_scale]
-
+projectpnts_cache
+	mcache
 	lms	rbigx,[m_bigx]		; world x,y,z
 	lms	rbigy,[m_bigy]
 	lms	rbigz,[m_bigz]
 
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	lms	r0,[m_ztabbank]
+	ELSEIF
 	ibt	r0,#ztab>>16
+	ENDC
+	ELSEIF
+	ibt	r0,#ztab>>16
+	ENDC
 	romb			      	; ztab rom bank
 
 	sms	[m_sp],rsp
@@ -2377,34 +2479,32 @@ projectpnts
 	sms	[m_shapeptr],rshapeptr	; save shapeptr
 	lms	r12,[m_numpnts]		; numpnts to project
 
-	ibt	r4,#0
-	lms	r0,[m_vanishx]
-	miwt	r1,gameNum_col*4
-	sub	r1
-	bne	.vp_custom
-	nop
-	lms	r0,[m_vanishy]
-	miwt	r1,gameNum_row*4
-	sub	r1
-	bne	.vp_custom
-	nop
-	lms	r0,[m_xright]
-	miwt	r1,gameNum_col*8-1
-	sub	r1
-	bne	.vp_custom
-	nop
-	lms	r0,[m_ybot]
-	miwt	r1,gameNum_row*8-1
-	sub	r1
-	beq	projectpnts_cache
-	nop
-.vp_custom
-	ibt	r4,#1
-projectpnts_cache
-	mcache
+	IFNE	HIRES_512X384
+	lms	r4,[m_hires]
+	with	r4
+	lob
+	mlbne	outprojploop_h5
+	ENDC
+	IFEQ	HIRES_512X384
+	IFNE	UNIFIED_BUILD
+	lms	r4,[m_widescreen]
+	with	r4
+	lob
+	mlbne	outproj_ws_disp_u
+	ENDC
+	lms	r4,[m_std_vp]		; 0 = standard gameplay viewport, 1 = custom
 	mtest	r4
-	bne	outprojploop
-	nop
+	mlbne	outprojploop
+	IFNE	UNIFIED_BUILD
+	lms	r4,[m_halfres]
+	with	r4
+	lob
+	mlbeq	outproj_43_not_hr_u
+	lms	r4,[m_hrwide]
+	with	r4
+	lob
+	mlbne	outproj_hrw_u		; Mode 2: 256x100 Half-Res Wide Zoom
+	ENDC
 
 .outproj_game_loop
 	move	r13,pc
@@ -2418,25 +2518,23 @@ projectpnts_cache
 	to	rz
 	add	rbigz		; add worldz
 
-	ibt	routcode,#0
-	miwt	r0,maxztab
-	sub	rz
-	bpl	.outproj1_g
+	; Single-branch combined Z range check (256..maxztab-1 or 296..maxztab-1)
+	IFNE	UNIFIED_BUILD
+	; Primary 512B-cache loop serves Mode 1 (224x96 Half-Res Fast, unzoomed 256..maxztab-1)
+	from	rz
+	hib
+	dec	r0
+	ibt	r4,#(maxztab>>8)-1
+	cmp	r4
+	bcs	.z_slow_g
 	nop
-	miwt	rz,maxztab-1
-.outproj1_g
-	miwt	r0,256
-	sub	rz
-	bmi	.outprojznear_ok_g
-	nop
-	mlbra	outprojznear
-.outprojznear_ok_g
+.z_ok_g
 	with	rz
 	bic	#1
 	miwt	r0,ztab
 	to	r14
 	add	rz
-	ibt	r5,#gameNum_col*4
+	ibt	r5,#hrNum_col_96*4
 	to	rz
 	getb
 	inc	r14
@@ -2453,38 +2551,76 @@ projectpnts_cache
 
 	from	ry
 	fmult
-	rol
-	ibt	ry,#gameNum_row*4
+	ibt	ry,#marioNum_row_96*4
 	to	ry
 	add	ry
 	from	ry
 	mstwi	rprojptr
 
-	moves	r0,rx
-	bmi	.outproj2_g
+	miwt	rxmax,hrNum_col_96*8-1
+	from	rx
+	cmp	rxmax
+	bcs	.off_x_g
 	nop
-	miwt	rxmax,gameNum_col*8-1
-	sub	rxmax
-	bmi	.outproj3_g
-	nop
-	inc	routcode
-.outproj2_g
-	inc	routcode
-.outproj3_g
-	with	routcode
-	mult	#4
 
-	moves	r0,ry
-	bmi	.outproj4_g
+	ibt	rymax,#marioVis_rows_96-1
+	from	ry
+	cmp	rymax
+	bcs	.off_y_only_g
 	nop
-	miwt	rymax,gameNum_row*8-1
-	sub	rymax
-	bmi	.outproj5_g
+
+	ibt	r0,#31
+	swap			; $1F00 (on-screen outcode 0, complemented high byte $1F)
+	stw	[rprojptr]
+	inc	rprojptr
+	to	r10
+	or	r10
+	loop
+	inc	rprojptr
+	mlbra	mproj_done
+
+.z_slow_g
+	mtest	rz
+	bmi	.z_near_g
+	nop
+	miwt	r0,maxztab-1
+	sub	rz
+	bpl	.z_near_g
+	nop
+	miwt	rz,maxztab-1
+	bra	.z_ok_g
+	nop
+.z_near_g
+	ibt	routcode,#0
+	mlbra	outprojznear
+
+.off_y_only_g
+	ibt	routcode,#1
+	mtest	ry
+	bmi	.store_oc_g
 	nop
 	inc	routcode
-.outproj4_g
+	bra	.store_oc_g
+	nop
+
+.off_x_g
+	ibt	routcode,#4
+	mtest	rx
+	bmi	.chk_y_off_g
+	nop
+	ibt	routcode,#8
+.chk_y_off_g
+	ibt	rymax,#marioVis_rows_96-1
+	from	ry
+	cmp	rymax
+	bcc	.store_oc_g
+	nop
 	inc	routcode
-.outproj5_g
+	mtest	ry
+	bmi	.store_oc_g
+	nop
+	inc	routcode
+.store_oc_g
 	ibt	r0,#31
 	xor	routcode
 	swap
@@ -2496,6 +2632,189 @@ projectpnts_cache
 	loop
 	inc	rprojptr
 	mlbra	mproj_done
+	ELSEIF
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	miwt	r0,ZOOM_NEAR_Z
+	from	rz
+	sub	r0
+	miwt	r4,maxztab-ZOOM_NEAR_Z
+	cmp	r4
+	bcs	.z_slow_g
+	nop
+	ELSEIF
+	from	rz
+	hib
+	dec	r0
+	ibt	r4,#(maxztab>>8)-1
+	cmp	r4
+	bcs	.z_slow_g
+	nop
+	ENDC
+	ELSEIF
+	from	rz
+	hib
+	dec	r0
+	ibt	r4,#(maxztab>>8)-1
+	cmp	r4
+	bcs	.z_slow_g
+	nop
+	ENDC
+.z_ok_g
+	with	rz
+	bic	#1
+	miwt	r0,ztab
+	to	r14
+	add	rz
+	IFNE	FULL_RES_256X224
+	miwt	r5,fullNum_col*4
+	ELSEIF
+	IFNE	HALF_RES_WIDE
+	miwt	r5,hrNum_col*4
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	miwt	r5,m3Num_col*4
+	ELSEIF
+	ibt	r5,#gameNum_col*4
+	ENDC
+	ENDC
+	ENDC
+	to	rz
+	getb
+	inc	r14
+	with	rz
+	getbh
+
+	from	rx
+	fmult
+	rol
+	to	rx
+	add	r5
+	from	rx
+	mstwi	rprojptr
+
+	from	ry
+	fmult
+	IFNE	HALF_RES_30FPS
+	IFNE	HALF_RES_WIDE
+	ibt	ry,#marioVis_rows/2
+	ELSEIF
+	ibt	ry,#marioNum_row*4
+	ENDC
+	ELSEIF
+	rol
+	IFNE	FULL_RES_256X224
+	ibt	ry,#fullNum_row*4
+	ELSEIF
+	ibt	ry,#gameNum_row*4
+	ENDC
+	ENDC
+	to	ry
+	add	ry
+	from	ry
+	mstwi	rprojptr
+
+	; Fast single-compare on-screen check (90%+ of vertices take fast $1F00 path!)
+	IFNE	WIDE_256
+	from	rx
+	hib
+	bne	.off_x_g
+	nop
+	ELSEIF
+	miwt	rxmax,gameNum_col*8-1
+	from	rx
+	cmp	rxmax
+	bcs	.off_x_g
+	nop
+	ENDC
+
+	IFNE	HALF_RES_30FPS
+	ibt	rymax,#marioVis_rows-1
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	miwt	rymax,fullNum_row*8-1
+	ELSEIF
+	miwt	rymax,gameNum_row*8-1
+	ENDC
+	ENDC
+	from	ry
+	cmp	rymax
+	bcs	.off_y_only_g
+	nop
+
+	ibt	r0,#31
+	swap			; $1F00 (on-screen outcode 0, complemented high byte $1F)
+	stw	[rprojptr]
+	inc	rprojptr
+	to	r10
+	or	r10
+	loop
+	inc	rprojptr
+	mlbra	mproj_done
+
+.z_slow_g
+	mtest	rz
+	bmi	.z_near_g
+	nop
+	miwt	r0,maxztab-1
+	sub	rz
+	bpl	.z_near_g
+	nop
+	miwt	rz,maxztab-1
+	bra	.z_ok_g
+	nop
+.z_near_g
+	ibt	routcode,#0
+	mlbra	outprojznear
+
+.off_y_only_g
+	ibt	routcode,#1
+	mtest	ry
+	bmi	.store_oc_g
+	nop
+	inc	routcode
+	bra	.store_oc_g
+	nop
+
+.off_x_g
+	ibt	routcode,#4
+	mtest	rx
+	bmi	.chk_y_off_g
+	nop
+	ibt	routcode,#8
+.chk_y_off_g
+	IFNE	HALF_RES_30FPS
+	ibt	rymax,#marioVis_rows-1
+	ELSEIF
+	IFNE	FULL_RES_256X224
+	miwt	rymax,fullNum_row*8-1
+	ELSEIF
+	miwt	rymax,gameNum_row*8-1
+	ENDC
+	ENDC
+	from	ry
+	cmp	rymax
+	bcc	.store_oc_g
+	nop
+	inc	routcode
+	mtest	ry
+	bmi	.store_oc_g
+	nop
+	inc	routcode
+.store_oc_g
+	ibt	r0,#31
+	xor	routcode
+	swap
+	or	routcode
+	stw	[rprojptr]
+	inc	rprojptr
+	to	r10
+	or	r10
+	loop
+	inc	rprojptr
+	mlbra	mproj_done
+	ENDC
+	ENDC
 
 outprojploop
 	move	r13,pc
@@ -2523,7 +2842,15 @@ outprojploop
 	miwt	rz,maxztab-1
 outproj1
 
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	miwt	r0,ZOOM_NEAR_Z	; match zoomed near-Z threshold
+	ELSEIF
 	miwt	r0,256		; if z < 256 then outprojznear
+	ENDC
+	ELSEIF
+	miwt	r0,256		; if z < 256 then outprojznear
+	ENDC
 	sub	rz
 	bpl	outprojznear
 	nop
@@ -2561,6 +2888,15 @@ outprojznear1
 	from	ry		; y = (y * 32767/z) >> 15
 	fmult
 	rol
+	IFNE	HALF_RES_30FPS
+	lms	ry,[m_halfres]
+	with	ry
+	lob
+	beq	.outproj_nohr
+	nop
+	asr
+.outproj_nohr
+	ENDC
 ;	ibt	ry,#mvanishy	; add vanishy
 	lms	ry,[m_vanishy]
 	add	ry
@@ -2733,8 +3069,19 @@ mtestoutcodes
 	mlbra	.mto_done
 .mto_checkz
 
+	IFNE	HIRES_512X384
+	lms	r0,[m_hires]
+	lob
+	mlbne	.mto_done		; Pass A/B vanishx=256/0: let Z-clipper handle near-Z cleanly
+	ENDC
 	miwt	r7,128
 	ibt	r8,#0
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_widescreen]
+	lob
+	bne	.mto_noright		; 16:9 X FOV (0.583*Z) exceeds 0.5*Z half-space test
+	nop
+	ENDC
 	lms	r1,[m_vanishx]
 	lms	r0,[m_xleft]
 	from	r1
@@ -3490,6 +3837,7 @@ msh_s_sprite
 
 ; Pre-header cold handlers (outside 512B cache window)
 mscan_pre_tramp
+	move	r12,r0
 	miwt	pc,mdrawpoly
 	nop
 
@@ -3498,6 +3846,14 @@ mfaces_exp_cold_jmp
 	nop
 
 mfacesend
+	IFNE	MODE3_256X224_8BPP
+	IFNE	GOURAUD_8BPP_SHADING
+	move	r1,r0
+	sub	r0
+	sms	[m_gn_active],r0
+	move	r0,r1
+	ENDC
+	ENDC
 	inc	r0		; if numpts = -1 then fend
 	lob
 	beq	.2
@@ -3509,13 +3865,40 @@ mfacesend
 
 msh_faces
 mfaces
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	bne	.mf_m3_nodith
+	nop
+	ibt	r0,#2		; dither on (4bpp menus)
+	bra	.mf_m3_cm
+	nop
+.mf_m3_nodith
+	sub	r0		; dither off (Mode 4 8bpp)
+.mf_m3_cm
+	cmode
+	ELSEIF
 	ibt	r0,#2		; dither on
 	cmode
+	ENDC
 	lms	r0,[m_expcnt]
 	mtest	r0
 	bne	mfaces_exp_cold_jmp
 	nop
+	IFNE	MODE3_256X224_8BPP
+	IFNE	GOURAUD_8BPP_SHADING
+	mlbra	mgn_build_vnorms_cold
+	ENDC
+	ENDC
 	bra	mfaces_recache
+	nop
+
+mface_col_shadow_tramp
+	miwt	pc,mface_col_shadow_cold
+	nop
+
+mface_col_special_tramp
+	miwt	pc,mface_col_special_cold
 	nop
 
 	; Align mscanstart_recache to a 16-byte boundary so mscanstart_recache & mfaces_recache share CBR
@@ -3577,13 +3960,10 @@ mvistest
 	bmi	misvis
 	nop
 
-; isnotvis (non-exploding fast path)
-	lms	r0,[m_fnumpnts]
-	dec	r0
-	dec	r0
+; isnotvis (non-exploding fast path; r2 already holds fnumpnts - 2 from above!)
 	with	rshapeptr
 	bra	mfaceloop
-	add	r0		; add fnumpnts -2
+	add	r2		; add fnumpnts - 2
 
 ; isvis
 misvis
@@ -3591,10 +3971,114 @@ misvis
 	sub	#6
 
 misline
-	mcall	mdo_colour_face
+	; Inlined hot fixed / depth-cued / light-sourced color engine (100% cached inside 512B window!)
+	move	r2,r14			; r2 = saved rshapeptr (colour byte)
+	IFNE	MODE3_256X224_8BPP
+	mlbra	mface_col_8bpp_cold
+	ELSEIF
+	lms	r4,[m_objflags]
+	from	r4
+	hib
+	ibt	r1,#drawshadow>>8
+	and	r1
+	bne	mface_col_shadow_tramp	; cold: shadow pass (short branch!)
 	nop
 
-; copy poly pnts to polybuf (non-exploding flat/depth/light path; tex/smooth jump inside mdo_colour_face)
+	getb				; r0 = colour byte
+	add	r0			; colourbyte << 1
+	ibt	r1,#default_c>>16
+	from	r1
+	romb
+	lms	r1,[m_colourptr]
+	to	r14
+	add	r1
+	mgetw	r3			; r3 = colourptr[colourbyte<<1]
+
+	from	r3
+	hib				; 0..61 light-sourced, 62 depth, 63 fixed, >=64 special ($C0)
+	ibt	r1,#62
+	cmp	r1
+	blt	.fc_lite
+	nop
+	beq	.fc_depth
+	nop
+	inc	r1			; r1 = 63
+	cmp	r1
+	bne	mface_col_special_tramp	; >=64 -> textured / animated / smooth (short branch!)
+	nop
+.fc_fixed
+	from	r3
+	lob
+	bra	.fc_done
+	colour
+
+.fc_depth
+	from	r3
+	lob
+	lms	r3,[m_depthsptr]
+	to	r14
+	add	r3
+	bra	.fc_done
+	getc
+
+.fc_lite
+	mtest	r4			; r4 = m_objflags; bit 15 = litesrc
+	bpl	.fc_fixed
+	nop
+	add	r0			; r0 = litesrc tab << 1
+	lms	r6,[m_shadestab]
+	to	r14
+	add	r6
+	mgetw	r6			; r6 = shadetab addr
+	lms	r0,[m_shapebank]
+	romb
+	move	r14,r2
+	inc	r14			; skip colour byte -> nx, ny, nz
+	mgetbi	r0
+	lms	r4,[m_rotlightx]
+	to	r5
+	mult	r4
+	mgetbi	r0
+	lms	r4,[m_rotlighty]
+	mult	r4
+	to	r5
+	add	r5
+	getb
+	lms	r4,[m_rotlightz]
+	mult	r4
+	add	r5
+	asr
+	asr
+	hib
+	sex
+	sub	#6			; clamp dot in [6..15] -> [0..9]
+	bpl	.fc_l1
+	nop
+	sub	r0
+.fc_l1
+	sub	#9
+	bmi	.fc_l2
+	nop
+	sub	r0
+.fc_l2
+	add	#9
+	ibt	r4,#default_c>>16
+	from	r4
+	romb
+	from	r6
+	to	r14
+	add	r0
+	getc
+
+.fc_done
+	lms	r0,[m_shapebank]
+	romb
+	from	r2
+	to	r14
+	add	#4			; advance past colour + nx,ny,nz to vertex indices
+	ENDC
+
+; copy poly pnts to polybuf (non-exploding flat/depth/light path; tex/smooth jump via mface_col_special_cold)
 
 rx	equr	1
 ry	equr	2
@@ -3612,8 +4096,7 @@ moff_copypoly
 	ibt	routcode,#0
 	move	r13,pc
 
-	mgetbi	rpnt		; p1
-	from	rpnt
+	mgetbi	r0		; p1
 	umult	#6		; p1*6
 	to	rprojptr
 	add	rprojbuf
@@ -3623,7 +4106,7 @@ moff_copypoly
 	mldwi	rprojptr	; y1
 	stw	[rpolyptr]
 	inc	rpolyptr
-	ldw	[rprojptr]	; outcode
+	ldw	[rprojptr]	; outcode (word needed for complemented high byte in mchkpoly)
 	to	routcode
 	or	routcode	; or of all poly point outcodes
 	loop
@@ -3632,117 +4115,20 @@ moff_copypoly
 	sms	[m_shapeptr],rshapeptr
 	from	routcode
 	lob
-	mlbne	mchkpoly
-	lms	r0,[m_fnumpnts]
+	mlbne	mchkpoly_flat
+	lms	r12,[m_fnumpnts]
 
 mfaceon
 	sms	[m_clip2drsp],rsp
-	ibt	r1,#0
-	from	r1
+	sub	r0
 	romb
 
-; Unified mdrawpoly / mline / mscanstart inside the same 512B cache window
+; Unified mdrawpoly / mscan_poly inside the same 512B cache window (mline moved out-of-line!)
 mdrawpoly
 mscanstart
-	dec	r0
-	dec	r0
-	bne	mscan_poly
-	nop
-
-; inline Bresenham line drawer (shares Unified 512B Cache - zero cache thrash!)
-rx1	equr	r1
-ry1	equr	r2
-rx2	equr	r3
-ry2	equr	r4
-rxi	equr	r5
-ryi	equr	r6
-rmpt	equr	r7
-rcnt	equr	r12
-
-mline
-	miwt	rmpt,m_polybuf
-	to	rx1
-	mldwi	rmpt
-	to	ry1
-	mldwi	rmpt
-	to	rx2
-	mldwi	rmpt
-	to	ry2
-	ldw	[rmpt]
-
-	ibt	rxi,#1
-	with	rx2
-	sub	rx1
-	bpl	.ml_1
-	nop
-	ibt	rxi,#-1
-	mneg	rx2
-.ml_1
-	ibt	ryi,#1
-	with	ry2
-	sub	ry1
-	bpl	.ml_3
-	nop
-	ibt	ryi,#-1
-	mneg	ry2
-.ml_3
-	from	rx2
-	sub	ry2
-	bmi	.ml_largery
-	nop
-
-	move	rcnt,rx2
-	inc	rcnt
-	lsr
-	sub	ry2
-	move	r13,pc
-	bcs	.ml_5
-	plot
-	add	rx2
-	with	ry1
-	add	ryi
-.ml_5
-	dec	rx1
-	with	rx1
-	add	rxi
-	loop
-	sub	ry2
-	bra	mfacelabel
-	nop
-
-.ml_largery
-	move	rcnt,ry2
-	inc	rcnt
-	mneg	r0
-	lsr
-	sub	rx2
-	move	r13,pc
-	bcs	.ml_6
-	plot
-	add	ry2
-	with	rx1
-	add	rxi
-.ml_6
-	dec	rx1
-	with	ry1
-	add	ryi
-	loop
-	sub	rx2
-
-mscanhline
-mscanexit
-mfacelabel
-	lms	r0,[m_shapebank]
-	romb
-	lms	rsp,[m_clip2drsp]
-mfacelabel2
-	lms	rshapeptr,[m_shapeptr]
-mfacenotvis
-	lms	r0,[m_expcnt]
-	mtest	r0
-	mlbne	mfaces_exp_cold
-	miwt	pc,mfaceloop
-	nop
+	from	r12
+	sub	#2
+	mlbeq	mline
 
 ; Polygon scan converter
 rx	equr	1
@@ -3762,10 +4148,8 @@ rnpts	equr	3
 rymax	equr	8
 
 mscan_poly
-	inc	r0
-	inc	r0
-	move	r12,r0		; init loop count
-	add	r0
+	from	r12
+	add	r12
 	add	r0
 	move	rnpts,r0	; npts << 2
 
@@ -3829,11 +4213,22 @@ mscan_poly
 	bra	mnewx1init
 	sub	rdy2
 
-mnewx1
-	moves	r0,rdy1
-	bne	mnewx2
+mscanhline
+mscanexit
+mfacelabel
+	lms	r0,[m_shapebank]
+	romb
+	lms	rsp,[m_clip2drsp]
+mfacelabel2
+	lms	rshapeptr,[m_shapeptr]
+mfacenotvis
+	lms	r0,[m_expcnt]
+	lob
+	mlbne	mfaces_exp_cold
+	miwt	pc,mfaceloop
 	nop
 
+mnewx1
 	ibt	r0,#127
 	add	rx1
 	to	rx1		; x1 = x1 >> 8
@@ -3855,10 +4250,8 @@ mnewx1init
 
 	to	rdy1
 	sub	ry		; dy1 = y1 - y
-	bpl	.nx1_1
+	bmi	mscanexit	; if dy1<0 then exit (short branch!)
 	nop
-	mlbra	mscanexit	; if dy1<0 then exit
-.nx1_1
 	beq	mnewx11		; if dy1=0 then get next vertex
 	nop
 
@@ -3894,12 +4287,14 @@ mnewx1init
 	hib
 	to	rx1inc
 	or	r4
+	with	rx1inc
+	db	$3f,$50		; adc #0 -> round negative slope toward 0 (prevents <0 underflow)
 
 mnewx2
 	moves	r0,rdy2
 	bne	mhlines
 	nop
-
+mnewx2_go
 	ibt	r0,#127
 	add	rx2
 	to	rx2		; x2 = x2 >> 8
@@ -3919,10 +4314,8 @@ mnewx21
 
 	to	rdy2
 	sub	ry		; dy2 = y2 - y
-	bpl	.nx2_1
+	bmi	mscanexit	; if dy2<0 then exit (short branch!)
 	nop
-	mlbra	mscanexit	; if dy2<0 then exit
-.nx2_1
 	beq	mnewx21		; if dy2=0 then get next vertex
 	nop
 
@@ -3956,6 +4349,8 @@ mnewx21
 	hib
 	to	rx2inc
 	or	r4
+	with	rx2inc
+	db	$3f,$50		; adc #0 -> round negative slope toward 0 (prevents <0 underflow)
 
 mhlines
 hlines1
@@ -3968,69 +4363,128 @@ hlines1
 	to	r12
 	sub	rx		; r12 = (rx2>>8) - (rx1>>8)
 	bmi	hlines3
-	inc	r12		; r12 = pixel count (1..224)
+	inc	r12		; r12 = pixel count (1..256)
 hlines2
-.pchunk
-	ibt	r0,#12
-	cmp	r12		; C=1 iff r12 <= 12
-	bcc	.pmore
-	nop
-	miwt	r0,(.ptower_end&$ffff)
-	sub	r12
-	ibt	r12,#0
-	move	pc,r0
-	nop
-.pmore
-	with	r12
-	sub	r0
-.ptower
-	rept	12
+	move	r13,pc
+	loop
 	plot
-	endr
-.ptower_end
-	moves	r0,r12
-	bne	.pchunk
-	nop
 hlines3
 	with	rx1
 	add	rx1inc
-	from	rx1
-	hib
-	sex
-	add	#8
-	bcs	.clamp_x1_cold
-	dec	rdy1
-.x1_ok
 	with	rx2
 	add	rx2inc
-	from	rx2
-	hib
-	sex
-	add	#8
-	bcs	.clamp_x2_cold
+	dec	rdy1
+	beq	.hl_nx1		; rdy1 == 0 -> delay slot decrements rdy2!
 	dec	rdy2
-.x2_ok
-	from	rdy1
-	and	rdy2
-	bne	hlines1
+	bne	hlines1		; rdy1 != 0 && rdy2 != 0 (ZERO false exits!)
 	inc	ry
-
+	miwt	pc,mnewx2_go	; rdy1 != 0 && rdy2 == 0 -> jump straight past rdy2 test!
+	nop
+.hl_nx1
+	inc	ry
 	miwt	pc,mnewx1
 	nop
 unified_cache_size	=	*-mscanstart_recache
 	chkmemoryexceeded	512-unified_cache_size,<Unified 512B Cache>,<>
 ; ===== END UNIFIED 512-BYTE CACHE BLOCK =====
 
-; Cold clamping tails (outside 512B cache window; C=1 iff $F800 <= rx <= $FFFF)
-.clamp_x1_cold
-	ibt	rx1,#0
-	bra	.x1_ok
+; Out-of-line cold handlers for Unified 512B Cache (do NOT flush cache except mline!)
+mface_col_shadow_cold
+	mcall	mdo_colour_face
+	nop
+	mlbra	mcopypoly
+
+mface_col_special_cold
+	miwt	r11,.spec_ret
+	mlbra	mdo_col_special_cold
+.spec_ret
+	with	rshapeptr
+	add	#4
+	lms	r0,[m_texturemap]
+	mtest	r0
+	mlbne	mcopypoly_tex_cold
+	mlbra	mcopypoly
+
+; Out-of-line Bresenham line drawer (rare 2-point lines; keeps 114B free for inlined color engine)
+rx1	equr	r1
+ry1	equr	r2
+rx2	equr	r3
+ry2	equr	r4
+rxi	equr	r5
+ryi	equr	r6
+rmpt	equr	r7
+rcnt	equr	r12
+
+mline
+	mcache
+	miwt	rmpt,m_polybuf
+	to	rx1
+	mldwi	rmpt
+	to	ry1
+	mldwi	rmpt
+	to	rx2
+	mldwi	rmpt
+	to	ry2
+	ldw	[rmpt]
+
+	ibt	rxi,#1
+	with	rx2
+	sub	rx1
+	bpl	.ml_1
+	nop
+	ibt	rxi,#-1
+	mneg	rx2
+.ml_1
+	ibt	ryi,#1
+	with	ry2
+	sub	ry1
+	bpl	.ml_3
+	nop
+	ibt	ryi,#-1
+	mneg	ry2
+.ml_3
+	from	rx2
+	sub	ry2
+	bmi	.ml_largery
 	nop
 
-.clamp_x2_cold
-	ibt	rx2,#0
-	bra	.x2_ok
-	nop
+	move	rcnt,rx2
+	inc	rcnt
+	lsr
+	sub	ry2
+	move	r13,pc
+	bcs	.ml_5
+	plot
+	add	rx2
+	with	ry1
+	add	ryi
+.ml_5
+	dec	rx1
+	with	rx1
+	add	rxi
+	loop
+	sub	ry2
+	mlbra	mfacelabel_recache
+
+.ml_largery
+	move	rcnt,ry2
+	inc	rcnt
+	mneg	r0
+	lsr
+	sub	rx2
+	move	r13,pc
+	bcs	.ml_6
+	plot
+	add	ry2
+	with	rx1
+	add	rxi
+.ml_6
+	dec	rx1
+	with	ry1
+	add	ryi
+	loop
+	sub	rx2
+	mlbra	mfacelabel_recache
 
 ; Cold handler for exploding shapes (m_expcnt != 0)
 mfaces_exp_cold
@@ -4188,10 +4642,11 @@ mskiptex
 
 ;**********************************************
 ; check poly outcodes (and unclipped route for mexpfaces / offscreen tex)
+; Note: moff_tex_init falls straight through into mchkpoly preserving m_texturemap!
 mchkpoly
 	from	routcode
 	lob
-	bne	.2			; clipped -> check 3D / 2D clip
+	bne	mchkpoly_clip		; clipped -> check 3D / 2D clip
 	nop
 	lms	r0,[m_texturemap]
 	mtest	r0
@@ -4204,6 +4659,7 @@ mchkpoly
 	from	r1
 	romb
 	mlbra	mscanstart_recache
+mchkpoly_clip
 .2
 	ibt	r0,#$10
 	and	routcode
@@ -4214,8 +4670,12 @@ mchkpoly
 	from	r1
 	and	routcode
 	sub	r1
+	IFNE	MODE3_256X224_8BPP
+	mlbne	mfacelabel2_recache	; skip if all points z clipped
+	ELSEIF
 	bne	mfacelabel2_recache	; skip if all points z clipped
 	nop
+	ENDC
 
 	lms	r0,[m_texturemap]	; don't 3d clip texture maps!
 	hib
@@ -4279,9 +4739,29 @@ mfaceon_tex_n
 	romb
 	mlbra	mtscanstart
 
+; Clipped flat/depth/light face entry from unified 512B cache (routcode.lo != 0 guaranteed)
+mchkpoly_flat
+	sub	r0
+	sms	[m_texturemap],r0
+	mlbra	mchkpoly_clip
+
 mfacelabel_recache
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	bne	.mfl_m3_nodith
+	nop
+	ibt	r0,#2
+	bra	.mfl_m3_cm
+	nop
+.mfl_m3_nodith
+	sub	r0
+.mfl_m3_cm
+	cmode
+	ELSEIF
 	ibt	r0,#2
 	cmode
+	ENDC
 	lms	r0,[m_shapebank]
 	romb
 	lms	rsp,[m_clip2drsp]
@@ -4825,6 +5305,24 @@ mdo_colour_ng
 	move	r2,r14
 	lms	r4,[m_objflags]
 mdo_colour_ng_rt
+	IFNE	MODE3_256X224_8BPP
+	IFNE	GOURAUD_8BPP_SHADING
+	move	r1,r0
+	sub	r0
+	sms	[m_gn_active],r0
+	move	r0,r1
+	ENDC
+	lms	r1,[m_mode3]
+	with	r1
+	lob
+	beq	.ng_m3_skip
+	nop
+	ibt	r1,#-2			; bit 0 = 0 (non-face caller: no [r2+1..3] normal)
+	with	r4
+	and	r1
+	mlbra	mdo_colour_8bpp_ng
+.ng_m3_skip
+	ENDC
 	add	r0
 
 	ibt	r1,#default_c>>16
@@ -4964,6 +5462,22 @@ mdo_col_shadow_cold
 	getb
 	mlbra	mdo_colour_ng_rt
 .real_shadow
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	lob
+	beq	.rs_4bpp
+	nop
+	sub	r0
+	cmode
+	ibt	r0,#-16		; $F0 = solid stage-matched dark ground-tint shadow!
+	colour
+	sub	r0
+	sms	[m_tcmodecol],r0
+	sms	[m_texturemap],r0
+	bra	mdo_colour4
+	nop
+.rs_4bpp
+	ENDC
 	ibt	r0,#2		; dithering on
 	cmode
 	mibt	r0,mshadowcolour
@@ -5031,6 +5545,7 @@ mdo_col_special_cold
 	sub	r0
 	miwt	r0,1<<(2+8)
 .st_tcm
+mdo_col_tex_common
 	sms	[m_tcmodecol],r0
 	ibt	r0,#-1
 	sms	[m_texturemap],r0
@@ -5062,6 +5577,738 @@ mdo_col_special_cold
 	sms	[m_texptr],r0
 
 	mlbra	mdo_colour4
+
+	IFNE	MODE3_256X224_8BPP
+; Fast-path face color entry from misline (r2 = colour byte ptr in m_shapebank)
+mface_col_8bpp_cold
+	lms	r0,[m_mode3]
+	lob
+	bne	.fc8_m3
+	nop
+	mcall	mdo_colour_face		; 4bpp menus/title fallback
+	nop
+	bra	.fc8_ret_check
+	nop
+.fc8_m3
+	lms	r4,[m_objflags]
+	from	r4
+	hib
+	ibt	r1,#drawshadow>>8
+	and	r1
+	beq	.fc8_noshad
+	nop
+	ibt	r1,#truecolourshadow>>8
+	from	r4
+	hib
+	and	r1
+	bne	.fc8_noshad
+	nop
+	sub	r0
+	cmode
+	sms	[m_texturemap],r0
+	ibt	r0,#-16		; $F0 = solid stage-matched dark ground-tint shadow!
+	colour
+	bra	.fc8_flat_ret
+	nop
+.fc8_noshad
+	with	r4
+	or	#1			; bit 0 = 1 (3D polygon face with valid [r2+1..3] normal!)
+	getb				; r0 = colour byte
+	mcall	mdo_colour_8bpp_ng
+	nop
+.fc8_ret_check
+	lms	r0,[m_texturemap]
+	mtest	r0
+	beq	.fc8_flat_ret
+	nop
+	from	r2
+	to	r14
+	add	#4
+	mlbra	mcopypoly_tex_cold
+.fc8_flat_ret
+	from	r2
+	to	r14
+	add	#4
+	mlbra	mcopypoly
+
+; Shared Mode 3 8bpp shader (r0 = colour byte, r2 = saved rshapeptr, r4 = m_objflags, r11 = ret)
+mdo_colour_8bpp_ng
+	add	r0			; colourbyte << 1
+	ibt	r1,#default_c>>16
+	from	r1
+	romb
+	lms	r1,[m_colourptr]
+	to	r14
+	add	r1
+
+.c8_getword
+	mgetw	r3			; r3 = colourptr[colourbyte<<1]
+	from	r3
+	hib
+	ibt	r1,#-64			; $C0 = special (smooth / anim / textured)
+	and	r1
+	mlbne	.c8_special
+
+	sub	r0
+	cmode				; CMODE = $00 (zero dither, full 8-bit colour)
+	sms	[m_texturemap],r0
+
+	from	r3
+	hib				; 0..61 = COLLITE, 62 = COLDEPTH, 63 = COLNORM
+	ibt	r1,#62
+	cmp	r1
+	beq	.c8_depth
+	nop
+	blt	.c8_lite_go
+	nop
+
+; COLNORM / COLANIM fixed -> 256-byte dither-elimination OKLCH LUT
+.c8_fixed
+	ibt	r0,#col8_norm_lut>>16
+	romb
+	from	r3
+	lob
+	miwt	r1,col8_norm_lut&WM
+	to	r14
+	add	r1
+	getc
+	mlbra	mdo_colour4
+
+.c8_lite_go
+	mlbra	.c8_lite
+
+; COLDEPTH -> continuous 32/16/14-shade Z-depth lerp + live N.L directional sun lighting!
+.c8_depth
+	; Keep pure-black COLDEPTH $00 unlifted by directional sun
+	from	r3
+	lob
+	bne	.c8d_nz
+	nop
+	ibt	r1,#-2
+	with	r4
+	and	r1
+.c8d_nz
+	ibt	r0,#col8_depthtabs>>16
+	romb
+	miwt	r1,depthtabs&WM
+	lms	r0,[m_depthstab]
+	sub	r1			; theme * 128 (0, 128, 256, 384, 512)
+	from	r3
+	to	r1
+	lob
+	with	r1
+	add	r1
+	with	r1
+	add	r1			; r1 = (r3.lo & $1F) * 4
+	add	r1
+	miwt	r1,col8_depthtabs&WM
+	to	r14
+	add	r1
+	mgetbi	r6			; r6 = ramp_base
+	mgetbi	r3			; r3 = ramp_max (31, 15, or 13)
+	mgetbi	r5			; r5 = near_shade
+	getb				; r0 = far_shade
+
+	; Smooth Z-depth lerp: r5 = near + (((far - near) * (m_depth_tz >> 1)) << 1 >> 8)
+	sub	r5			; signed delta = far - near (-31..+31)
+	lms	r1,[m_depth_tz]
+	with	r1
+	lsr				; tz7 in 0..127 (non-negative for signed mult)
+	mult	r1
+	add	r0			; << 1 -> hib = floor(delta * tz7 / 128)
+	hib
+	sex
+	with	r5
+	add	r0
+
+	; Add live N.L directional sun shading for real 3D polygon faces when litesrc is on
+	mtest	r4			; bit 15 = litesrc
+	bpl	.c8d_clamp
+	nop
+	from	r4
+	and	#1			; bit 0 = valid 3D face normal at [r2+1..3]
+	beq	.c8d_clamp
+	nop
+
+	lms	r0,[m_shapebank]
+	romb
+	move	r14,r2
+	inc	r14
+	mgetbi	r0			; nx * lx
+	lms	r4,[m_rotlightx]
+	to	r1
+	mult	r4
+	mgetbi	r0			; + ny * ly
+	lms	r4,[m_rotlighty]
+	mult	r4
+	to	r1
+	add	r1
+	getb				; + nz * lz
+	lms	r4,[m_rotlightz]
+	mult	r4
+	add	r1			; r0 = signed 16-bit dot (-16129..+16129)
+	hib
+	sex				; r0 = signed (-63..+63)
+	asr
+	asr
+	asr
+	asr				; r0 = signed (-4..+3)
+	inc	r0			; biased +1 => (-3..+4) so front walls stay bright daylight Titanium!
+	ibt	r1,#24
+	from	r3
+	cmp	r1			; ramp_max >= 24 (32-shade Titanium/Cobalt)?
+	bge	.c8d_addsun
+	nop
+	asr				; 16/14-shade ramps -> signed (-2..+2)
+.c8d_addsun
+	with	r5
+	add	r0
+
+.c8d_clamp
+	mtest	r5
+	bpl	.c8d_ge0
+	nop
+	ibt	r5,#0
+.c8d_ge0
+	from	r5
+	cmp	r3
+	blt	.c8d_ok
+	nop
+	move	r5,r3
+.c8d_ok
+	from	r5
+	add	r6
+	colour
+	mlbra	mdo_colour4
+
+; COLLITE (0..11) -> full 8-bit hemisphere N.L + matte/glossy/dark LUT + Z-depth fog
+.c8_lite
+	mtest	r4			; r4 = m_objflags; bit 15 = litesrc
+	bmi	.c8_litok
+	nop
+	mlbra	.c8_fixed
+.c8_litok
+	ibt	r1,#11
+	cmp	r1
+	blt	.c8_midok
+	nop
+	move	r0,r1
+.c8_midok
+	add	r0
+	move	r6,r0			; r6 = mat_id * 2
+
+	lms	r0,[m_shapebank]
+	romb
+	move	r14,r2
+	inc	r14
+
+	mgetbi	r0			; nx * lx
+	lms	r4,[m_rotlightx]
+	to	r5
+	mult	r4
+	mgetbi	r0			; + ny * ly
+	lms	r4,[m_rotlighty]
+	mult	r4
+	to	r5
+	add	r5
+	getb				; + nz * lz
+	lms	r4,[m_rotlightz]
+	mult	r4
+	add	r5			; r0 = signed 16-bit dot
+
+	; Saturating << 1 -> hib ^ $80 => unsigned hemisphere idx [0..255]
+	move	r4,r0
+	add	r0
+	bvc	.c8_dotok
+	nop
+	mtest	r4
+	bpl	.c8_dotmax
+	nop
+	miwt	r0,$8000
+	bra	.c8_dotok
+	nop
+.c8_dotmax
+	miwt	r0,$7f00
+.c8_dotok
+	hib
+	miwt	r1,$80
+	xor	r1
+	lob
+	move	r5,r0			; r5 = unsigned ndotl idx (0..255)
+
+	ibt	r0,#col8_mat_tab>>16
+	romb
+	miwt	r1,col8_mat_tab&WM
+	from	r6
+	to	r14
+	add	r1
+	mgetbi	r6			; r6 = ramp_base (e.g. $28, $20, $48, $60, $C0, $F2)
+	getb				; r0 = lut_id (0..4)
+	swap				; r0 = lut_id << 8
+	IFNE	GOURAUD_8BPP_SHADING
+	sms	[m_gn_lut],r0
+	sms	[m_gn_ramp],r6
+	ENDC
+	add	r5
+	miwt	r1,col8_luts&WM
+	to	r14
+	add	r1
+	getb
+	lob
+	move	r5,r0			; r5 = shade (0..13 / 0..15 / 0..23)
+
+	; Smooth Z-depth atmospheric fog: fog = clamp(m_bigz >> 9, 0..5)
+	sub	r0
+	IFNE	GOURAUD_8BPP_SHADING
+	sms	[m_gn_fog],r0
+	ENDC
+	lms	r1,[m_bigz]
+	mtest	r1
+	bmi	.c8_nofog
+	nop
+	from	r1
+	hib
+	lsr
+	ibt	r1,#5
+	cmp	r1
+	blt	.c8_fogok
+	nop
+	move	r0,r1
+.c8_fogok
+	IFNE	GOURAUD_8BPP_SHADING
+	sms	[m_gn_fog],r0
+	ENDC
+	from	r5
+	sub	r0
+	bpl	.c8_shok
+	nop
+	sub	r0
+.c8_shok
+	move	r5,r0
+.c8_nofog
+	IFNE	GOURAUD_8BPP_SHADING
+	lms	r0,[m_gn_active]
+	lob
+	bne	.c8_try_gouraud
+	nop
+	ENDC
+.c8_flat_out
+	from	r5
+	add	r6			; ADD (not OR) supports arbitrary bases ($28, $48, $F2)!
+	colour
+	mlbra	mdo_colour4
+
+	IFNE	GOURAUD_8BPP_SHADING
+; Crease-aware per-vertex Gouraud shading for curved COLLITE polygons
+.c8_try_gouraud
+	lms	r0,[m_fnumpnts]
+	ibt	r1,#3
+	cmp	r1
+	blt	.c8_flat_out
+	nop
+	ibt	r1,#17
+	cmp	r1
+	bge	.c8_flat_out
+	nop
+	sms	[m_gn_fshade],r5
+	mpush	r11
+	mpush	r2
+
+	; Copy face vertex indices into m_gn_verts[0..n-1], aborting on Z-clip or if all creased
+	lms	r0,[m_shapebank]
+	romb
+	from	r2
+	to	r14
+	add	#4			; r14 -> vertex indices
+	lms	r12,[m_fnumpnts]
+	miwt	r7,m_gn_verts
+	lms	r11,[m_gn_gen]		; r11 = cur_gen (1..127)
+	ibt	r8,#0			; r8 = any_smooth flag
+	lms	r9,[m_objflags]
+	with	r9
+	add	r9			; bit 15 of r9 = onscreen flag (originally bit 14)
+
+.c8g_scan
+	mgetbi	r3			; r3 = vertex index v (0..249)
+	from	r3
+	stb	[r7]
+	inc	r7
+	; Skip Z-clip check if object is guaranteed onscreen
+	mtest	r9
+	bmi	.c8g_noz
+	nop
+	from	r3
+	umult	#6
+	miwt	r1,m_projpnts+4
+	add	r1
+	ldw	[r0]			; outcode word
+	ibt	r1,#$10
+	and	r1
+	mlbne	.c8g_abort_flat		; Z-clipped face -> let 3D clipper handle flat polygon!
+.c8g_noz
+	from	r3
+	add	r3
+	add	r0			; v * 4
+	miwt	r1,m_gn_buf
+	add	r1
+	ldb	[r0]
+	lob
+	cmp	r11			; tag == cur_gen (smooth vertex)?
+	bne	.c8g_snext
+	nop
+	ibt	r8,#1
+.c8g_snext
+	dec	r12
+	bne	.c8g_scan
+	nop
+
+	; If zero smooth vertices on this face (purely sharp building/box), stay flat!
+	mtest	r8
+	mlbeq	.c8g_abort_flat
+
+	; Evaluate per-vertex OKLCH shade into m_intpnts[v] & track min(r8)/max(r9)
+	ibt	r0,#col8_luts>>16
+	romb
+	lms	r12,[m_fnumpnts]
+	miwt	r2,m_gn_verts
+	ibt	r8,#127			; min_shade
+	ibt	r9,#0			; max_shade
+
+.c8g_vlp
+	ldb	[r2]
+	inc	r2
+	lob
+	move	r3,r0			; r3 = vertex index v
+	add	r3
+	add	r0			; v * 4
+	miwt	r1,m_gn_buf
+	to	r6
+	add	r1			; r6 = &m_gn_buf[v]
+	ldb	[r6]
+	lob
+	cmp	r11			; smooth vertex?
+	beq	.c8g_smooth_v
+	nop
+	lms	r0,[m_gn_fshade]	; hard-crease vertex -> use crisp face shade!
+	bra	.c8g_store_v
+	nop
+
+.c8g_smooth_v
+	inc	r6
+	ldb	[r6]			; nx
+	lms	r4,[m_rotlightx]
+	to	r5
+	mult	r4
+	inc	r6
+	ldb	[r6]			; ny
+	lms	r4,[m_rotlighty]
+	mult	r4
+	to	r5
+	add	r5
+	inc	r6
+	ldb	[r6]			; nz
+	lms	r4,[m_rotlightz]
+	mult	r4
+	add	r5			; r0 = signed 16-bit dot
+
+	; Saturating << 1 -> hib ^ $80 => unsigned hemisphere idx [0..255]
+	move	r4,r0
+	add	r0
+	bvc	.c8g_dok
+	nop
+	mtest	r4
+	bpl	.c8g_dmax
+	nop
+	miwt	r0,$8000
+	bra	.c8g_dok
+	nop
+.c8g_dmax
+	miwt	r0,$7f00
+.c8g_dok
+	hib
+	miwt	r1,$80
+	xor	r1
+	lob
+	lms	r1,[m_gn_lut]
+	add	r1
+	miwt	r1,col8_luts&WM
+	to	r14
+	add	r1
+	getb
+	lob
+	lms	r1,[m_gn_fog]
+	sub	r1
+	bpl	.c8g_store_v
+	nop
+	sub	r0
+
+.c8g_store_v
+	move	r4,r0			; r4 = v_shade (0..23)
+	miwt	r0,m_intpnts
+	add	r3
+	from	r4
+	stb	[r0]			; m_intpnts[v] = v_shade
+	from	r4
+	cmp	r8
+	bge	.c8g_nmin
+	nop
+	move	r8,r4
+.c8g_nmin
+	from	r9
+	cmp	r4
+	bge	.c8g_nmax
+	nop
+	move	r9,r4
+.c8g_nmax
+	dec	r12
+	mlbne	.c8g_vlp
+
+	; Only invoke Gouraud rasterizer if shade actually varies across this polygon!
+	from	r8
+	cmp	r9
+	beq	.c8g_abort_flat
+	nop
+
+	miwt	r0,smoothshade
+	sms	[m_texturemap],r0
+	lms	r0,[m_gn_ramp]		; high byte = $00 (CMODE=$00), low byte = ramp_base!
+	sms	[m_tcmodecol],r0
+	mpop	r2
+	mpop	r11
+	mlbra	mdo_colour4
+
+.c8g_abort_flat
+	mpop	r2
+	mpop	r11
+	lms	r5,[m_gn_fshade]
+	lms	r6,[m_gn_ramp]
+	from	r5
+	add	r6
+	colour
+	mlbra	mdo_colour4
+	ENDC
+
+.c8_special
+	mtest	r3
+	bpl	.c8_textured
+	nop
+	from	r3
+	add	r3
+	bpl	.c8_anim
+	nop
+	miwt	r0,smoothshade
+	sms	[m_texturemap],r0
+	miwt	r0,$0028		; CMODE=$00, Titanium White 24-shade base $28 ($28..$3F)
+	sms	[m_tcmodecol],r0
+	mlbra	mdo_colour4
+
+.c8_anim
+	miwt	r0,$3fff
+	to	r14
+	and	r3
+	lms	r0,[m_colframe]
+	to	r3
+	getb
+	dec	r3
+	and	r3
+	add	r0
+	inc	r0
+	to	r14
+	add	r14
+	mlbra	.c8_getword
+
+.c8_textured
+	; Reuse vanilla .st_tcm loader with Bank 7 ($70) + Freeze-High ($08 / $0C)!
+	from	r3
+	hib
+	ibt	r1,#$20			; bit 13 = defspr_hi
+	and	r1
+	beq	.c8_tlo
+	nop
+	miwt	r0,$0c70
+	mlbra	mdo_col_tex_common
+.c8_tlo
+	miwt	r0,$0870
+	mlbra	mdo_col_tex_common
+
+	IFNE	GOURAUD_8BPP_SHADING
+; Crease-aware vertex normal pre-pass called at mfaces entry (preserves r10 & restores r14)
+mgn_build_vnorms_cold
+	sub	r0
+	sms	[m_gn_active],r0
+	lms	r0,[m_mode3]
+	lob
+	mlbeq	.gn_skip
+	lms	r4,[m_objflags]
+	mtest	r4			; bit 15 = litesrc
+	mlbpl	.gn_skip
+	from	r4
+	hib
+	ibt	r1,#drawshadow>>8
+	and	r1
+	mlbne	.gn_skip
+
+	sms	[m_gn_faceptr],r14
+	lms	r0,[m_gn_gen]
+	inc	r0
+	ibt	r1,#$7f
+	and	r1
+	bne	.gn_genok
+	nop
+	; Self-initializing / 127-call wrap clear of m_gn_buf tag bytes
+	miwt	r3,m_gn_buf
+	miwt	r12,mmaxpnts
+	sub	r0
+	move	r13,pc
+	stb	[r3]
+	with	r3
+	add	#4
+	loop
+	nop
+	ibt	r0,#1
+.gn_genok
+	sms	[m_gn_gen],r0
+	move	r11,r0			; r11 = cur_gen (1..127)
+
+.gn_floop
+	getb
+	lob
+	mlbmi	.gn_done
+	inc	r14
+	ibt	r1,#$3f
+	to	r2
+	and	r1			; r2 = fnumpnts
+	ibt	r0,#3
+	from	r2
+	sub	r0
+	bge	.gn_poly
+	nop
+	with	r14
+	add	#5
+	with	r14
+	add	r2
+	bra	.gn_floop
+	nop
+
+.gn_poly
+	inc	r14			; skip vis
+	inc	r14			; skip colour
+	mgetbi	r0
+	to	r7
+	sex				; r7 = fx
+	mgetbi	r0
+	to	r8
+	sex				; r8 = fy
+	mgetbi	r0
+	to	r9
+	sex				; r9 = fz
+	from	r7
+	or	r8
+	or	r9
+	bne	.gn_vinit
+	nop
+	with	r14
+	add	r2
+	bra	.gn_floop
+	nop
+
+.gn_vinit
+	move	r12,r2
+.gn_vloop
+	mgetbi	r3			; r3 = vertex index v (0..249)
+	from	r3
+	add	r3
+	add	r0			; v * 4
+	miwt	r1,m_gn_buf
+	to	r6
+	add	r1			; r6 = &m_gn_buf[v]
+	ldb	[r6]
+	lob
+	cmp	r11			; tag == cur_gen (already visited & smooth)?
+	beq	.gn_merge
+	nop
+	sub	r11
+	miwt	r1,$80
+	cmp	r1			; tag == cur_gen | $80 (hard crease)?
+	beq	.gn_vnext
+	nop
+	; First visit: store cur_gen, fx, fy, fz
+	from	r11
+	stb	[r6]
+	inc	r6
+	from	r7
+	stb	[r6]
+	inc	r6
+	from	r8
+	stb	[r6]
+	inc	r6
+	from	r9
+	stb	[r6]
+	bra	.gn_vnext
+	nop
+
+.gn_merge
+	; Dot(face_n, cur_n) >= $2000 (~cos 59.5 deg) -> smooth average, else hard crease!
+	inc	r6
+	ldb	[r6]			; nx
+	to	r5
+	mult	r7
+	inc	r6
+	ldb	[r6]			; ny
+	mult	r8
+	to	r5
+	add	r5
+	inc	r6
+	ldb	[r6]			; nz
+	mult	r9
+	add	r5			; r0 = dot
+	miwt	r1,$2000
+	cmp	r1
+	bge	.gn_smooth
+	nop
+	; Hard crease (> ~60 deg): mark tag = cur_gen | $80
+	with	r6
+	sub	#3
+	miwt	r0,$80
+	or	r11
+	stb	[r6]
+	bra	.gn_vnext
+	nop
+
+.gn_smooth
+	; Smooth curved surface: running average (n + f) >> 1 (r6 currently at .nz!)
+	ldb	[r6]
+	sex
+	add	r9
+	asr
+	stb	[r6]
+	dec	r6
+	ldb	[r6]
+	sex
+	add	r8
+	asr
+	stb	[r6]
+	dec	r6
+	ldb	[r6]
+	sex
+	add	r7
+	asr
+	stb	[r6]
+
+.gn_vnext
+	dec	r12
+	bne	.gn_vloop
+	nop
+	mlbra	.gn_floop
+
+.gn_done
+	ibt	r0,#1
+	sms	[m_gn_active],r0
+	lms	r14,[m_gn_faceptr]
+.gn_skip
+	mlbra	mfaces_recache
+	ENDC
+	ENDC
 
 	endc
 
@@ -5557,7 +6804,15 @@ mprojectpoly
 	sub	r0
 	sms	[m_or_of_outcodes],r0
 
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	lms	r0,[m_ztabbank]
+	ELSEIF
 	ibt	r0,#ztab>>16
+	ENDC
+	ELSEIF
+	ibt	r0,#ztab>>16
+	ENDC
 	romb
 
 	miwt	rrotptr,m_clippolybuf
@@ -5571,6 +6826,21 @@ mprojectpoly
 	to	rz
 	mldwi	rrotptr		; z
 
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	mtest	rz
+	bmi	.pp_slow
+	nop
+	miwt	r4,ZOOM_FOCAL
+	from	rz
+	sub	r4
+	bcc	.pp_slow
+	nop
+	miwt	r4,maxztab
+	cmp	r4
+	bcs	.pp_slow
+	nop
+	ELSEIF
 	from	rz
 	hib
 	beq	.pp_slow	; rz < 256 -> slow
@@ -5579,6 +6849,17 @@ mprojectpoly
 	cmp	r4
 	bcs	.pp_slow	; rz >= maxztab or rz < 0 -> slow
 	nop
+	ENDC
+	ELSEIF
+	from	rz
+	hib
+	beq	.pp_slow	; rz < 256 -> slow
+	nop
+	ibt	r4,#maxztab>>8
+	cmp	r4
+	bcs	.pp_slow	; rz >= maxztab or rz < 0 -> slow
+	nop
+	ENDC
 
 	from	rx
 	add	rx
@@ -5961,10 +7242,36 @@ mdo_outcode_nx
 
 mdo_outcode
 
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_widescreen]
+	lob
+	beq	.moc_nows
+	nop
+	mws_scale_reg	rx
+.moc_nows
+	ENDC
+	IFNE	HIRES_512X384
+	lms	r0,[m_hires]
+	lob
+	beq	.moc_noh5
+	nop
+	with	rx
+	add	rx			; 2x X for Z-clipped vertices!
+.moc_noh5
+	ENDC
 	lms	r0,[m_vanishx]		; x += vanishx
 	with	rx
 	add	r0
 
+	IFNE	HALF_RES_30FPS
+	lms	r0,[m_halfres]
+	lob
+	beq	.mdo_nohr_y
+	nop
+	with	ry
+	asr
+.mdo_nohr_y
+	ENDC
 	lms	r0,[m_vanishy]	    	; y += vanishy
 	with	ry
 	add	r0
@@ -6051,8 +7358,15 @@ mdo_project
 	hib			; r0 = (x * 256).hi
 
 	cmp	rz	 	; if r0 >= rz then .overflow
+	IFNE	WIDE_256
+	bcc	.no_ovf_x16
+	nop
+	miwt	pc,.overflow
+.no_ovf_x16
+	ELSEIF
 	bcs	.overflow
 	nop
+	ENDC
 
 	move	r6,rz
 	mcall	mpdivu3216	; r4 = rx * 256 / rz
@@ -6112,6 +7426,55 @@ mdo_project
 .y_done
 	move	ry,r4
 .ry_zero
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_fullres]
+	lob
+	bne	.mdp_dozoom
+	nop
+	lms	r0,[m_hrwide]
+	lob
+	beq	.mdp_nozoom
+	nop
+.mdp_dozoom
+	ELSEIF
+	IFNE	HALF_RES_WIDE
+	lms	r0,[m_halfres]
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	ELSEIF
+	lms	r0,[m_fullres]
+	ENDC
+	ENDC
+	lob
+	beq	.mdp_nozoom
+	nop
+	ENDC
+	miwt	r6,ZOOM_EXTRA_Q16	; val * (1 + (ZOOM_FOCAL-256)/256) = val * ZOOM_FOCAL/256
+	from	rx
+	fmult
+	with	rx
+	add	r0
+	miwt	r0,16383
+	cmp	rx
+	bpl	.mdp_rxok
+	nop
+	move	rx,r0
+.mdp_rxok
+	from	ry
+	fmult
+	with	ry
+	add	r0
+	miwt	r0,16383
+	cmp	ry
+	bpl	.mdp_nozoom
+	nop
+	move	ry,r0
+.mdp_nozoom
+	ENDC
+	ENDC
 	mpop	pc
 	nop
 
@@ -6935,6 +8298,1290 @@ mcrotmatxy
 	stb	[rmatptr]	; mat33
 
 	endc
+
+	IFNE	HIRES_512X384
+; Mode 5 512x384 dedicated 2x-X & +-0.5px interlaced-Y projection loop
+; Placed outside projectpnts 512B cache with explicit equr bindings matching projectpnts!
+h5_rx		equr	1
+h5_ry		equr	2
+h5_bigx		equr	3
+h5_oc		equr	4
+h5_max		equr	5
+h5_rz		equr	6
+h5_rotptr	equr	7
+h5_projptr	equr	8
+h5_bigz		equr	9
+h5_bigy		equr	11
+
+outprojploop_h5
+	mcache
+.oph5_lp
+	move	r13,pc
+	mldwi	h5_rotptr
+	to	h5_rx
+	add	h5_bigx
+	mldwi	h5_rotptr
+	to	h5_ry
+	add	h5_bigy
+	mldwi	h5_rotptr
+	to	h5_rz
+	add	h5_bigz
+
+	ibt	h5_oc,#0
+	miwt	r0,maxztab
+	sub	h5_rz
+	bpl	.oph5_z1
+	nop
+	miwt	h5_rz,maxztab-1
+.oph5_z1
+	miwt	r0,256
+	sub	h5_rz
+	bpl	.oph5_znear
+	nop
+
+.oph5_znear1
+	with	h5_rz
+	bic	#1
+	miwt	r0,ztab
+	to	r14
+	add	h5_rz
+	lms	r5,[m_vanishx]		; 256 (Pass A) or 0 (Pass B)
+	to	h5_rz			; r6 = 32768/z
+	getb
+	inc	r14
+	with	h5_rz
+	getbh
+
+	sms	[m_h5_oc],h5_oc		; preserve h5_oc (r4) across lmult!
+	from	h5_rx
+	lmult				; (r0:r4) = rx * (32768/z)
+	with	r4
+	add	r4
+	rol				; >> 15
+	with	r4
+	add	r4
+	rol				; >> 14 = EXACT 512px 2x X!
+	add	r5			; + vanishx (256 or 0)
+	move	h5_rx,r0
+	mstwi	h5_projptr
+
+	from	h5_ry
+	lmult				; (r0:r4) = ry * (32768/z)
+	lms	h5_ry,[m_hires_yadd]	; $4000 Even (floor(y+0.5)), $0000 Odd (floor(y))
+	with	r4
+	add	h5_ry
+	db	$3f,$50			; adc #0 -> propagate carry into r0!
+	with	r4
+	add	r4
+	rol				; ((ry * 32768/z) + yadd) >> 15!
+	lms	h5_ry,[m_vanishy]
+	add	h5_ry
+	move	h5_ry,r0
+	mstwi	h5_projptr
+	lms	h5_oc,[m_h5_oc]
+
+	moves	r0,h5_rx
+	bmi	.oph5_x2
+	nop
+	lms	h5_max,[m_xright]
+	sub	h5_max
+	bmi	.oph5_x3
+	nop
+	inc	h5_oc
+.oph5_x2
+	inc	h5_oc
+.oph5_x3
+	with	h5_oc
+	mult	#4
+
+	moves	r0,h5_ry
+	bmi	.oph5_y4
+	nop
+	lms	h5_max,[m_ybot]
+	sub	h5_max
+	bmi	.oph5_y5
+	nop
+	inc	h5_oc
+.oph5_y4
+	inc	h5_oc
+.oph5_y5
+	ibt	r0,#31
+	xor	h5_oc
+	swap
+	or	h5_oc
+	stw	[h5_projptr]
+	inc	h5_projptr
+	to	r10
+	or	r10
+	loop
+	inc	h5_projptr
+	mlbra	mproj_done
+
+.oph5_znear
+	moves	r0,h5_rz
+	bpl	.oph5_zn1
+	nop
+	ibt	h5_oc,#$10/4
+	mneg	h5_rx
+	mneg	h5_ry
+	mneg	h5_rz
+.oph5_zn1
+	from	h5_rz
+	add	h5_rz
+	add	r0
+	add	r0
+	to	h5_rz
+	add	r0
+	moves	h5_rx,h5_rx
+	bmi	.oph5_nx
+	nop
+	iwt	r0,#maxprojXY
+	cmp	h5_rx
+	bpl	.oph5_xok
+	nop
+	iwt	h5_rx,#maxprojXY
+	bra	.oph5_xok
+	nop
+.oph5_nx
+	iwt	r0,#-maxprojXY
+	cmp	h5_rx
+	bmi	.oph5_xok
+	nop
+	iwt	h5_rx,#-maxprojXY
+.oph5_xok
+	moves	h5_ry,h5_ry
+	bmi	.oph5_ny
+	nop
+	iwt	r0,#maxprojXY
+	cmp	h5_ry
+	bpl	.oph5_yok
+	nop
+	iwt	h5_ry,#maxprojXY
+	bra	.oph5_yok
+	nop
+.oph5_ny
+	iwt	r0,#-maxprojXY
+	cmp	h5_ry
+	bmi	.oph5_yok
+	nop
+	iwt	h5_ry,#-maxprojXY
+.oph5_yok
+	from	h5_rx
+	add	h5_rx
+	add	r0
+	add	r0
+	to	h5_rx
+	add	r0
+	from	h5_ry
+	add	h5_ry
+	add	r0
+	add	r0
+	to	h5_ry
+	add	r0
+	mlbra	.oph5_znear1
+	ENDC
+
+	IFNE	UNIFIED_BUILD
+; Specialized zero-overhead cached projection loops for Modes 0, 2, 3
+; (Mode 1 Half-Res 224x96 runs directly inside projectpnts_cache above).
+; Explicit equr bindings matching projectpnts:
+up_rx		equr	1
+up_ry		equr	2
+up_bigx		equr	3
+up_oc		equr	4
+up_max		equr	5
+up_rz		equr	6
+up_rotptr	equr	7
+up_projptr	equr	8
+up_bigz		equr	9
+up_bigy		equr	11
+
+; --- Mode 2: Half-Res Wide Zoom 256x100 ---
+outproj_hrw_u
+	mcache
+	move	r13,pc
+	mldwi	up_rotptr
+	to	up_rx
+	add	up_bigx
+	mldwi	up_rotptr
+	to	up_ry
+	add	up_bigy
+	mldwi	up_rotptr
+	to	up_rz
+	add	up_bigz
+
+	miwt	r0,ZOOM_NEAR_Z
+	from	up_rz
+	sub	r0
+	miwt	r4,maxztab-ZOOM_NEAR_Z
+	cmp	r4
+	bcs	.opw_zslow
+	nop
+.opw_zok
+	with	up_rz
+	bic	#1
+	miwt	r0,ztab
+	to	r14
+	add	up_rz
+	miwt	r5,hrNum_col_100*4
+	to	up_rz
+	getb
+	inc	r14
+	with	up_rz
+	getbh
+
+	from	up_rx
+	fmult
+	rol
+	to	up_rx
+	add	r5
+	from	up_rx
+	mstwi	up_projptr
+
+	from	up_ry
+	fmult
+	ibt	up_ry,#marioVis_rows_100/2
+	to	up_ry
+	add	up_ry
+	from	up_ry
+	mstwi	up_projptr
+
+	from	up_rx
+	hib
+	bne	.opw_offx
+	nop
+
+	ibt	up_max,#marioVis_rows_100-1
+	from	up_ry
+	cmp	up_max
+	bcs	.opw_offy
+	nop
+
+	ibt	r0,#31
+	swap
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+.opw_zslow
+	mtest	up_rz
+	bmi	.opw_znear
+	nop
+	miwt	r0,maxztab-1
+	sub	up_rz
+	bpl	.opw_znear
+	nop
+	miwt	up_rz,maxztab-1
+	bra	.opw_zok
+	nop
+.opw_znear
+	ibt	up_oc,#0
+	mlbra	outprojznear
+
+.opw_offy
+	ibt	up_oc,#1
+	mtest	up_ry
+	bmi	.opw_stoc
+	nop
+	inc	up_oc
+	bra	.opw_stoc
+	nop
+
+.opw_offx
+	ibt	up_oc,#4
+	mtest	up_rx
+	bmi	.opw_chky
+	nop
+	ibt	up_oc,#8
+.opw_chky
+	ibt	up_max,#marioVis_rows_100-1
+	from	up_ry
+	cmp	up_max
+	bcc	.opw_stoc
+	nop
+	inc	up_oc
+	mtest	up_ry
+	bmi	.opw_stoc
+	nop
+	inc	up_oc
+.opw_stoc
+	ibt	r0,#31
+	xor	up_oc
+	swap
+	or	up_oc
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+; --- Mode 0: Standard 224x192 ---
+outproj_std_u
+	mcache
+	move	r13,pc
+	mldwi	up_rotptr
+	to	up_rx
+	add	up_bigx
+	mldwi	up_rotptr
+	to	up_ry
+	add	up_bigy
+	mldwi	up_rotptr
+	to	up_rz
+	add	up_bigz
+
+	from	up_rz
+	hib
+	dec	r0
+	ibt	r4,#(maxztab>>8)-1
+	cmp	r4
+	bcs	.ops_zslow
+	nop
+.ops_zok
+	with	up_rz
+	bic	#1
+	miwt	r0,ztab
+	to	r14
+	add	up_rz
+	ibt	r5,#gameNum_col*4
+	to	up_rz
+	getb
+	inc	r14
+	with	up_rz
+	getbh
+
+	from	up_rx
+	fmult
+	rol
+	to	up_rx
+	add	r5
+	from	up_rx
+	mstwi	up_projptr
+
+	from	up_ry
+	fmult
+	rol
+	ibt	up_ry,#gameNum_row*4
+	to	up_ry
+	add	up_ry
+	from	up_ry
+	mstwi	up_projptr
+
+	miwt	up_max,gameNum_col*8-1
+	from	up_rx
+	cmp	up_max
+	bcs	.ops_offx
+	nop
+
+	miwt	up_max,gameNum_row*8-1
+	from	up_ry
+	cmp	up_max
+	bcs	.ops_offy
+	nop
+
+	ibt	r0,#31
+	swap
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+.ops_zslow
+	mtest	up_rz
+	bmi	.ops_znear
+	nop
+	miwt	r0,maxztab-1
+	sub	up_rz
+	bpl	.ops_znear
+	nop
+	miwt	up_rz,maxztab-1
+	bra	.ops_zok
+	nop
+.ops_znear
+	ibt	up_oc,#0
+	mlbra	outprojznear
+
+.ops_offy
+	ibt	up_oc,#1
+	mtest	up_ry
+	bmi	.ops_stoc
+	nop
+	inc	up_oc
+	bra	.ops_stoc
+	nop
+
+.ops_offx
+	ibt	up_oc,#4
+	mtest	up_rx
+	bmi	.ops_chky
+	nop
+	ibt	up_oc,#8
+.ops_chky
+	miwt	up_max,gameNum_row*8-1
+	from	up_ry
+	cmp	up_max
+	bcc	.ops_stoc
+	nop
+	inc	up_oc
+	mtest	up_ry
+	bmi	.ops_stoc
+	nop
+	inc	up_oc
+.ops_stoc
+	ibt	r0,#31
+	xor	up_oc
+	swap
+	or	up_oc
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+; --- Mode 3: Full-Res 256x224 Zoom ---
+outproj_fr_u
+	mcache
+	move	r13,pc
+	mldwi	up_rotptr
+	to	up_rx
+	add	up_bigx
+	mldwi	up_rotptr
+	to	up_ry
+	add	up_bigy
+	mldwi	up_rotptr
+	to	up_rz
+	add	up_bigz
+
+	miwt	r0,ZOOM_NEAR_Z
+	from	up_rz
+	sub	r0
+	miwt	r4,maxztab-ZOOM_NEAR_Z
+	cmp	r4
+	bcs	.opf_zslow
+	nop
+.opf_zok
+	with	up_rz
+	bic	#1
+	miwt	r0,ztab
+	to	r14
+	add	up_rz
+	miwt	r5,fullNum_col*4
+	to	up_rz
+	getb
+	inc	r14
+	with	up_rz
+	getbh
+
+	from	up_rx
+	fmult
+	rol
+	to	up_rx
+	add	r5
+	from	up_rx
+	mstwi	up_projptr
+
+	from	up_ry
+	fmult
+	rol
+	ibt	up_ry,#fullNum_row*4
+	to	up_ry
+	add	up_ry
+	from	up_ry
+	mstwi	up_projptr
+
+	from	up_rx
+	hib
+	bne	.opf_offx
+	nop
+
+	miwt	up_max,fullNum_row*8-1
+	from	up_ry
+	cmp	up_max
+	bcs	.opf_offy
+	nop
+
+	ibt	r0,#31
+	swap
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+.opf_zslow
+	mtest	up_rz
+	bmi	.opf_znear
+	nop
+	miwt	r0,maxztab-1
+	sub	up_rz
+	bpl	.opf_znear
+	nop
+	miwt	up_rz,maxztab-1
+	bra	.opf_zok
+	nop
+.opf_znear
+	ibt	up_oc,#0
+	mlbra	outprojznear
+
+.opf_offy
+	ibt	up_oc,#1
+	mtest	up_ry
+	bmi	.opf_stoc
+	nop
+	inc	up_oc
+	bra	.opf_stoc
+	nop
+
+.opf_offx
+	ibt	up_oc,#4
+	mtest	up_rx
+	bmi	.opf_chky
+	nop
+	ibt	up_oc,#8
+.opf_chky
+	miwt	up_max,fullNum_row*8-1
+	from	up_ry
+	cmp	up_max
+	bcc	.opf_stoc
+	nop
+	inc	up_oc
+	mtest	up_ry
+	bmi	.opf_stoc
+	nop
+	inc	up_oc
+.opf_stoc
+	ibt	r0,#31
+	xor	up_oc
+	swap
+	or	up_oc
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+outproj_43_not_hr_u
+	lms	r4,[m_fullres]
+	with	r4
+	lob
+	mlbne	outproj_fr_u		; Mode 3: 256x224 Full-Res Zoom
+	mlbra	outproj_std_u		; Mode 0: 224x192 Standard
+
+; -------------------------------------------------------------------------
+; Anamorphic 16:9 Widescreen (3/4 horizontal scale) zero-overhead loops
+; X' = X - (X >> 2) is scheduled directly inside the ztab ROM fetch latency
+; slots -> ZERO extra hardware cycles per vertex!
+; -------------------------------------------------------------------------
+outproj_ws_disp_u
+	lms	r4,[m_std_vp]
+	mtest	r4
+	mlbne	outprojploop_w
+	lms	r4,[m_halfres]
+	with	r4
+	lob
+	beq	.opw_not_hr
+	nop
+	lms	r4,[m_hrwide]
+	with	r4
+	lob
+	mlbne	outproj_hrw_w		; Mode 2: 256x100 Half-Res Wide Zoom 16:9
+	mlbra	outproj_hr96_w		; Mode 1: 224x96 Half-Res Fast 16:9
+.opw_not_hr
+	lms	r4,[m_fullres]
+	with	r4
+	lob
+	mlbne	outproj_fr_w		; Mode 3: 256x224 Full-Res Zoom 16:9
+	mlbra	outproj_std_w		; Mode 0: 224x192 Standard 16:9
+
+; --- Widescreen Custom Viewport & Near-Z handler (16:9 3/4 X scale) ---
+outprojploop_w
+	mcache
+	move	r13,pc
+	mldwi	up_rotptr
+	to	up_rx
+	add	up_bigx
+	mldwi	up_rotptr
+	to	up_ry
+	add	up_bigy
+	mldwi	up_rotptr
+	to	up_rz
+	add	up_bigz
+
+	ibt	up_oc,#0
+	miwt	r0,maxztab
+	sub	up_rz
+	bpl	.opcw_z1
+	nop
+	miwt	up_rz,maxztab-1
+.opcw_z1
+	miwt	r0,ZOOM_NEAR_Z
+	sub	up_rz
+	bpl	outprojznear_w
+	nop
+
+outprojznear1_w
+	with	up_rz
+	bic	#1
+	miwt	r0,ztab
+	to	r14
+	add	up_rz
+	mws_scale_reg	up_rx
+	lms	r5,[m_vanishx]
+	to	up_rz
+	getb
+	inc	r14
+	with	up_rz
+	getbh
+
+	from	up_rx
+	fmult
+	rol
+	add	r5
+	move	up_rx,r0
+	mstwi	up_projptr
+
+	from	up_ry
+	fmult
+	rol
+	lms	up_ry,[m_halfres]
+	with	up_ry
+	lob
+	beq	.opcw_nohr
+	nop
+	asr
+.opcw_nohr
+	lms	up_ry,[m_vanishy]
+	add	up_ry
+	move	up_ry,r0
+	mstwi	up_projptr
+
+	moves	r0,up_rx
+	bmi	.opcw_x2
+	nop
+	lms	up_max,[m_xright]
+	sub	up_max
+	bmi	.opcw_x3
+	nop
+	inc	up_oc
+.opcw_x2
+	inc	up_oc
+.opcw_x3
+	with	up_oc
+	mult	#4
+
+	moves	r0,up_ry
+	bmi	.opcw_y4
+	nop
+	lms	up_max,[m_ybot]
+	sub	up_max
+	bmi	.opcw_y5
+	nop
+	inc	up_oc
+.opcw_y4
+	inc	up_oc
+.opcw_y5
+	ibt	r0,#31
+	xor	up_oc
+	swap
+	or	up_oc
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+outprojznear_w
+	moves	r0,up_rz
+	bpl	.opznw_1
+	nop
+	ibt	up_oc,#$10/4
+	mneg	up_rx
+	mneg	up_ry
+	mneg	up_rz
+.opznw_1
+	from	up_rz
+	add	up_rz
+	add	r0
+	add	r0
+	to	up_rz
+	add	r0
+
+	moves	up_rx,up_rx
+	bmi	.opznw_nx
+	nop
+	iwt	r0,#maxprojXY
+	cmp	up_rx
+	bpl	.opznw_xok
+	nop
+	iwt	up_rx,#maxprojXY
+	bra	.opznw_xok
+	nop
+.opznw_nx
+	iwt	r0,#-maxprojXY
+	cmp	up_rx
+	bmi	.opznw_xok
+	nop
+	iwt	up_rx,#-maxprojXY
+.opznw_xok
+	moves	up_ry,up_ry
+	bmi	.opznw_ny
+	nop
+	iwt	r0,#maxprojXY
+	cmp	up_ry
+	bpl	.opznw_yok
+	nop
+	iwt	up_ry,#maxprojXY
+	bra	.opznw_yok
+	nop
+.opznw_ny
+	iwt	r0,#-maxprojXY
+	cmp	up_ry
+	bmi	.opznw_yok
+	nop
+	iwt	up_ry,#-maxprojXY
+.opznw_yok
+	from	up_rx
+	add	up_rx
+	add	r0
+	add	r0
+	to	up_rx
+	add	r0
+	from	up_ry
+	add	up_ry
+	add	r0
+	add	r0
+	to	up_ry
+	add	r0
+	mlbra	outprojznear1_w
+
+; --- Mode 1 Widescreen: Half-Res 224x96 ---
+outproj_hr96_w
+	mcache
+	move	r13,pc
+	mldwi	up_rotptr
+	to	up_rx
+	add	up_bigx
+	mldwi	up_rotptr
+	to	up_ry
+	add	up_bigy
+	mldwi	up_rotptr
+	to	up_rz
+	add	up_bigz
+
+	from	up_rz
+	hib
+	dec	r0
+	ibt	r4,#(maxztab>>8)-1
+	cmp	r4
+	bcs	.op1w_zslow
+	nop
+.op1w_zok
+	with	up_rz
+	bic	#1
+	miwt	r0,ztab
+	to	r14
+	add	up_rz
+	mws_proj_p1	up_rx,r4
+	to	up_rz
+	getb
+	inc	r14
+	mws_proj_p2	up_rx,r4
+	ibt	r5,#hrNum_col_96*4
+	with	up_rz
+	getbh
+
+	from	up_rx
+	fmult
+	rol
+	to	up_rx
+	add	r5
+	from	up_rx
+	mstwi	up_projptr
+
+	from	up_ry
+	fmult
+	ibt	up_ry,#marioNum_row_96*4
+	to	up_ry
+	add	up_ry
+	from	up_ry
+	mstwi	up_projptr
+
+	miwt	up_max,hrNum_col_96*8-1
+	from	up_rx
+	cmp	up_max
+	bcs	.op1w_offx
+	nop
+
+	ibt	up_max,#marioVis_rows_96-1
+	from	up_ry
+	cmp	up_max
+	bcs	.op1w_offy
+	nop
+
+	ibt	r0,#31
+	swap
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+.op1w_zslow
+	mtest	up_rz
+	bmi	.op1w_znear
+	nop
+	miwt	r0,maxztab-1
+	sub	up_rz
+	bpl	.op1w_znear
+	nop
+	miwt	up_rz,maxztab-1
+	bra	.op1w_zok
+	nop
+.op1w_znear
+	ibt	up_oc,#0
+	mlbra	outprojznear_w
+
+.op1w_offy
+	ibt	up_oc,#1
+	mtest	up_ry
+	bmi	.op1w_stoc
+	nop
+	inc	up_oc
+	bra	.op1w_stoc
+	nop
+
+.op1w_offx
+	ibt	up_oc,#4
+	mtest	up_rx
+	bmi	.op1w_chky
+	nop
+	ibt	up_oc,#8
+.op1w_chky
+	ibt	up_max,#marioVis_rows_96-1
+	from	up_ry
+	cmp	up_max
+	bcc	.op1w_stoc
+	nop
+	inc	up_oc
+	mtest	up_ry
+	bmi	.op1w_stoc
+	nop
+	inc	up_oc
+.op1w_stoc
+	ibt	r0,#31
+	xor	up_oc
+	swap
+	or	up_oc
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+; --- Mode 2 Widescreen: Half-Res Wide Zoom 256x100 ---
+outproj_hrw_w
+	mcache
+	move	r13,pc
+	mldwi	up_rotptr
+	to	up_rx
+	add	up_bigx
+	mldwi	up_rotptr
+	to	up_ry
+	add	up_bigy
+	mldwi	up_rotptr
+	to	up_rz
+	add	up_bigz
+
+	miwt	r0,ZOOM_NEAR_Z
+	from	up_rz
+	sub	r0
+	miwt	r4,maxztab-ZOOM_NEAR_Z
+	cmp	r4
+	bcs	.op2w_zslow
+	nop
+.op2w_zok
+	with	up_rz
+	bic	#1
+	miwt	r0,ztab
+	to	r14
+	add	up_rz
+	mws_proj_p1	up_rx,r4
+	to	up_rz
+	getb
+	inc	r14
+	mws_proj_p2	up_rx,r4
+	miwt	r5,hrNum_col_100*4
+	with	up_rz
+	getbh
+
+	from	up_rx
+	fmult
+	rol
+	to	up_rx
+	add	r5
+	from	up_rx
+	mstwi	up_projptr
+
+	from	up_ry
+	fmult
+	ibt	up_ry,#marioVis_rows_100/2
+	to	up_ry
+	add	up_ry
+	from	up_ry
+	mstwi	up_projptr
+
+	from	up_rx
+	hib
+	bne	.op2w_offx
+	nop
+
+	ibt	up_max,#marioVis_rows_100-1
+	from	up_ry
+	cmp	up_max
+	bcs	.op2w_offy
+	nop
+
+	ibt	r0,#31
+	swap
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+.op2w_zslow
+	mtest	up_rz
+	bmi	.op2w_znear
+	nop
+	miwt	r0,maxztab-1
+	sub	up_rz
+	bpl	.op2w_znear
+	nop
+	miwt	up_rz,maxztab-1
+	bra	.op2w_zok
+	nop
+.op2w_znear
+	ibt	up_oc,#0
+	mlbra	outprojznear_w
+
+.op2w_offy
+	ibt	up_oc,#1
+	mtest	up_ry
+	bmi	.op2w_stoc
+	nop
+	inc	up_oc
+	bra	.op2w_stoc
+	nop
+
+.op2w_offx
+	ibt	up_oc,#4
+	mtest	up_rx
+	bmi	.op2w_chky
+	nop
+	ibt	up_oc,#8
+.op2w_chky
+	ibt	up_max,#marioVis_rows_100-1
+	from	up_ry
+	cmp	up_max
+	bcc	.op2w_stoc
+	nop
+	inc	up_oc
+	mtest	up_ry
+	bmi	.op2w_stoc
+	nop
+	inc	up_oc
+.op2w_stoc
+	ibt	r0,#31
+	xor	up_oc
+	swap
+	or	up_oc
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+; --- Mode 0 Widescreen: Standard 224x192 ---
+outproj_std_w
+	mcache
+	move	r13,pc
+	mldwi	up_rotptr
+	to	up_rx
+	add	up_bigx
+	mldwi	up_rotptr
+	to	up_ry
+	add	up_bigy
+	mldwi	up_rotptr
+	to	up_rz
+	add	up_bigz
+
+	from	up_rz
+	hib
+	dec	r0
+	ibt	r4,#(maxztab>>8)-1
+	cmp	r4
+	bcs	.op0w_zslow
+	nop
+.op0w_zok
+	with	up_rz
+	bic	#1
+	miwt	r0,ztab
+	to	r14
+	add	up_rz
+	mws_proj_p1	up_rx,r4
+	to	up_rz
+	getb
+	inc	r14
+	mws_proj_p2	up_rx,r4
+	ibt	r5,#gameNum_col*4
+	with	up_rz
+	getbh
+
+	from	up_rx
+	fmult
+	rol
+	to	up_rx
+	add	r5
+	from	up_rx
+	mstwi	up_projptr
+
+	from	up_ry
+	fmult
+	rol
+	ibt	up_ry,#gameNum_row*4
+	to	up_ry
+	add	up_ry
+	from	up_ry
+	mstwi	up_projptr
+
+	miwt	up_max,gameNum_col*8-1
+	from	up_rx
+	cmp	up_max
+	bcs	.op0w_offx
+	nop
+
+	miwt	up_max,gameNum_row*8-1
+	from	up_ry
+	cmp	up_max
+	bcs	.op0w_offy
+	nop
+
+	ibt	r0,#31
+	swap
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+.op0w_zslow
+	mtest	up_rz
+	bmi	.op0w_znear
+	nop
+	miwt	r0,maxztab-1
+	sub	up_rz
+	bpl	.op0w_znear
+	nop
+	miwt	up_rz,maxztab-1
+	bra	.op0w_zok
+	nop
+.op0w_znear
+	ibt	up_oc,#0
+	mlbra	outprojznear_w
+
+.op0w_offy
+	ibt	up_oc,#1
+	mtest	up_ry
+	bmi	.op0w_stoc
+	nop
+	inc	up_oc
+	bra	.op0w_stoc
+	nop
+
+.op0w_offx
+	ibt	up_oc,#4
+	mtest	up_rx
+	bmi	.op0w_chky
+	nop
+	ibt	up_oc,#8
+.op0w_chky
+	miwt	up_max,gameNum_row*8-1
+	from	up_ry
+	cmp	up_max
+	bcc	.op0w_stoc
+	nop
+	inc	up_oc
+	mtest	up_ry
+	bmi	.op0w_stoc
+	nop
+	inc	up_oc
+.op0w_stoc
+	ibt	r0,#31
+	xor	up_oc
+	swap
+	or	up_oc
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+; --- Mode 3 Widescreen: Full-Res 256x224 Zoom ---
+outproj_fr_w
+	mcache
+	move	r13,pc
+	mldwi	up_rotptr
+	to	up_rx
+	add	up_bigx
+	mldwi	up_rotptr
+	to	up_ry
+	add	up_bigy
+	mldwi	up_rotptr
+	to	up_rz
+	add	up_bigz
+
+	miwt	r0,ZOOM_NEAR_Z
+	from	up_rz
+	sub	r0
+	miwt	r4,maxztab-ZOOM_NEAR_Z
+	cmp	r4
+	bcs	.op3w_zslow
+	nop
+.op3w_zok
+	with	up_rz
+	bic	#1
+	miwt	r0,ztab
+	to	r14
+	add	up_rz
+	mws_proj_p1	up_rx,r4
+	to	up_rz
+	getb
+	inc	r14
+	mws_proj_p2	up_rx,r4
+	miwt	r5,fullNum_col*4
+	with	up_rz
+	getbh
+
+	from	up_rx
+	fmult
+	rol
+	to	up_rx
+	add	r5
+	from	up_rx
+	mstwi	up_projptr
+
+	from	up_ry
+	fmult
+	rol
+	ibt	up_ry,#fullNum_row*4
+	to	up_ry
+	add	up_ry
+	from	up_ry
+	mstwi	up_projptr
+
+	from	up_rx
+	hib
+	bne	.op3w_offx
+	nop
+
+	miwt	up_max,fullNum_row*8-1
+	from	up_ry
+	cmp	up_max
+	bcs	.op3w_offy
+	nop
+
+	ibt	r0,#31
+	swap
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+
+.op3w_zslow
+	mtest	up_rz
+	bmi	.op3w_znear
+	nop
+	miwt	r0,maxztab-1
+	sub	up_rz
+	bpl	.op3w_znear
+	nop
+	miwt	up_rz,maxztab-1
+	bra	.op3w_zok
+	nop
+.op3w_znear
+	ibt	up_oc,#0
+	mlbra	outprojznear_w
+
+.op3w_offy
+	ibt	up_oc,#1
+	mtest	up_ry
+	bmi	.op3w_stoc
+	nop
+	inc	up_oc
+	bra	.op3w_stoc
+	nop
+
+.op3w_offx
+	ibt	up_oc,#4
+	mtest	up_rx
+	bmi	.op3w_chky
+	nop
+	ibt	up_oc,#8
+.op3w_chky
+	miwt	up_max,fullNum_row*8-1
+	from	up_ry
+	cmp	up_max
+	bcc	.op3w_stoc
+	nop
+	inc	up_oc
+	mtest	up_ry
+	bmi	.op3w_stoc
+	nop
+	inc	up_oc
+.op3w_stoc
+	ibt	r0,#31
+	xor	up_oc
+	swap
+	or	up_oc
+	stw	[up_projptr]
+	inc	up_projptr
+	to	r10
+	or	r10
+	loop
+	inc	up_projptr
+	mlbra	mproj_done
+	ENDC
 
 
 

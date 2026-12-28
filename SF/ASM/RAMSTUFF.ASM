@@ -76,7 +76,12 @@ do_3d_display_l
 	plp
 	ENDC
 
+	IFNE	INTERP_60FPS
+	lda.l	interp_midframe
+	bne	.skip_parallel
+	ENDC
 	jsr	parallel_stuff
+.skip_parallel
 
 	a8
 .dowait	lda	m_sfr
@@ -85,7 +90,12 @@ do_3d_display_l
 	lda	mario_draw_mode
 	sta	m_scmr
 
+	IFNE	INTERP_60FPS
+	lda.l	interp_midframe
+	bne	.skip_alienflags
+	ENDC
 	jsl	alienflags_l
+.skip_alienflags
 
 	rtl
 
@@ -124,6 +134,49 @@ clronehalf_start_l
 	lda.l	m_bossmaxhp
 	sta	spr_bossmaxhp
 
+	IFNE	SRAM_DB
+	lda	#0
+	sta.l	gsu_async_active	; keep RON=1 across any IRQ during WRAM cache warm-up spin
+	lda	#mclrfull_db>>16
+	sta	m_pbr
+	ldx	#mclrfull_db&WM
+	php
+	sei
+	lda	mario_draw_mode
+	ora	#mm_ramn+mm_romn	; RON=1+RAN=1 while running spin in WRAM $7E
+	sta	m_scmr
+	stx	mr15
+	plp
+
+	; Let GSU fill mclrfull_db cache lines uncontended (~900mc in WRAM $7E)
+	ldy	#28
+.spin_db
+	dey
+	bne	.spin_db
+
+	php
+	sei
+	lda	m_sfr
+	and	#$20
+	beq	.db_already_done
+	lda	#1
+	sta.l	gsu_async_active
+	lda	mario_draw_mode
+	ora	#mm_ramn		; drop RON=0 before returning to ROM
+	sta	m_scmr
+	plp
+	bra	.db_ret
+.db_already_done
+	lda	mario_draw_mode
+	sta	m_scmr
+	lda	#1
+	sta.l	m_clrhalf2_done
+	plp
+.db_ret
+	plb
+	plp
+	rtl
+	ELSEIF
 	lda	#1
 	sta.l	gsu_async_active
 	lda	#mclrbitmaps2>>16
@@ -149,6 +202,7 @@ clronehalf_start_l
 	plb
 	plp
 	rtl
+	ENDC
 
 clronehalf_wait_l
 	php
@@ -166,9 +220,14 @@ clronehalf_wait_l
 	bne	.dowait
 .done	lda	mario_draw_mode
 	sta.l	m_scmr
+	IFNE	SRAM_DB
+	lda	#1
+	sta.l	m_clrhalf2_done
+	ENDC
 	plp
 	rtl
 
+	IFEQ	SRAM_DB
 clrhalf2_start_l
 	php
 	a8i16
@@ -234,6 +293,80 @@ clrhalf2_wait_l
 .h2_done
 	plp
 	rtl
+	ENDC
+
+	IFNE	SINGLE_VBLANK_DMA
+mclrfull_start_l
+	php
+	a8i16
+	phb
+	IFNE	FASTROM
+	lda	#$80
+	ELSEIF
+	lda	#0
+	ENDC
+	pha
+	plb
+
+	; Snapshot M-RAM values needed by do_sprites_l while RAN=0
+	lda.l	m_meters
+	sta	spr_meters
+	lda.l	m_bossmaxhp
+	sta	spr_bossmaxhp
+
+	lda	#1
+	sta.l	clr_half2_async
+	sta.l	gsu_async_active
+	lda	#mclrfull>>16
+	sta	m_pbr
+	ldx	#mclrfull&WM
+	php
+	sei
+	lda	mario_draw_mode
+	ora	#mm_ramn+mm_romn
+	sta	m_scmr
+	stx	mr15
+	plp
+
+	ldy	#30
+.spin_mf
+	dey
+	bne	.spin_mf
+
+	lda	m_sfr
+	and	#$20
+	beq	.mf_already_done
+	lda	mario_draw_mode
+	ora	#mm_ramn
+	sta	m_scmr
+	bra	.mf_ret
+.mf_already_done
+	lda	#0
+	sta.l	clr_half2_async
+	sta.l	gsu_async_active
+	lda	#1
+	sta.l	m_clrhalf2_done
+	lda	mario_draw_mode
+	sta.l	m_scmr
+.mf_ret
+	plb
+	plp
+	rtl
+
+mclrfull_wait_l
+	php
+	a8
+	lda.l	clr_half2_async
+	beq	.mf_done
+	lda	#0
+	sta.l	clr_half2_async
+	jsl	clronehalf_wait_l
+	lda	#1
+	sta.l	m_clrhalf2_done
+.mf_done
+	plp
+	rtl
+	ENDC
 
 ;-------------------------------------
 ; ASYNC MALLROTZSORT ROUTINES --------
@@ -262,7 +395,7 @@ mallrotzsort_start_l
 	sei
 	ENDC
 	lda	mario_draw_mode
-	ora	#mm_ramn		; RAN=1, RON=0 (overlap sort with REMOVEDEADAL_L)
+	ora	#mm_ramn+mm_romn	; RAN=1, RON=1 while warming cache from WRAM $7E
 	sta	m_scmr
 	stx	mr15
 	IFNE	SPEED_MODE
@@ -270,9 +403,24 @@ mallrotzsort_start_l
 	ENDC
 
 	; Keep 65816 in WRAM briefly so GSU fills its cache uncontended.
-	REPT	16
-	nop
-	ENDR
+	ldy	#20
+.spin_mz
+	dey
+	bne	.spin_mz
+
+	lda	m_sfr
+	and	#$20
+	beq	.mz_already_done
+	lda	mario_draw_mode
+	ora	#mm_ramn		; drop RON=0 before returning to Bank $00 ROM
+	sta	m_scmr
+	bra	.mz_ret
+.mz_already_done
+	lda	#0
+	sta.l	gsu_async_active
+	lda	mario_draw_mode
+	sta.l	m_scmr
+.mz_ret
 
 	plb
 	plp
@@ -379,10 +527,8 @@ dostrats_ram_l
 	jsl	init_strats_l		;init coll player move, etc.
 	jsl	update_objects_l
 	ldx	allst			;do all strategies
-.stratlp
-	a8
-	stz	aldead
 	a16
+.stratlp
 	lda	al_stratptr,x
 	bne	.do_strat
 	lda	al_HP,x
@@ -393,11 +539,12 @@ dostrats_ram_l
 	beq	.skip_strat
 .do_strat
 	a8
+	stz	aldead
 	jsl	do_strat_l
 	lda	aldead
 	bne	.killal
-.skip_strat
 	a16
+.skip_strat
 	ldy	_next,x
 .killed
 	tyx
@@ -406,6 +553,7 @@ dostrats_ram_l
 .killal
 	ldy	_next,x
 	jsl	removedeadal_l
+	a16
 	bra	.killed
 .cont
 	a8

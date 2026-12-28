@@ -1,10 +1,19 @@
-	global	mbumwipe,m_winwbglog,m_wintabptr
+	global	m_winwbglog,m_wintabptr
+	IFEQ	SINGLE_VBLANK_DMA!HALF_RES_30FPS
+	global	mbumwipe
+	ENDC
 	global	mcalcperc,mprt2zeros,mkrisdivu3115
 	global	m_numshapes,mdo_3d_display,m_dotsorstars
-	global	mclrbitmaps2,mclrbitmaps3,m_viewposx,m_clrhalf2_done
+	IFEQ	SRAM_DB
+	global	mclrbitmaps2,mclrbitmaps3
+	ENDC
+	global	m_viewposx,m_clrhalf2_done,m_drawmap
 	global	m_y1
 	global	bg_scrollbuffer,m_damage
-	global	m_boostanim,m_rotx,m_bigx,m_bigy,mcalc_circle
+	global	m_boostanim,m_rotx,m_bigx,m_bigy
+	IFEQ	HALF_RES_30FPS!MODE3_256X224_8BPP!HIRES_512X384
+	global	mcalc_circle
+	ENDC
 	global	m_circlebuf,m_circlebuf2,m_clrbitmaps
 	global	m_x1,m_txtdata,mprintstr,m_z1,m_xp1,mprtdecstop
 	global	mprtperc,mshowteammate
@@ -47,6 +56,30 @@
 	global	m_shieldup
 	endc
 
+
+	IFNE	HALF_RES_30FPS
+	global	m_halfres,msprintclippedstr
+	IFNE	UNIFIED_BUILD
+	global	m_hrwide,m_widescreen
+	ENDC
+	ENDC
+	IFNE	FULL_RES_256X224
+	global	m_fullres
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	global	m_mode3
+	ENDC
+	IFNE	HIRES_512X384
+	global	m_hires,m_hires_pass,m_hires_yadd,m_h5_oc
+	ENDC
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	global	m_ztabbank
+	ENDC
+	ENDC
+	IFNE	INTERP_60FPS
+	global	mcalc_wmat
+	ENDC
 
 	ifne	mario_stats3d
 	global	m_shapes_notdrawn

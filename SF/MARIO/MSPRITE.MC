@@ -222,6 +222,64 @@ msprite_rot
 	bmi	.div		; if z > maxztab then div
 	nop
 
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_fullres]
+	lob
+	bne	.ms_u_z294
+	nop
+	lms	r0,[m_hrwide]
+	lob
+	beq	.ms_u_z256
+	nop
+.ms_u_z294
+	miwt	r0,ZOOM_FOCAL
+	bra	.ms_u_zchk
+	nop
+.ms_u_z256
+	miwt	r0,256
+.ms_u_zchk
+	sub	r6
+	bpl	.div
+	nop
+	lms	r0,[m_ztabbank]
+	ELSEIF
+	IFNE	HALF_RES_WIDE
+	miwt	r0,ZOOM_FOCAL
+	sub	r6
+	bpl	.div
+	nop
+	lms	r0,[m_ztabbank]
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	ELSEIF
+	lms	r0,[m_fullres]
+	ENDC
+	lob
+	beq	.ms_z256
+	nop
+	miwt	r0,ZOOM_FOCAL
+	bra	.ms_zchk
+	nop
+.ms_z256
+	miwt	r0,256
+.ms_zchk
+	sub	r6
+	bpl	.div
+	nop
+	lms	r0,[m_ztabbank]
+	ENDC
+	ENDC
+	ELSEIF
+	miwt	r0,256		; if z < 256 then div
+	sub	r6
+	bpl	.div
+	nop
+	ibt	r0,#ztab>>16
+	ENDC
+	ELSEIF
 	miwt	r0,256		; if z < 256 then div
 	sub	r6
 	bpl	.div
@@ -230,6 +288,7 @@ msprite_rot
 ; look up 32768/z
 
 	ibt	r0,#ztab>>16
+	ENDC
 	romb
 
 	with	r6
@@ -260,6 +319,45 @@ msprite_rot
 	endc
 
 .div
+	IFNE	WIDE_256
+	IFNE	ZOOM_FOCAL_SCALE
+	IFNE	UNIFIED_BUILD
+	lms	r0,[m_fullres]
+	lob
+	bne	.ms_u_divz
+	nop
+	lms	r0,[m_hrwide]
+	lob
+	beq	.div_stock
+	nop
+.ms_u_divz
+	ELSEIF
+	IFNE	HALF_RES_WIDE
+	lms	r0,[m_halfres]
+	ELSEIF
+	IFNE	MODE3_256X224_8BPP
+	lms	r0,[m_mode3]
+	ELSEIF
+	lms	r0,[m_fullres]
+	ENDC
+	ENDC
+	lob
+	beq	.div_stock
+	nop
+	ENDC
+	move	r5,r6
+	miwt	r6,ZOOM_HALF
+	from	r4
+	lmult
+	move	r6,r5
+	sub	r0
+	mcall	mdivu3216
+	nop
+	bra	.nodiv
+	nop
+.div_stock
+	ENDC
+	ENDC
 	from	r4
 	lob
 	swap

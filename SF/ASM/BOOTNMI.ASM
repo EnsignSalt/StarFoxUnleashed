@@ -56,6 +56,10 @@ startboot	disable ; Disable Interrupts
 	jsl	CheckForMSU1_l ; Check for the MSU-1
 	ENDC
 
+	IFNE	UNIFIED_BUILD
+	jsl	boot_menu_l ; Boot-time mode selection menu
+	ENDC
+
 	IFEQ	nointroseq ; start conditional: if nointroseq = 0
 	jsl	intro_l ; Jump to Intro Sequence
 	ENDC ; End conditional
@@ -107,9 +111,37 @@ restart	ai16 ; set A/X/Y to 16 bit
 	pha
 	ENDC
 
+	IFNE	UNIFIED_BUILD
+	; Preserve runtime boot-menu mode & toggles across restart's initialise_ram
+	i16
+	ldx	#0
+.save_opt
+	lda.l	opt_boot_mode,x
+	pha
+	inx
+	cpx	#22
+	bne	.save_opt
+	i8
+	ENDC
+
 	jsr	initialise_ram ; Clear RAM
 
 	a8
+	IFNE	UNIFIED_BUILD
+	i16
+	ldx	#21
+.rest_opt
+	pla
+	sta.l	opt_boot_mode,x
+	dex
+	bpl	.rest_opt
+	lda.l	opt_widescreen
+	sta.l	m_widescreen
+	lda	#0
+	sta.l	m_widescreen+1
+	i8
+	ENDC
+
 	IFNE	rngmode	; if rngmode is xorshift/set at boot
 	pla
 	sta	rand+1

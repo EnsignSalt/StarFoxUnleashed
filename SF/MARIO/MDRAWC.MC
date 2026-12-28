@@ -541,8 +541,11 @@ mclp_poly
 	jmp	_jp
 	nop
 .1
-
+	IFNE	WIDE_256
+	lms	r0,[m_xright]
+	ELSEIF
 	miwt	r0,mrightclp
+	ENDC
 	sub	_x1
 
 ;	mexec	m
@@ -648,7 +651,11 @@ mclp_poly
 	inc	_rampt
 	inc	_rampt
 .dxpx1done			;check second point
+	IFNE	WIDE_256
+	lms	_acl,[m_xright]
+	ELSEIF
 	miwt	_acl,mrightclp
+	ENDC
 	from	_acl
 	sub	_x2
 
@@ -746,8 +753,11 @@ mclp_poly
 	jmp	_jp
 	nop
 .11
-
+	IFNE	WIDE_256
+	lms	_acl,[m_xright]
+	ELSEIF
 	miwt	_acl,mrightclp
+	ENDC
 	from	_acl
 	sub	_x2
 
@@ -1059,7 +1069,11 @@ mclp_PART_2
 	nop
 .1
 
+	IFNE	HALF_RES_30FPS!FULL_RES_256X224
+	lms	r0,[m_ybot]
+	ELSEIF
 	miwt	r0,mbotclp
+	ENDC
 	sub	_y1
 
 ;	mexec	m
@@ -1165,7 +1179,11 @@ mclp_PART_2
 	inc	_rampt
 	inc	_rampt
 .dypy1done			;check second point
+	IFNE	HALF_RES_30FPS!FULL_RES_256X224
+	lms	_acl,[m_ybot]
+	ELSEIF
 	miwt	_acl,mbotclp
+	ENDC
 	from	_acl
 	sub	_y2
 
@@ -1263,8 +1281,11 @@ mclp_PART_2
 	jmp	_jp
 	nop
 .11
-
+	IFNE	HALF_RES_30FPS!FULL_RES_256X224
+	lms	_acl,[m_ybot]
+	ELSEIF
 	miwt	_acl,mbotclp
+	ENDC
 	from	_acl
 	sub	_y2
 

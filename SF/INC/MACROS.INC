@@ -900,6 +900,11 @@ mulusmac	macro
 
 mulslogmac	macro
 
+	IFNE	HALF_RES_30FPS
+	ldx	\2
+	lda	\1
+	jsr	hr_mulslog_b31
+	ELSEIF
 	lda	\1
 	asl	a
 	ldx	#0
@@ -920,12 +925,17 @@ mulslogmac	macro
 	inc	a
 .\@end
 	tax
+	ENDC
 
 	endm
 
 ; Reuses m7a (already loaded with \1<<1 by preceding mulslogmac \1,...)
 mulslogmac2	macro
 
+	IFNE	HALF_RES_30FPS
+	ldx	\2
+	jsr	hr_mulslog_b31_2
+	ELSEIF
 	lda	\2
 	sta	m7b
 	lda	mpymr
@@ -935,12 +945,18 @@ mulslogmac2	macro
 	inc	a
 .\@end
 	tax
+	ENDC
 
 	endm
 
 ;------------------------------------------------------------------------
 
 mulslogmacram	macro
+	IFNE	HALF_RES_30FPS
+	ldx	\2
+	lda	\1
+	jsr	hr_mulslog_ram
+	ELSEIF
 	lda	\1
 	asl	a
 	ldx	#0
@@ -962,12 +978,17 @@ mulslogmacram	macro
 	beq	.\@done
 	inx
 .\@done
+	ENDC
 
 	endm
 
 ; Reuses m7a (already loaded with \1<<1 by preceding mulslogmacram \1,...)
 mulslogmac2ram	macro
 
+	IFNE	HALF_RES_30FPS
+	ldx	\2
+	jsr	hr_mulslog_ram_2
+	ELSEIF
 	lda	\2
 	sta.l	m7b
 	lda.l	mpymr
@@ -977,6 +998,7 @@ mulslogmac2ram	macro
 	beq	.\@done
 	inx
 .\@done
+	ENDC
 
 	endm
 

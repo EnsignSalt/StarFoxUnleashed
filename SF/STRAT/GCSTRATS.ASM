@@ -2672,12 +2672,18 @@ pshipcolony_Istrat
 	s_set_strat	x,pshipcolony_strat
 	s_set_speed	x,#medpspeed
 	s_set_alsflag	x,shadow
+	IFNE	SPEED_MODE
+	s_set_alvar	W,x,al_sword1,#0
+	s_set_alvar	W,x,al_sword2,#0
+	s_set_var	W,outvx,#0
+	s_set_var	W,outvz,#0
+	ENDC
 pshipcolony_strat
 	s_start_strat
 	
+	IFEQ	SPEED_MODE
 	s_copy_alvar2var	B,x,svar_byte1,al_rotx
 	s_scale_var		B,svar_byte1,1
-	IFEQ	SPEED_MODE
 	s_achase_alvar		B,x,al_rotz,svar_byte1,4
 	s_achase_var		B,outvz+1,svar_byte1,4
 
@@ -2685,12 +2691,15 @@ pshipcolony_strat
 	s_neg_var		B,svar_byte1
 	s_achase_var		B,outvx+1,svar_byte1,2
 	ELSEIF
-	s_achase_alvar		B,x,al_rotz,svar_byte1,5
-	s_achase_var		B,outvz+1,svar_byte1,5
+	s_copy_alvar2var	W,x,svar_word1,al_sword1
+	s_scale_var		W,svar_word1,1
+	s_achase_alvar		W,x,al_sword2,svar_word1,5
+	s_copy_alvar2alvar	B,x,al_rotz,x,al_sword2+1
+	s_achase_var		W,outvz,svar_word1,5
 
-	s_copy_alvar2var	B,x,svar_byte1,al_rotx
-	s_neg_var		B,svar_byte1
-	s_achase_var		B,outvx+1,svar_byte1,3
+	s_copy_alvar2var	W,x,svar_word1,al_sword1
+	s_neg_var		W,svar_word1
+	s_achase_var		W,outvx,svar_word1,3
 	ENDC
 
 	s_decbne_alvar		B,x,al_sbyte1,.nnext
@@ -2702,7 +2711,10 @@ pshipcolony_strat
 	IFEQ	SPEED_MODE
 	s_achase_alvar2alvar	B,x,al_rotx,x,al_sbyte3,3
 	ELSEIF
-	s_achase_alvar2alvar	B,x,al_rotx,x,al_sbyte3,4
+	s_set_var		B,svar_word1,#0
+	s_copy_alvar2var	B,x,svar_word1+1,al_sbyte3
+	s_achase_alvar		W,x,al_sword1,svar_word1,4
+	s_copy_alvar2alvar	B,x,al_rotx,x,al_sword1+1
 	ENDC
 
 .cont	
@@ -2730,20 +2742,31 @@ pshipcolony_strat
 	ENDC
 .straightstrat
 	s_start_strat
+	IFEQ	SPEED_MODE
 	s_achase_var		B,outvz+1,#0,4
 	s_achase_var		B,outvx+1,#0,4
 	s_achase_alvar		B,x,al_rotz,#0,4
 	s_achase_alvar		B,x,al_rotx,#0,4
-	IFEQ	SPEED_MODE
 	s_add_alvar		W,x,al_worldz,#150
-	ELSEIF
-	s_add_alvar		W,x,al_worldz,#75
-	ENDC
 	s_achase_alvar		W,x,al_worldy,#Ltunnel_viewCY,4
+	ELSEIF
+	s_achase_var		W,outvz,#0,4
+	s_achase_var		W,outvx,#0,4
+	s_achase_alvar		W,x,al_sword2,#0,4
+	s_copy_alvar2alvar	B,x,al_rotz,x,al_sword2+1
+	s_achase_alvar		W,x,al_sword1,#0,4
+	s_copy_alvar2alvar	B,x,al_rotx,x,al_sword1+1
+	s_add_alvar		W,x,al_worldz,#75
+	s_achase_alvar		W,x,al_worldy,#Ltunnel_viewCY,5
+	ENDC
 	s_decbne_alvar		B,x,al_sbyte1,.cont
 	s_set_objtobeplayer	y
 	s_set_strat		y,playerinLtunnel_Istrat
 	stz			dozrot
+	IFNE	SPEED_MODE
+	s_set_var		W,outvx,#0
+	s_set_var		W,outvz,#0
+	ENDC
 	s_clr_alsflag		y,invisible
 	s_set_alvar		W,y,al_worldx,#0
 	s_set_alvar		W,y,al_worldy,#Ltunnel_viewCy
@@ -2761,6 +2784,7 @@ pshipcolony_strat
 pipescale	=	16
 		  
 pshipcolonyrot_tab
+	IFEQ	SPEED_MODE
 	db	((120/2)<<4)/medpspeed,0
 
 	db	((40*pipescale)/medpspeed)-5,(deg360/12)*0
@@ -2795,6 +2819,34 @@ pshipcolonyrot_tab
 	db	((100*pipescale)/medpspeed),(deg360/12)*0
 
 	db	0
+	ELSEIF
+	db	38,0				; live-pipe-matched (n3dvecs vel=28/f, max_err<=66.3)
+
+	db	9,(deg360/12)*0
+	db	19,(deg360/12)*-1
+	db	30,(deg360/12)*-2
+	db	18,(deg360/12)*-1
+	db	29,(deg360/12)*0
+	db	15,(deg360/12)*1
+	db	24,(deg360/12)*2
+	db	28,(deg360/12)*3
+	db	26,(deg360/12)*3
+
+	db	14,(deg360/12)*2
+	db	30,(deg360/12)*1
+	db	28,(deg360/12)*0
+	db	26,(deg360/12)*-1
+	db	15,(deg360/12)*-2
+
+	db	10,(deg360/12)*-3
+	db	23,(deg360/12)*-2
+	db	15,(deg360/12)*-1
+
+	db	24,(deg360/12)*0
+
+	db	56,(deg360/12)*0
+	db	0
+	ENDC
 ;**********************************************************************************
 ; AUTOGUIDE: Space Armada Core Navigation Entry - Choreographed bank-and-pitch flight path guiding the Arwing down the flagship core shaft.
 pshipwashent_Istrat

@@ -17,6 +17,9 @@
 	include	EXT\trans.ext
 	include	EXT\sprites.ext
 	include	EXT\windows.ext
+	IFNE	FULL_RES_256X224!SRAM_DB!MODE3_256X224_8BPP
+	include	EXT\mhofs.ext
+	ENDC
 
 
 	include	EXT\gstrats.ext
@@ -89,9 +92,41 @@ nmi_vn
 	bankend	0
 
 	bank	32
+	IFNE	SINGLE_VBLANK_DMA
+	extern	mshowgrid_l,do_sprites_l
+	ENDC
+	IFNE	HALF_RES_30FPS
+	IFEQ	SRAM_DB
+	extern	facedata,mclr_hrobj_text,mclr_hrobj_hp,pausetxt,waitdma_l
+	ELSEIF
+	extern	facedata,pausetxt,waitdma_l
+	ENDC
+	ENDC
+	IFNE	UNIFIED_BUILD
+	extern	facedata_ws
+	ENDC
+	IFNE	WIDE_256
+	extern	ztab
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	public	col8_mat_tab,col8_mood_offs,col8_luts,col8_norm_lut,col8_depthtabs,col8_ramps
+	ENDC
+	IFNE	HIRES_512X384
+	extern	mclrfull,mcopyface_h5
+	ENDC
 	public	bgandpcr
 	inccru	bgandpcr,data\and.pcr
 	incfile	ASM\tunnelhd.asm
+	IFNE	UNIFIED_BUILD
+	incfile	ASM\bootmenu.asm
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	incfile	DATA\COL8\COL8DATA.ASM
+	incfile	DATA\BG4\BG4DATA.ASM
+	ENDC
+	IFNE	HIRES_512X384
+	incfile	DATA\BG5\BG5DATA.ASM
+	ENDC
 	incfile	STRAT\istrats.asm
 	incfile	STRAT\d3strats.asm
 	IFNE	MSU1

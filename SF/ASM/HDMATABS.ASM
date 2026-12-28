@@ -2,6 +2,9 @@ hdmaf_inidisp	equ	%00000010
 hdmaf_bg2hofs	equ	%00000100
 hdmaf_win	equ	%00001000
 hdmaf_bg2vofs	equ	%00010000
+	IFNE	HALF_RES_30FPS
+hdmaf_bg1vofs	equ	%01000000
+	ENDC
 
 
 hdma_start	equ	(*-ramstart)+$28000
@@ -10,18 +13,32 @@ xhdma_start
 
 xhdma_wh0wh1_1	db	15
 	dw	0ff00h
+	IFNE	HALF_RES_WIDE
+	rept	200
+	db	1
+	dw	0ff00h
+	endr
+	ELSEIF
 	rept	192
 	db	1
 	dw	0ff00h
 	endr
+	ENDC
 	db	0
 
 xhdma_wh0wh1_2	db	15
 	dw	0ff00h
+	IFNE	HALF_RES_WIDE
+	rept	200
+	db	1
+	dw	0ff00h
+	endr
+	ELSEIF
 	rept	192
 	db	1
 	dw	0ff00h
 	endr
+	ENDC
 	db	0
 
 

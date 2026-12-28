@@ -5753,7 +5753,11 @@ madbiker_istrat
 	a16
 	lda	al_worldz,x
 	sec
+	IFEQ	SPEED_MODE
 	sbc	#120
+	ELSEIF
+	sbc	#155		; compensate medPspeed=30 vs 65 so post-s_add_playerz rz=185 matches vanilla
+	ENDC
 	cmp.w	al_worldz,y
 	s_jsr	truck_accel
 	shorta
@@ -5783,8 +5787,13 @@ madbiker_istrat
 	s_set_objtobeplayer	y
 	a16
 	lda	al_worldz,x
+	IFEQ	SPEED_MODE
 	clc
 	adc	#10
+	ELSEIF
+	sec
+	sbc	#25		; compensate medPspeed=30 vs 65 so post-s_add_playerz rz=+55 matches vanilla
+	ENDC
 	cmp.w	al_worldz,y
 	s_jsr	truck_accel
 	shorta
@@ -5943,8 +5952,9 @@ madbiker_istrat
 	s_cmp_alvar	B,x,al_rotx,#24
 	ELSEIF
 	s_sub_alvars	W,x,al_worldz,x,al_sword2
-	s_add_alvar	W,x,al_sword2,#1
-	s_jmp_notANDframe #1,.noextsw2
+	lda	gameframe
+	and	#3
+	beq	.noextsw2
 	s_add_alvar	W,x,al_sword2,#1
 .noextsw2
 	s_falldown_Yvec		x,1,#1,#-25,explode_istrat
@@ -5953,7 +5963,7 @@ madbiker_istrat
 	s_add_alvar	B,x,al_rotx,#2
 	s_jmp_NOTalsflag x,sflag6,.noflip
 	s_add_alvar	B,x,al_rotx,#12
-	s_cmp_alvar	B,x,al_rotx,#12
+	s_cmp_alvar	B,x,al_rotx,#14
 	ENDC
 	s_bcc		.killit
 .noflip
@@ -6002,19 +6012,42 @@ madbiker_istrat
 ; - - - - - - - - - - - - - - - - - - - - - - - -
 .move
 
+	IFEQ	SPEED_MODE
 	lda	al_rotz,x
 	eor	#255
 	inc	a
 	asra
 	asra
-	IFNE	SPEED_MODE
-	asra
-	ENDC
 	a16
 	sexa
 	clc
 	adc	al_worldx,x
 	sta	al_worldx,x
+	ELSEIF
+	; Unbiased symmetric (sexa(-al_rotz) + 3 + (gameframe & 1)) >> 3
+	; Eliminates two's-complement >>3 bias that weakened rightward shunting by 26%
+	lda	al_rotz,x
+	eor	#255
+	inc	a
+	a16
+	sexa
+	pha
+	lda	gameframe
+	and	#1
+	clc
+	adc	#3
+	adc	1,s
+	cmp	#$8000
+	ror	a
+	cmp	#$8000
+	ror	a
+	cmp	#$8000
+	ror	a
+	clc
+	adc	al_worldx,x
+	sta	al_worldx,x
+	pla
+	ENDC
 
 	s_push_alvar		W,x,al_worldx
 	s_set_objtobeplayer	y
@@ -6093,7 +6126,11 @@ madtrucker_istrat
 ;**********
 .movefarforward
 	a16
+	IFEQ	SPEED_MODE
 	lda	#1200
+	ELSEIF
+	lda	#1235
+	ENDC
 	s_jsr	dzdistless
 	shorta
 	s_bcc	.nxttime
@@ -6420,7 +6457,11 @@ madtrucker_istrat
 	a16
 	lda	al_worldz,x
 	sec
+	IFEQ	SPEED_MODE
 	sbc	#1200
+	ELSEIF
+	sbc	#1235
+	ENDC
 	cmp.w	al_worldz,y
 	s_jsr	truck_accel
 	shorta
@@ -6431,7 +6472,11 @@ madtrucker_istrat
 	a16
 	lda	al_worldz,x
 	sec
+	IFEQ	SPEED_MODE
 	sbc	#120
+	ELSEIF
+	sbc	#155		; effective rz=185 after s_add_playerz
+	ENDC
 	cmp.w	al_worldz,y
 	s_jsr	truck_accel
 	shorta
@@ -6439,14 +6484,22 @@ madtrucker_istrat
 	a16
 	lda	al_worldz,x
 	sec
+	IFEQ	SPEED_MODE
 	sbc	#50
+	ELSEIF
+	sbc	#85		; effective floor clamp rz=115 after s_add_playerz
+	ENDC
 	cmp.w	al_worldz,y
 	a8
 	s_bpl	.move
 	a16
 	lda.w	al_worldz,y
 	clc
+	IFEQ	SPEED_MODE
 	adc	#50
+	ELSEIF
+	adc	#85
+	ENDC
 	sta	al_worldz,x
 	jmp	.move
 ;- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -6455,7 +6508,11 @@ madtrucker_istrat
 	a16
 	lda		al_worldz,x
 	sec
+	IFEQ	SPEED_MODE
 	sbc		#600
+	ELSEIF
+	sbc		#635		; effective rz=665 after s_add_playerz
+	ENDC
 	cmp.w		al_worldz,y
 	s_jsr		truck_accel
 	shorta
@@ -6515,7 +6572,11 @@ madtrucker_istrat
 	s_decbne_alvar	B,x,al_sbyte1,.swervy
 	s_set_expstrat	x,.skid
 	s_or_var	B,maptrigger,#2
+	IFEQ	SPEED_MODE
 	s_set_alvar	W,x,al_sword1,#20
+	ELSEIF
+	s_set_alvar	W,x,al_sword1,#10
+	ENDC
 	jsl		bigwhiteFOsprite_l
 	stx		circleobj
 	IFNE	RUMBLE
@@ -6535,8 +6596,11 @@ madtrucker_istrat
 	s_set_alvar2vartab	B,B,B,x,al_roty,x1,sintab,-3
 	s_jsr		.farleftlane
 	s_jsr		.destroybikes
+	IFNE	SPEED_MODE
+	s_jmp_notANDframe	#1,.nsprk1
+	ENDC
 	s_jsr		.genspark
-	s_jmp		.move
+.nsprk1	s_jmp		.move
 
 .skid
 	s_start_strat
@@ -6558,7 +6622,7 @@ madtrucker_istrat
 	s_set_alvar	W,x,al_sword1,#40
 	ELSEIF
 	s_achase_alvar	B,x,al_roty,#-deg45-deg22,3,.nozchange
-	s_set_alvar	W,x,al_sword1,#20
+	s_set_alvar	W,x,al_sword1,#17	; 17 - 30 = -13/tick (-390/s) matches vanilla 40 - 65 = -25/tick (-375/s)
 	ENDC
 .nozchange
 ;	s_jsr		.destroybikes
@@ -6585,13 +6649,16 @@ madtrucker_istrat
 	IFEQ	SPEED_MODE
 	s_sub_alvar	W,x,al_sword1,#15
 	ELSEIF
-	s_sub_alvar	W,x,al_sword1,#3
+	s_sub_alvar	W,x,al_sword1,#4
 	ENDC
 .noadd
 	s_jsr		.destroybikes
+	IFNE	SPEED_MODE
+	s_jmp_notANDframe	#1,.nsprk2
+	ENDC
 	s_jsr		.genspark
 	s_jsr		.genspark2
-	s_jmp		.nomove
+.nsprk2	s_jmp		.nomove
 
 .destroybikes
 	ldy	#air_1

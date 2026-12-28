@@ -7,6 +7,27 @@
 	global	MTUNNELGRAD
 	global	MWIBBLETUNNEL
 	global	MNOGRAD
+	IFNE	SINGLE_VBLANK_DMA!HALF_RES_30FPS
+	global	mbumwipe
+	ENDC
+	IFNE	SINGLE_VBLANK_DMA
+	global	mclrfull
+	ENDC
+	IFNE	SRAM_DB
+	global	mclrfull_db
+	ENDC
+	IFNE	HALF_RES_30FPS
+	global	mcopyface_hr,mclr_hrobj_text,mclr_hrobj_hp,mcalc_circle
+	ENDC
+	IFNE	FULL_RES_256X224
+	global	mcopyface_obj
+	ENDC
+	IFNE	MODE3_256X224_8BPP
+	global	mcopyface_m3,mcalc_circle
+	ENDC
+	IFNE	HIRES_512X384
+	global	mcopyface_h5,mcalc_circle
+	ENDC
 ;---------------------------------
 
 

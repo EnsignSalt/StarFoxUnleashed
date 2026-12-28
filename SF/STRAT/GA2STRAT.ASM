@@ -3070,7 +3070,11 @@ aircar3_strat
 .nspd_c2
 	ENDC
 	s_dec_lifecnt		x
+	IFEQ	SPEED_MODE
 	s_jmp_notdelay		1,.ngo
+	ELSEIF
+	s_jmp_notdelay		3,.ngo
+	ENDC
 	s_add_alvar		B,x,al_rotx,#-1
 .ngo
 	
@@ -3198,7 +3202,11 @@ aircar5_strat
 	
 
 	s_jmp_ifnotstate	x,1,.nhit
+	IFEQ	SPEED_MODE
 	s_jmp_notdelay		1,.cadd
+	ELSEIF
+	s_jmp_notdelay		3,.cadd
+	ENDC
 	s_beqdec_alvar		B,x,al_sbyte1,.nd
 	IFEQ	SPEED_MODE
 .cadd	s_achase_alvar		B,x,al_roty,#deg22,2
@@ -3209,16 +3217,40 @@ aircar5_strat
 	s_brl			.cont
 	ELSEIF
 .cadd	s_achase_alvar		B,x,al_roty,#deg22,3
-	s_jmp_notANDframe	#1,.nd
-	s_add_alvars		B,x,al_rotz,x,al_sbyte1
-	
+	; Tween roll tumble at 30fps via exact half-step splitting of al_sbyte1
+	lda			al_sbyte1,x
+	lsr			a
+	bcc			.ac5_rz
+	pha
+	lda			gameframe
+	and			#1
+	beq			.ac5_rz0
+	pla
+	inc			a
+	bra			.ac5_rz
+.ac5_rz0
+	pla
+.ac5_rz
+	clc
+	adc			al_rotz,x
+	sta			al_rotz,x
 .nd
+	; Gravity +1 on even frames; ground-bounce check every frame with halved #-2 cutoff
 	s_jmp_notANDframe	#1,.nfall_ac5
-	s_falldown_Yvec		x,1,#1,#-25
-	s_brl			.cont
+	s_add_2Yvec		x,#1
 .nfall_ac5
 	s_jmp_higher		x,#-25,.cont
 	s_set_alvar		W,x,al_worldy,#-25
+	a16
+	lda			al_vy,x
+	nega
+	adiv2
+	cmp			#-2
+	bcc			.ac5_bnc
+	lda			#0
+.ac5_bnc
+	sta			al_vy,x
+	a8
 	s_brl			.cont
 	ENDC
 .nhit
